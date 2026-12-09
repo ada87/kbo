@@ -53,7 +53,7 @@ export class RcloneProviderError extends Error {
 }
 
 export function rcloneRemoteSpec(binding: RcloneBinding): string {
-  const path = binding.path.replace(/^\/+|\/+$/g, '');
+  const path = binding.path.replace(/\/+$/g, '');
   return path ? `${binding.remote}:${path}` : `${binding.remote}:`;
 }
 

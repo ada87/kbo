@@ -3,6 +3,7 @@ import { CloudSyncProvider } from '../src/sync/cloud/provider';
 import { detectSystemRclone } from '../src/sync/cloud/system-runner';
 import {
   RcloneProviderError,
+  rcloneRemoteSpec,
   type LocalFileLister,
   type RcloneCommand,
   type RcloneCommandResult,
@@ -79,6 +80,15 @@ async function main(): Promise<void> {
     new FakeRunner((args) => (args[0] === 'version' ? ok('rclone v1.74.4\n') : undefined)),
   );
   assert.deepEqual(detected, { available: true, version: '1.74.4' });
+
+  assert.equal(
+    rcloneRemoteSpec({ remote: ':local', path: '/tmp/vault' }),
+    ':local:/tmp/vault',
+  );
+  assert.equal(
+    rcloneRemoteSpec({ remote: ':local', path: '/tmp/vault///' }),
+    ':local:/tmp/vault',
+  );
 
   const connectedRunner = new FakeRunner((args) => {
     if (args[0] === 'lsjson') return ok('[]');
