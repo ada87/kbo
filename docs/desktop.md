@@ -100,4 +100,6 @@ Windows 未签名，SmartScreen 可能提示。macOS 未签名需要右键打开
 - `release.yml`：tag `v*`，发布核心 `kbo-*.tgz`。
 - `desktop-release.yml`：tag `desktop-v*` 或手动触发，Windows + macOS 构建安装包，附件挂到 GitHub Release。
 
+2026-12-09 验证：`desktop-release` 在 `windows-latest` 和 `macos-latest` 均成功，产物未签名。Windows 本地生成 `KBO-0.1.0 Setup.exe`，macOS runner 生成 DMG/ZIP artifact。
+
 不要在同一个 tag 上同时跑两个 release workflow，避免并发写同一个 Release。
