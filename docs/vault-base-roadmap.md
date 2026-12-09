@@ -504,7 +504,6 @@ M0–M9 是能力切片，不是完整产品闭环。下一步不是继续加模
 | P1 | 同步可靠性 | 未开始 | Vault 级文件锁 + 心跳、`sync-state.db`、`sync-status` / `unlink`、语义化退出码 |
 | P1 | 同步模式 | 未开始 | `pull-only` / `mirror-remote`、`--watch`、选择性同步真正生效 |
 | P2 | 主题系统 | 未开始 | CSS token、本地主题导入；商店只收允许再分发的许可证 |
-| P3 | Market 对比页 | 草稿 | `market/compare/obsidian-vs-kbo.md`，发布前核实清单 |
 | P3 | `kbo web` MVP | 已完成 | token 本地服务、阅读页、只读 docs API；npm 发布未做 |
 | P3 | CLI 打包 | 未开始 | esbuild 产出 `kbo.mjs`，安装器写 PATH |
 | P4 | Electron 壳 | 已完成 | main 持有 service + scheduler，preload IPC，`app://` 提供 dist，不开 HTTP 端口；安装包未做 |
