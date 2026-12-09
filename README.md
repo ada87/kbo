@@ -1,5 +1,7 @@
 # KBO
 
+[![CI](https://github.com/ada87/kbo/actions/workflows/ci.yml/badge.svg)](https://github.com/ada87/kbo/actions/workflows/ci.yml)
+
 Knowledge Base Organizer. Own your knowledge base.
 
 KBO is a local-first knowledge base for AI-generated and agent-maintained notes:
@@ -100,4 +102,4 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 
 ## License
 
-Not chosen yet. Do not redistribute until a license is added.
+MIT. See [LICENSE](LICENSE).

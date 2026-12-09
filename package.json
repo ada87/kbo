@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "KBO — Knowledge Base Organizer. Local-first knowledge base with built-in sync, snapshots, CLI and a local web reader.",
+  "license": "MIT",
   "bin": {
     "kbo": "dist-cli/kbo.mjs"
   },
