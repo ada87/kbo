@@ -126,3 +126,19 @@ Release notes 写清楚：npm 包是什么、桌面壳是什么、移动端不�
 4. `npm pack` 本地安装验证。
 5. Tauri sidecar 可行性验证。
 6. 再拆仓库、发 GitHub Release。
+
+## macOS 签名与公证
+
+Electron 桌面版要出可直接分发的 `.dmg`，需要：
+
+| 项 | 用途 | 来源 |
+|---|---|---|
+| Developer ID Application 证书 `.p12` | 签名 app 和内部二进制 | Apple Developer 证书 |
+| `CSC_LINK` / `CSC_KEY_PASSWORD` | electron-builder 导入证书 | GitHub Secrets |
+| App Store Connect API Key `.p8` | notarytool 公证 | App Store Connect |
+| `APPLE_API_KEY` / `APPLE_API_KEY_ID` / `APPLE_API_ISSUER` | electron-builder 公证环境变量 | GitHub Secrets |
+| Team ID | 证书选择、部分公证场景 | Apple Developer 账号 |
+
+已有 App Store Connect API Key 可以复用于 notarytool；证书需要单独创建或从 Mac 钥匙串导出。
+
+本地测试可以不签名，但 macOS Gatekeeper 会拦截，需要右键“打开”。正式分发再上签名与公证。
