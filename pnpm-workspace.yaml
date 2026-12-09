@@ -5,5 +5,7 @@ allowBuilds:
   esbuild: true
   electron: true
   electron-winstaller: true
+  fs-xattr: true
+  macos-alias: true
 
 nodeLinker: hoisted
