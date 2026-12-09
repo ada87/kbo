@@ -1,0 +1,12 @@
+[package]
+name = "snapshot-crypto"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "snapshot-crypto"
+path = "main.rs"
+
+[dependencies]
+age = "0.13"
+secrecy = "0.10"

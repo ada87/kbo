@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-cli/
+.docvault/
+*.log
+.DS_Store
+native/target/
+*.tgz
