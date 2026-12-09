@@ -82,6 +82,7 @@ src/mcp/       stdio MCP server
 src/sync/      Git and cloud providers
 src/vault/     document store, snapshots, restore
 src/web/       Base UI and reader
+desktop/       Electron Forge shell
 scripts/       CLI and dev server entry points
 native/        age snapshot helper (Rust)
 tests/         core tests
@@ -97,6 +98,7 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 - `docs/vault-base-requirements.md`
 - `docs/vault-base-roadmap.md`
 - `docs/distribution.md`
+- `docs/desktop.md`
 - `docs/frontend-selection.md`
 - `docs/theme-plan.md`
 - `docs/secrets.md`

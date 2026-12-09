@@ -1,0 +1,25 @@
+{
+  "name": "kbo-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KBO desktop shell",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "build:main": "esbuild src/main.ts src/preload.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist-electron --out-extension:.js=.cjs",
+    "build": "pnpm -w web:build && pnpm build:main",
+    "start": "electron-forge start",
+    "package": "electron-forge package",
+    "make": "electron-forge make",
+    "publish": "electron-forge publish"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/maker-dmg": "^8.0.1",
+    "@electron-forge/maker-squirrel": "^8.0.1",
+    "@electron-forge/maker-zip": "^8.0.1",
+    "@electron-forge/publisher-github": "^8.0.1",
+    "electron": "^45.6.1",
+    "electron-squirrel-startup": "^1.0.1",
+    "esbuild": "^0.28.2"
+  }
+}

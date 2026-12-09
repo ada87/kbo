@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-cli/
+dist-electron/
+desktop/out/
 .docvault/
 *.log
 .DS_Store
