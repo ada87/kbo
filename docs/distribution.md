@@ -18,10 +18,12 @@ PC 桌面壳（Tauri）          GitHub Release 分发；不进 npm
 | 产物 | 内容 | 分发 | 仓库 |
 |---|---|---|---|
 | `kbo` | CLI、Web UI、Base/Vault/Sync/Snapshot 核心 | GitHub + 后期 npm | 公开 |
-| `kbo-desktop` | Tauri 壳、安装包、自动更新 | GitHub Release | 公开 |
+| `desktop/` | Electron 壳、安装包、自动更新 | GitHub Release | 同一个公开仓库 |
 | `kbo-mobile` | RN App + WebView 阅读器 | 私有 | 私有 |
 
-开发期可以继续用当前 monorepo；真正发布前再拆仓库，避免长期维护两套构建。
+Market 对比页、商店文案、截图只留在本地工作区，不进公开仓库。
+
+npm 的 `kbo` 包只包含核心、CLI 和 Web service；`desktop/` 不在 `files` 里，也不会进 npm。开发期可以继续用当前 monorepo。
 
 ## 3. npm 策略
 
@@ -62,26 +64,16 @@ bin/kbo                 启动脚本
 3. `git` / `rclone`：系统依赖，安装后 Doctor 检测并提示。
 4. 包体积与 Node 版本：`>=22`。
 
-## 5. PC 壳：Tauri 不是“只加壳”
+## 5. PC 壳：Electron
 
-KBO 的核心是 Node 服务。Tauri 壳要显示 Web UI，有三种路径：
+当前方案是 Electron。main process 直接持有 `BaseService`、scheduler 和 IPC，加载 `dist/` 里的阅读器与管理页。
 
-| 方案 | 做法 | 代价 |
-|---|---|---|
-| A. Tauri + `kbo` sidecar | 打包一个独立 `kbo` 可执行文件，Tauri 启动它并加载本地 URL | 需要把 Node CLI 编成单文件（Bun compile / Node SEA）；应用变大；要管 sidecar 生命周期 |
-| B. Tauri + Rust 重写核心 | Base、同步、快照都用 Rust 实现 | 工作量最大，等于重写 |
-| C. Electron | 现有方案，main 直接跑 Node 核心 | 包更大，但已经能用 |
+- `desktop/` 放在同一个仓库，安装包只走 GitHub Release。
+- 打包工具优先考虑 Electron Forge：官方工具链，Windows 用 Squirrel，macOS 用 DMG/ZIP，GitHub publisher 原生支持。
+- 如果后面需要 NSIS、MSI 或更细的安装器控制，再评估 electron-builder。
+- Tauri 已经评估过，不作为当前方案；核心是 Node 服务，Tauri 需要 sidecar 或 Rust 重写。
 
-推荐：**先保留 Electron 作为开发壳；Tauri 用方案 A 做一次可行性验证，验证通过再替换 Electron。** 不要现在重写核心。
-
-Tauri 方案 A 的边界：
-
-- sidecar 只跑 `kbo web --port 0 --no-open`，Tauri 负责启动、退出、崩溃重启。
-- token 由 Tauri 生成，通过环境变量传给 sidecar；窗口加载带 token 的 URL。
-- sidecar 二进制随时间打包，不发 npm。
-- 安装包、签名、自动更新走 Tauri 的发布链。
-
-如果 sidecar 体积或启动时间不可接受，再讨论 Rust 重写，而不是先重写。
+Windows 不签名可以先出测试包，SmartScreen 可能提示；正式发布再买代码签名证书。macOS 未签名也能出 DMG，但 Gatekeeper 会拦截，正式分发需要 Developer ID + notarization。
 
 ## 6. GitHub Release
 

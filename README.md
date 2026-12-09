@@ -99,6 +99,7 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 - `docs/distribution.md`
 - `docs/frontend-selection.md`
 - `docs/theme-plan.md`
+- `docs/secrets.md`
 
 ## License
 
