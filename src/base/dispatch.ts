@@ -1,3 +1,4 @@
+import type { BaseDocumentStore } from '../vault/base-document-store';
 import type { SecretSession, SaveSecretInput } from '../secrets/session';
 import {
   type AddDeviceInput,
@@ -17,6 +18,19 @@ function requireSecrets(secrets: SecretSession | undefined): SecretSession {
   return secrets;
 }
 
+function requireDocs(docs: BaseDocumentStore | undefined): BaseDocumentStore {
+  if (!docs) throw new Error('Documents are not available in this host');
+  return docs;
+}
+
+function stringValue(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function numberValue(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
 /**
  * Base ???? action ???HTTP ? Electron IPC ?????
  */
@@ -25,10 +39,29 @@ export async function dispatchBaseAction(
   action: string,
   payload: unknown,
   secrets?: SecretSession,
+  docs?: BaseDocumentStore,
 ): Promise<unknown> {
   switch (action) {
     case 'snapshot':
       return service.snapshot();
+    case 'docsVaults':
+      return requireDocs(docs).listVaults();
+    case 'docsRecent':
+      return requireDocs(docs).listRecent(
+        numberValue((payload as { limit?: unknown })?.limit) ?? 20,
+        stringValue((payload as { vaultId?: unknown })?.vaultId),
+      );
+    case 'docsSearch':
+      return requireDocs(docs).search(
+        stringValue((payload as { query?: unknown })?.query) ?? '',
+        numberValue((payload as { limit?: unknown })?.limit) ?? 20,
+        stringValue((payload as { vaultId?: unknown })?.vaultId),
+      );
+    case 'docsRead':
+      return requireDocs(docs).read(
+        stringValue((payload as { id?: unknown })?.id) ?? '',
+        stringValue((payload as { vaultId?: unknown })?.vaultId),
+      );
     case 'secretStatus':
       return requireSecrets(secrets).status();
     case 'secretInit':

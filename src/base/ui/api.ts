@@ -20,6 +20,11 @@ import type {
   SecretStatus,
 } from '../../secrets/session';
 import type { SecretMetadata } from '../../secrets/store';
+import type {
+  BaseDocumentContent,
+  BaseDocumentSummary,
+  BaseVaultListing,
+} from '../../vault/base-document-store';
 
 export type SyncVaultResponse = {
   snapshot: BaseSnapshot;
@@ -55,6 +60,14 @@ export interface BaseApi {
   saveSecret(input: SaveSecretInput): Promise<SecretMetadata>;
   removeSecret(id: string): Promise<void>;
   revealSecret(id: string): Promise<RevealedSecret>;
+  listVaults(): Promise<BaseVaultListing>;
+  listRecentDocuments(limit?: number, vaultId?: string): Promise<BaseDocumentSummary[]>;
+  searchDocuments(
+    query: string,
+    limit?: number,
+    vaultId?: string,
+  ): Promise<BaseDocumentSummary[]>;
+  readDocument(id: string, vaultId?: string): Promise<BaseDocumentContent>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -76,6 +89,13 @@ type Action =
   | { action: 'saveSecret'; payload: SaveSecretInput }
   | { action: 'removeSecret'; payload: { id: string } }
   | { action: 'revealSecret'; payload: { id: string } }
+  | { action: 'docsVaults'; payload?: undefined }
+  | { action: 'docsRecent'; payload: { limit?: number; vaultId?: string } }
+  | {
+      action: 'docsSearch';
+      payload: { query: string; limit?: number; vaultId?: string };
+    }
+  | { action: 'docsRead'; payload: { id: string; vaultId?: string } }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -115,6 +135,23 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     saveSecret: (input) => send({ action: 'saveSecret', payload: input }),
     removeSecret: (id) => send({ action: 'removeSecret', payload: { id } }),
     revealSecret: (id) => send({ action: 'revealSecret', payload: { id } }),
+    listVaults: async () =>
+      readJson<BaseVaultListing>(await fetch('/api/docs/vaults')),
+    listRecentDocuments: async (limit = 20, vaultId) => {
+      const params = new URLSearchParams({ limit: String(limit) });
+      if (vaultId) params.set('vaultId', vaultId);
+      return readJson<BaseDocumentSummary[]>(await fetch(`/api/docs/recent?${params}`));
+    },
+    searchDocuments: async (query, limit = 20, vaultId) => {
+      const params = new URLSearchParams({ q: query, limit: String(limit) });
+      if (vaultId) params.set('vaultId', vaultId);
+      return readJson<BaseDocumentSummary[]>(await fetch(`/api/docs/search?${params}`));
+    },
+    readDocument: async (id, vaultId) => {
+      const params = new URLSearchParams({ id });
+      if (vaultId) params.set('vaultId', vaultId);
+      return readJson<BaseDocumentContent>(await fetch(`/api/docs/read?${params}`));
+    },
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -142,6 +179,11 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     saveSecret: (input) => call('saveSecret', input),
     removeSecret: (id) => call('removeSecret', { id }),
     revealSecret: (id) => call('revealSecret', { id }),
+    listVaults: () => call('docsVaults'),
+    listRecentDocuments: (limit, vaultId) => call('docsRecent', { limit, vaultId }),
+    searchDocuments: (query, limit, vaultId) =>
+      call('docsSearch', { query, limit, vaultId }),
+    readDocument: (id, vaultId) => call('docsRead', { id, vaultId }),
     doctor: () => call('doctor'),
   };
 }

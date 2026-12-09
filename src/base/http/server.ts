@@ -223,7 +223,7 @@ export async function createBaseHttpServer(
             payload?: unknown;
           };
           const action = typeof body.action === 'string' ? body.action : '';
-          sendJson(res, 200, await dispatchBaseAction(service, action, body.payload, secrets));
+          sendJson(res, 200, await dispatchBaseAction(service, action, body.payload, secrets, docs));
           return;
         }
 

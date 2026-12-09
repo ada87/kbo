@@ -13,6 +13,7 @@ import { BaseSyncScheduler } from '../../src/base/scheduler';
 import { BaseService } from '../../src/base/service';
 import { FileBaseStore } from '../../src/base/store/file/store';
 import { SecretSession } from '../../src/secrets/session';
+import { BaseDocumentStore } from '../../src/vault/base-document-store';
 
 const squirrelStartup = require('electron-squirrel-startup') as boolean;
 if (squirrelStartup) app.quit();
@@ -92,6 +93,10 @@ async function openWindow(): Promise<void> {
     return { action: 'deny' };
   });
 
+  mainWindow.webContents.on('preload-error', (_event, preloadPath, error) => {
+    console.error(`[kbo] preload error: ${preloadPath}: ${error.message}`);
+  });
+
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith('app://')) event.preventDefault();
   });
@@ -125,6 +130,23 @@ async function openWindow(): Promise<void> {
       );
     }
 
+    const bridge = (await mainWindow.webContents.executeJavaScript(
+      'typeof window.kboBase',
+    )) as string;
+    console.log(`[kbo] bridge: ${bridge}`);
+    if (bridge !== 'object') {
+      throw new Error('Desktop smoke failed: preload bridge is missing');
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const docCount = (await mainWindow.webContents.executeJavaScript(
+      'document.querySelectorAll(".doc-item").length',
+    )) as number;
+    console.log(`[kbo] reader documents: ${docCount}`);
+    if (docCount === 0) {
+      throw new Error('Desktop smoke failed: reader did not load documents');
+    }
+
     await mainWindow.loadURL('app://kbo/base.html');
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const adminBody = (await mainWindow.webContents.executeJavaScript(
@@ -149,6 +171,7 @@ async function start(): Promise<void> {
   const store = new FileBaseStore({ root });
   service = new BaseService({ store });
   secrets = new SecretSession();
+  const docs = new BaseDocumentStore({ baseRoot: root });
   await service.ensureInitialized();
 
   scheduler = new BaseSyncScheduler({
@@ -162,7 +185,7 @@ async function start(): Promise<void> {
     if (typeof action !== 'string') {
       throw new Error('Invalid Base action');
     }
-    return dispatchBaseAction(service!, action, payload, secrets);
+    return dispatchBaseAction(service!, action, payload, secrets, docs);
   });
 
   protocol.handle('app', (request) => serveAsset(staticDir, request));

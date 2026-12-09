@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { createBaseApi } from '../base/ui/api';
 import './reader.css';
 
 type Vault = {
@@ -28,15 +29,6 @@ type Doc = DocSummary & {
   content: string;
 };
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `HTTP ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
 function formatTime(value: number): string {
   return new Date(value).toLocaleString(undefined, {
     month: '2-digit',
@@ -47,6 +39,7 @@ function formatTime(value: number): string {
 }
 
 function Reader(): ReactElement {
+  const api = useMemo(() => createBaseApi(), []);
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [vaultId, setVaultId] = useState('');
   const [docs, setDocs] = useState<DocSummary[]>([]);
@@ -70,7 +63,7 @@ function Reader(): ReactElement {
   useEffect(() => {
     void (async () => {
       try {
-        const listing = await getJson<{ vaults: Vault[] }>('/api/docs/vaults');
+        const listing = await api.listVaults();
         const available = listing.vaults.filter((vault) => vault.available);
         setVaults(available);
         setVaultId(available[0]?.id ?? '');
@@ -78,7 +71,7 @@ function Reader(): ReactElement {
         setError(caught instanceof Error ? caught.message : String(caught));
       }
     })();
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     if (!vaultId && vaults.length === 0) return;
@@ -87,24 +80,20 @@ function Reader(): ReactElement {
       setBusy(true);
       setError(null);
       try {
-        const params = new URLSearchParams({ limit: '50' });
-        if (vaultId) params.set('vaultId', vaultId);
-        setDocs(await getJson<DocSummary[]>(`/api/docs/recent?${params}`));
+        setDocs(await api.listRecentDocuments(50, vaultId || undefined));
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught));
       } finally {
         setBusy(false);
       }
     })();
-  }, [vaultId, vaults.length]);
+  }, [api, vaultId, vaults.length]);
 
   const openDocument = async (id: string): Promise<void> => {
     setBusy(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ id });
-      if (vaultId) params.set('vaultId', vaultId);
-      const document = await getJson<Doc>(`/api/docs/read?${params}`);
+      const document = await api.readDocument(id, vaultId || undefined);
       setSelected(document);
       window.document.title = `${document.title} · KBO`;
     } catch (caught) {
@@ -122,9 +111,7 @@ function Reader(): ReactElement {
     setBusy(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ q: text, limit: '30' });
-      if (vaultId) params.set('vaultId', vaultId);
-      setDocs(await getJson<DocSummary[]>(`/api/docs/search?${params}`));
+      setDocs(await api.searchDocuments(text, 30, vaultId || undefined));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -136,9 +123,7 @@ function Reader(): ReactElement {
     setQuery('');
     setBusy(true);
     try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (vaultId) params.set('vaultId', vaultId);
-      setDocs(await getJson<DocSummary[]>(`/api/docs/recent?${params}`));
+      setDocs(await api.listRecentDocuments(50, vaultId || undefined));
     } finally {
       setBusy(false);
     }
