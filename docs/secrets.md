@@ -1,7 +1,7 @@
 # KBO Secrets 设计
 
 日期：2026-12-09  
-状态：设计，未实现
+状态：存储 + CLI MVP 已实现；MCP / GUI / 交互解锁未实现
 
 ## 1. 目标
 
@@ -93,26 +93,36 @@ GUI / Electron           # 启动时弹一次
 
 以后可选 OS keychain 解锁（Windows Credential Manager / macOS Keychain / Electron `safeStorage`），但 CLI 始终保留设备密码路径。
 
-## 4. 命令
+## 4. 命令（当前实现）
 
 ```bash
+export KBO_SECRETS_PASSPHRASE='device-password'
+
 kbo secret init
-kbo secret unlock
-kbo secret lock
 kbo secret list
-kbo secret set apple-asc --name "Apple App Store Connect" --scope service:apple
+kbo secret set apple-asc --name "Apple App Store Connect" --scope service:apple \
+  --fields-file ./apple-asc.json
 kbo secret get apple-asc            # 默认只显示元数据
-kbo secret get apple-asc --reveal   # 需要 TTY/GUI 确认
-kbo secret remove apple-asc
-kbo secret run --env APPLE_KEY=apple-asc -- <command>
+kbo secret get apple-asc --reveal --yes
+kbo secret remove apple-asc --yes
+kbo secret run --env APPLE_KEY=apple-asc.keyId -- <command>
+```
+
+`--fields-file` 是 JSON 对象；也可以 `--stdin` 从标准输入读取：
+
+```bash
+printf '%s' '{"issuerId":"...","keyId":"...","p8":"..."}' \
+  | kbo secret set apple-asc --name "Apple App Store Connect" --scope service:apple --stdin
 ```
 
 约定：
 
 - `list` 不输出值。
-- `get` 默认只返回“存在、字段名、更新时间”；`--reveal` 才输出明文。
+- `get` 默认只返回字段名和更新时间；`--reveal` 必须同时 `--yes`。
 - `run` 把字段注入子进程环境，不写 shell history。
 - `--json` 默认只输出元数据；带值必须同时 `--reveal --yes`。
+- 当前只支持 `KBO_SECRETS_PASSPHRASE`；交互解锁、`unlock`/`lock` 命令尚未实现。
+- `init` 默认拒绝覆盖已有文件，`--force` 才重置。
 
 ## 5. Agent 访问模型
 
@@ -224,8 +234,8 @@ PC 管理页增加 Secrets：
 
 ## 10. 实现顺序
 
-1. `secrets.enc` + 设备密码解锁 + 自动锁定。
-2. CLI `init/unlock/lock/list/set/get/remove/run`。
+1. 已完成：`secrets.enc` + 设备密码加密（scrypt + AES-256-GCM）。
+2. 已完成：CLI `init/list/set/get/remove/run`（`unlock`/`lock` 和交互输入未做）。
 3. GUI 解锁、列表、编辑、审计。
 4. MCP `listSecrets` + `requestSecret`，默认关闭，逐次确认。
 5. 本地代理 + 第一个 provider adapter（Apple）。

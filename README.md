@@ -60,6 +60,7 @@ kbo read       read a document
 kbo create     create a Markdown document (requires --allow-write)
 kbo sync       Git plan/apply
 kbo snapshot   create / list / restore encrypted snapshots
+kbo secret     local encrypted keys and variables
 kbo mcp        stdio MCP server, read-only by default
 ```
 

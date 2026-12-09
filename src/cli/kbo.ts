@@ -13,6 +13,11 @@ import type { BaseSyncOutcome } from '../base/sync';
 import { FileBaseStore } from '../base/store/file/store';
 import { KboMcpServer, runMcpServer } from '../mcp/kbo-server';
 import {
+  SecretStore,
+  SecretStoreError,
+  type SecretItem,
+} from '../secrets/store';
+import {
   BaseDocumentStore,
   type BaseCreateDocumentInput,
   type BaseDocumentSummary,
@@ -48,6 +53,12 @@ Usage:
   kbo snapshot --base <path> [--vault <id>] [--device <id>] [--list] [--json]
   kbo snapshot --base <path> --vault <id> --restore <name> [--json]
   kbo mcp --base <path> [--device <id>] [--allow-write]
+  kbo secret init [--force]
+  kbo secret list [--json]
+  kbo secret set <id> --name <name> [--scope <scope>] (--fields-file <path> | --stdin)
+  kbo secret get <id> [--reveal --yes] [--json]
+  kbo secret remove <id> --yes
+  kbo secret run --env KEY=<id>[.<field>] -- <command...>
 
 Notes:
   - --base points at the directory that contains base.json, or set KBO_BASE_ROOT.
@@ -56,6 +67,7 @@ Notes:
   - web serves a local UI and read-only document API; it prints a one-time URL with a token.
   - sync and snapshot are Base management actions; they are not exposed over MCP.
   - snapshot reads the passphrase from --passphrase-env (default KBO_SNAPSHOT_PASSPHRASE).
+  - secret uses KBO_SECRETS_PASSPHRASE; values are never taken from argv.
   - mcp is read-only unless --allow-write is passed.
   - Base management is never exposed.
 `;
@@ -171,6 +183,228 @@ function resolveWebDist(): string {
   );
 }
 
+function collectFlagValues(argv: readonly string[], name: string): string[] {
+  const prefix = `--${name}`;
+  const values: string[] = [];
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (!arg) continue;
+    if (arg === prefix) {
+      const next = argv[index + 1];
+      if (next !== undefined && !next.startsWith('--')) {
+        values.push(next);
+        index += 1;
+      }
+      continue;
+    }
+    if (arg.startsWith(`${prefix}=`)) {
+      values.push(arg.slice(prefix.length + 1));
+    }
+  }
+
+  return values;
+}
+
+function secretPassphrase(): string {
+  const passphrase = process.env.KBO_SECRETS_PASSPHRASE?.trim();
+  if (!passphrase) {
+    throw new Error(
+      'Missing KBO_SECRETS_PASSPHRASE; interactive unlock is not implemented yet',
+    );
+  }
+  return passphrase;
+}
+
+async function readStdinText(io: CliIO): Promise<string> {
+  const input = io.stdin ?? process.stdin;
+  let text = '';
+  for await (const chunk of input) text += chunk;
+  return text;
+}
+
+function parseSecretFields(text: string): Record<string, string> {
+  const parsed = JSON.parse(text) as unknown;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Secret fields must be a JSON object of string values');
+  }
+
+  const fields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    if (!key.trim() || typeof value !== 'string') {
+      throw new Error('Secret fields must be a JSON object of string values');
+    }
+    fields[key] = value;
+  }
+  if (Object.keys(fields).length === 0) {
+    throw new Error('Secret fields must not be empty');
+  }
+  return fields;
+}
+
+async function runSecretCli(
+  parsed: ParsedArgs,
+  argsBeforeSeparator: readonly string[],
+  childArgv: readonly string[],
+  io: CliIO,
+): Promise<number> {
+  const subcommand = parsed.positionals[0];
+  if (
+    !subcommand ||
+    !['init', 'list', 'set', 'get', 'remove', 'run'].includes(subcommand)
+  ) {
+    throw new Error('Unknown secret command. Use init/list/set/get/remove/run.');
+  }
+
+  const store = new SecretStore();
+  const passphrase = secretPassphrase();
+
+  if (subcommand === 'init') {
+    await store.init(passphrase, { force: booleanFlag(parsed, 'force') });
+    io.stdout(`initialized ${store.path}\n`);
+    return 0;
+  }
+
+  if (subcommand === 'list') {
+    const items = await store.list(passphrase);
+    if (booleanFlag(parsed, 'json')) {
+      printJson(io, { items });
+    } else {
+      for (const item of items) {
+        io.stdout(
+          `${item.id} · ${item.name} · ${item.scope} · ${item.fieldNames.join(', ')}\n`,
+        );
+      }
+      if (items.length === 0) io.stdout('(no secrets)\n');
+    }
+    return 0;
+  }
+
+  if (subcommand === 'set') {
+    const id = parsed.positionals[1];
+    if (!id) throw new Error('secret set requires <id>');
+
+    const fieldsFile = stringFlag(parsed, 'fields-file');
+    const useStdin = booleanFlag(parsed, 'stdin');
+    if (fieldsFile && useStdin) {
+      throw new Error('Use either --fields-file or --stdin, not both');
+    }
+    if (!fieldsFile && !useStdin) {
+      throw new Error('secret set requires --fields-file <path> or --stdin');
+    }
+
+    const text = fieldsFile
+      ? (await readFile(fieldsFile, 'utf8'))
+      : await readStdinText(io);
+    const fields = parseSecretFields(text);
+    const now = Date.now();
+    const item: SecretItem = {
+      id,
+      name: stringFlag(parsed, 'name') ?? id,
+      scope: stringFlag(parsed, 'scope') ?? 'global',
+      fields,
+      notes: stringFlag(parsed, 'notes') ?? '',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await store.set(passphrase, item);
+    io.stdout(`saved ${item.id} (${Object.keys(fields).join(', ')})\n`);
+    return 0;
+  }
+
+  if (subcommand === 'get') {
+    const id = parsed.positionals[1];
+    if (!id) throw new Error('secret get requires <id>');
+
+    const reveal = booleanFlag(parsed, 'reveal');
+    if (reveal && !booleanFlag(parsed, 'yes')) {
+      throw new Error('secret get --reveal requires --yes');
+    }
+
+    const item = await store.get(passphrase, id, { touch: reveal });
+    if (!reveal) {
+      const metadata = {
+        id: item.id,
+        name: item.name,
+        scope: item.scope,
+        fieldNames: Object.keys(item.fields),
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+      };
+      if (booleanFlag(parsed, 'json')) printJson(io, metadata);
+      else io.stdout(`${item.id} · ${item.name} · ${Object.keys(item.fields).join(', ')}\n`);
+      return 0;
+    }
+
+    if (booleanFlag(parsed, 'json')) {
+      printJson(io, { id: item.id, fields: item.fields });
+    } else {
+      for (const [name, value] of Object.entries(item.fields)) {
+        io.stdout(`${name}=${value}\n`);
+      }
+    }
+    return 0;
+  }
+
+  if (subcommand === 'remove') {
+    const id = parsed.positionals[1];
+    if (!id) throw new Error('secret remove requires <id>');
+    if (!booleanFlag(parsed, 'yes')) {
+      throw new Error('secret remove requires --yes');
+    }
+    await store.remove(passphrase, id);
+    io.stdout(`removed ${id}\n`);
+    return 0;
+  }
+
+  if (subcommand === 'run') {
+    if (childArgv.length === 0) {
+      throw new Error('secret run requires -- <command...>');
+    }
+
+    const specs = collectFlagValues(argsBeforeSeparator, 'env');
+    if (specs.length === 0) {
+      throw new Error('secret run requires at least one --env KEY=<id>[.<field>]');
+    }
+
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    for (const spec of specs) {
+      const separator = spec.indexOf('=');
+      if (separator <= 0) throw new Error(`Invalid --env spec: ${spec}`);
+      const envName = spec.slice(0, separator);
+      const reference = spec.slice(separator + 1);
+      const dot = reference.indexOf('.');
+      const id = dot > 0 ? reference.slice(0, dot) : reference;
+      const field = dot > 0 ? reference.slice(dot + 1) : undefined;
+
+      const item = await store.get(passphrase, id, { touch: true });
+      const value = field
+        ? item.fields[field]
+        : item.fields.value ?? (Object.keys(item.fields).length === 1 ? Object.values(item.fields)[0] : undefined);
+      if (value === undefined) {
+        throw new Error(
+          `Secret ${id} has no field ${field ?? 'value'}; fields: ${Object.keys(item.fields).join(', ')}`,
+        );
+      }
+      env[envName] = value;
+    }
+
+    const child = spawn(childArgv[0]!, childArgv.slice(1), {
+      stdio: 'inherit',
+      env,
+      shell: false,
+    });
+
+    return await new Promise<number>((resolveChild, reject) => {
+      child.once('error', reject);
+      child.once('close', (code) => resolveChild(code ?? 1));
+    });
+  }
+
+  return 1;
+}
+
 function createStore(parsed: ParsedArgs): BaseDocumentStore {
   return new BaseDocumentStore({
     baseRoot: requireBase(parsed),
@@ -211,7 +445,10 @@ async function readContentFlag(parsed: ParsedArgs, io: CliIO): Promise<string> {
 }
 
 export async function runCli(argv: readonly string[], io: CliIO): Promise<number> {
-  const parsed = parseArgs(argv);
+  const separatorIndex = argv.indexOf('--');
+  const argsBeforeSeparator = separatorIndex >= 0 ? argv.slice(0, separatorIndex) : argv;
+  const childArgv = separatorIndex >= 0 ? argv.slice(separatorIndex + 1) : [];
+  const parsed = parseArgs(argsBeforeSeparator);
 
   if (booleanFlag(parsed, 'help') || !parsed.command || parsed.command === 'help') {
     io.stdout(HELP);
@@ -224,6 +461,10 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<number
   }
 
   try {
+    if (parsed.command === 'secret') {
+      return await runSecretCli(parsed, argsBeforeSeparator, childArgv, io);
+    }
+
     if (parsed.command === 'web') {
       const root = requireBase(parsed);
       const staticDir = resolveWebDist();
@@ -568,6 +809,10 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<number
     io.stderr(`Unknown command: ${parsed.command}\n\n${HELP}`);
     return 1;
   } catch (error) {
+    if (error instanceof SecretStoreError) {
+      io.stderr(`${error.code}: ${error.message}\n`);
+      return 1;
+    }
     if (error instanceof DocumentStoreError) {
       io.stderr(`${error.code}: ${error.message}\n`);
       return 1;
