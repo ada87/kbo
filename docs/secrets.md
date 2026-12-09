@@ -1,7 +1,7 @@
 # KBO Secrets 设计
 
 日期：2026-12-09  
-状态：存储 + CLI MVP 已实现；MCP / GUI / 交互解锁未实现
+状态：存储 + CLI + GUI 解锁/CRUD 已实现；MCP / lease / 代理未实现
 
 ## 1. 目标
 
@@ -121,7 +121,7 @@ printf '%s' '{"issuerId":"...","keyId":"...","p8":"..."}' \
 - `get` 默认只返回字段名和更新时间；`--reveal` 必须同时 `--yes`。
 - `run` 把字段注入子进程环境，不写 shell history。
 - `--json` 默认只输出元数据；带值必须同时 `--reveal --yes`。
-- 当前只支持 `KBO_SECRETS_PASSPHRASE`；交互解锁、`unlock`/`lock` 命令尚未实现。
+- 当前 CLI 只支持 `KBO_SECRETS_PASSPHRASE`；GUI 已支持表单解锁。CLI 交互解锁、`unlock`/`lock` 命令尚未实现。
 - `init` 默认拒绝覆盖已有文件，`--force` 才重置。
 
 ## 5. Agent 访问模型
@@ -201,15 +201,13 @@ requestSecret { id: "apple-asc", reason: "查询 App Store 版本" }
 
 ## 7. GUI
 
-PC 管理页增加 Secrets：
+PC 管理页的 Secrets 卡片：
 
-- 首次设置设备密码。
-- 解锁 / 锁定。
-- 列表：name、scope、字段名、最近使用。
-- 编辑：字段值保存后不回显。
-- Reveal：二次确认。
-- 删除：二次确认。
-- 审计：最近 50 条调用记录，不含值。
+- 已实现：首次设置设备密码、解锁、锁定。
+- 已实现：列表（name、scope、字段名）。
+- 已实现：新增 secret、动态字段、删除、Reveal。
+- 已实现：Secrets 页面与 Reader 页互相跳转。
+- 未实现：编辑已有条目、审计列表、最近使用时间展示。
 
 ## 8. 与 system_setting 的关系
 
@@ -236,7 +234,7 @@ PC 管理页增加 Secrets：
 
 1. 已完成：`secrets.enc` + 设备密码加密（scrypt + AES-256-GCM）。
 2. 已完成：CLI `init/list/set/get/remove/run`（`unlock`/`lock` 和交互输入未做）。
-3. GUI 解锁、列表、编辑、审计。
+3. 已完成：GUI 解锁、列表、新增、删除、Reveal。
 4. MCP `listSecrets` + `requestSecret`，默认关闭，逐次确认。
 5. 本地代理 + 第一个 provider adapter（Apple）。
 6. 可选 OS keychain 解锁。

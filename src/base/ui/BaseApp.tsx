@@ -1,5 +1,7 @@
-import { useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
 import type { AddDeviceInput, AddReplicaInput, AddVaultInput, BaseSnapshot } from '../service';
+import type { SecretStatus } from '../../secrets/session';
+import type { SecretMetadata } from '../../secrets/store';
 import type { BaseSnapshotOutcome } from '../snapshot';
 import type { BaseSyncOutcome } from '../sync';
 import type { SnapshotArtifact } from '../../vault/snapshot';
@@ -109,6 +111,36 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
   const [passphrase, setPassphrase] = useState('');
   const [snapshots, setSnapshots] = useState<SnapshotArtifact[]>([]);
 
+  const [secretStatus, setSecretStatus] = useState<SecretStatus | null>(null);
+  const [secrets, setSecrets] = useState<SecretMetadata[]>([]);
+  const [secretPassphrase, setSecretPassphrase] = useState('');
+  const [secretPassphraseConfirm, setSecretPassphraseConfirm] = useState('');
+  const [secretId, setSecretId] = useState('');
+  const [secretName, setSecretName] = useState('');
+  const [secretScope, setSecretScope] = useState('global');
+  const [secretFields, setSecretFields] = useState<Array<{ name: string; value: string }>>([
+    { name: 'value', value: '' },
+  ]);
+  const [revealed, setRevealed] = useState<{ id: string; fields: Record<string, string> } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!api) return;
+    void api
+      .secretStatus()
+      .then(setSecretStatus)
+      .catch((caught: unknown) => setError(showError(caught)));
+  }, [api]);
+
+  useEffect(() => {
+    if (!api || !secretStatus?.unlocked) return;
+    void api
+      .listSecrets()
+      .then(setSecrets)
+      .catch((caught: unknown) => setError(showError(caught)));
+  }, [api, secretStatus?.unlocked]);
+
   const run = async (work: () => Promise<BaseSnapshot>): Promise<void> => {
     if (!api || busy) return;
     setBusy(true);
@@ -170,6 +202,139 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
     try {
       const list = await api.listSnapshots({ vaultId: backupVault });
       setSnapshots(list.artifacts);
+    } catch (caught) {
+      setError(showError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const initSecrets = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!api || busy) return;
+    if (secretPassphrase.length < 8) {
+      setError('Device password must be at least 8 characters');
+      return;
+    }
+    if (secretPassphrase !== secretPassphraseConfirm) {
+      setError('Device password confirmation does not match');
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      setSecretStatus(await api.secretInit(secretPassphrase));
+      setSecretPassphrase('');
+      setSecretPassphraseConfirm('');
+    } catch (caught) {
+      setError(showError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unlockSecrets = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!api || busy) return;
+
+    setBusy(true);
+    setError(null);
+    try {
+      setSecretStatus(await api.secretUnlock(secretPassphrase));
+      setSecretPassphrase('');
+    } catch (caught) {
+      setError(showError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const lockSecrets = async (): Promise<void> => {
+    if (!api || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setSecretStatus(await api.secretLock());
+      setSecrets([]);
+      setRevealed(null);
+    } catch (caught) {
+      setError(showError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const refreshSecrets = async (): Promise<void> => {
+    if (!api) return;
+    setSecrets(await api.listSecrets());
+  };
+
+  const submitSecret = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!api || busy) return;
+    if (!secretId.trim() || !secretName.trim()) {
+      setError('Secret id and name are required');
+      return;
+    }
+
+    const fields: Record<string, string> = {};
+    for (const field of secretFields) {
+      if (field.name.trim()) fields[field.name.trim()] = field.value;
+    }
+    if (Object.keys(fields).length === 0) {
+      setError('At least one secret field is required');
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      await api.saveSecret({
+        id: secretId.trim(),
+        name: secretName.trim(),
+        scope: secretScope.trim() || 'global',
+        fields,
+      });
+      setSecretId('');
+      setSecretName('');
+      setSecretFields([{ name: 'value', value: '' }]);
+      await refreshSecrets();
+    } catch (caught) {
+      setError(showError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeSecret = async (id: string): Promise<void> => {
+    if (!api || busy) return;
+    if (!window.confirm(`Delete secret ${id}?`)) return;
+
+    setBusy(true);
+    setError(null);
+    try {
+      await api.removeSecret(id);
+      if (revealed?.id === id) setRevealed(null);
+      await refreshSecrets();
+    } catch (caught) {
+      setError(showError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revealSecret = async (id: string): Promise<void> => {
+    if (!api || busy) return;
+    if (revealed?.id === id) {
+      setRevealed(null);
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      setRevealed(await api.revealSecret(id));
     } catch (caught) {
       setError(showError(caught));
     } finally {
@@ -279,6 +444,12 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
           </div>
         </div>
         <div style={styles.row}>
+          <a
+            href="/reader.html"
+            style={{ ...styles.badge, textDecoration: 'none' }}
+          >
+            Reader
+          </a>
           <span style={styles.badge}>{snapshot.status.revision.slice(0, 15)}</span>
           <span style={styles.badge}>{snapshot.doctor.ok ? 'doctor ok' : 'doctor issues'}</span>
           <button
@@ -306,6 +477,176 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
               </li>
             ))}
           </ul>
+        </article>
+
+        <article style={styles.card}>
+          <h2 style={styles.cardTitle}>Secrets</h2>
+
+          {!secretStatus ? (
+            <div style={styles.muted}>Loading…</div>
+          ) : !secretStatus.initialized ? (
+            <form style={styles.form} onSubmit={(event) => void initSecrets(event)}>
+              <p style={styles.muted}>
+                Set a device password. Secrets are stored locally in {secretStatus.path} and are
+                never written to base.json.
+              </p>
+              <input
+                style={styles.input}
+                type="password"
+                value={secretPassphrase}
+                onChange={(event) => setSecretPassphrase(event.target.value)}
+                placeholder="device password (min 8 chars)"
+              />
+              <input
+                style={styles.input}
+                type="password"
+                value={secretPassphraseConfirm}
+                onChange={(event) => setSecretPassphraseConfirm(event.target.value)}
+                placeholder="confirm device password"
+              />
+              <button type="submit" style={styles.button} disabled={!api || busy}>
+                Set password
+              </button>
+            </form>
+          ) : !secretStatus.unlocked ? (
+            <form style={styles.form} onSubmit={(event) => void unlockSecrets(event)}>
+              <p style={styles.muted}>Locked. {secretStatus.path}</p>
+              <input
+                style={styles.input}
+                type="password"
+                value={secretPassphrase}
+                onChange={(event) => setSecretPassphrase(event.target.value)}
+                placeholder="device password"
+              />
+              <button type="submit" style={styles.button} disabled={!api || busy}>
+                Unlock
+              </button>
+            </form>
+          ) : (
+            <>
+              <div style={styles.row}>
+                <span style={styles.badge}>unlocked</span>
+                <button
+                  type="button"
+                  style={styles.buttonMuted}
+                  disabled={!api || busy}
+                  onClick={() => void lockSecrets()}
+                >
+                  Lock
+                </button>
+              </div>
+
+              <ul style={styles.list}>
+                {secrets.map((item) => (
+                  <li key={item.id} style={styles.listItem}>
+                    <strong>{item.name}</strong> <span style={styles.badge}>{item.id}</span>
+                    <div style={styles.muted}>
+                      {item.scope} · {item.fieldNames.join(', ')}
+                    </div>
+                    <div style={styles.row}>
+                      <button
+                        type="button"
+                        style={styles.buttonMuted}
+                        disabled={!api || busy}
+                        onClick={() => void revealSecret(item.id)}
+                      >
+                        {revealed?.id === item.id ? 'Hide' : 'Reveal'}
+                      </button>
+                      <button
+                        type="button"
+                        style={styles.buttonMuted}
+                        disabled={!api || busy}
+                        onClick={() => void removeSecret(item.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                    {revealed?.id === item.id ? (
+                      <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
+                        {JSON.stringify(revealed.fields, null, 2)}
+                      </pre>
+                    ) : null}
+                  </li>
+                ))}
+                {secrets.length === 0 ? <li style={styles.muted}>(no secrets)</li> : null}
+              </ul>
+
+              <form style={styles.form} onSubmit={(event) => void submitSecret(event)}>
+                <div style={styles.row}>
+                  <input
+                    style={styles.input}
+                    value={secretId}
+                    onChange={(event) => setSecretId(event.target.value)}
+                    placeholder="secret id (e.g. apple-asc)"
+                  />
+                  <input
+                    style={styles.input}
+                    value={secretName}
+                    onChange={(event) => setSecretName(event.target.value)}
+                    placeholder="display name"
+                  />
+                </div>
+                <input
+                  style={styles.input}
+                  value={secretScope}
+                  onChange={(event) => setSecretScope(event.target.value)}
+                  placeholder="scope (global / vault:id / service:name)"
+                />
+                {secretFields.map((field, index) => (
+                  <div key={index} style={styles.row}>
+                    <input
+                      style={styles.input}
+                      value={field.name}
+                      onChange={(event) =>
+                        setSecretFields((current) =>
+                          current.map((entry, entryIndex) =>
+                            entryIndex === index ? { ...entry, name: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                      placeholder="field name"
+                    />
+                    <input
+                      style={styles.input}
+                      type="password"
+                      value={field.value}
+                      onChange={(event) =>
+                        setSecretFields((current) =>
+                          current.map((entry, entryIndex) =>
+                            entryIndex === index ? { ...entry, value: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                      placeholder="value"
+                    />
+                    <button
+                      type="button"
+                      style={styles.buttonMuted}
+                      onClick={() =>
+                        setSecretFields((current) => current.filter((_, i) => i !== index))
+                      }
+                    >
+                      −
+                    </button>
+                  </div>
+                ))}
+                <div style={styles.row}>
+                  <button
+                    type="button"
+                    style={styles.buttonMuted}
+                    onClick={() =>
+                      setSecretFields((current) => [...current, { name: '', value: '' }])
+                    }
+                  >
+                    Add field
+                  </button>
+                  <button type="submit" style={styles.button} disabled={!api || busy}>
+                    Save secret
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
         </article>
 
         <article style={styles.card}>

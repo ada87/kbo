@@ -12,6 +12,7 @@ import { dispatchBaseAction } from '../../src/base/dispatch';
 import { BaseSyncScheduler } from '../../src/base/scheduler';
 import { BaseService } from '../../src/base/service';
 import { FileBaseStore } from '../../src/base/store/file/store';
+import { SecretSession } from '../../src/secrets/session';
 
 const squirrelStartup = require('electron-squirrel-startup') as boolean;
 if (squirrelStartup) app.quit();
@@ -27,6 +28,7 @@ app.setAppUserModelId('com.xdnote.kbo');
 
 let service: BaseService | undefined;
 let scheduler: BaseSyncScheduler | undefined;
+let secrets: SecretSession | undefined;
 let mainWindow: BrowserWindow | undefined;
 let quitting = false;
 
@@ -123,6 +125,17 @@ async function openWindow(): Promise<void> {
       );
     }
 
+    await mainWindow.loadURL('app://kbo/base.html');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const adminBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!adminBody.includes('Secrets')) {
+      throw new Error(
+        `Desktop smoke failed: Base page missing Secrets (${adminBody.slice(0, 160)})`,
+      );
+    }
+
     console.log('[kbo] desktop smoke: ok');
     app.quit();
   }
@@ -135,6 +148,7 @@ async function start(): Promise<void> {
 
   const store = new FileBaseStore({ root });
   service = new BaseService({ store });
+  secrets = new SecretSession();
   await service.ensureInitialized();
 
   scheduler = new BaseSyncScheduler({
@@ -148,7 +162,7 @@ async function start(): Promise<void> {
     if (typeof action !== 'string') {
       throw new Error('Invalid Base action');
     }
-    return dispatchBaseAction(service!, action, payload);
+    return dispatchBaseAction(service!, action, payload, secrets);
   });
 
   protocol.handle('app', (request) => serveAsset(staticDir, request));
@@ -164,6 +178,7 @@ async function shutdown(): Promise<void> {
   scheduler = undefined;
   ipcMain.removeHandler('base:call');
   service = undefined;
+  secrets = undefined;
 }
 
 const hasLock = app.requestSingleInstanceLock();

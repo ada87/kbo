@@ -5,6 +5,7 @@ import { createServer, type Server } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { BaseDocumentStore } from '../../vault/base-document-store';
 import { DocumentStoreError } from '../../vault/document-store';
+import { SecretSession } from '../../secrets/session';
 import { dispatchBaseAction } from '../dispatch';
 import { BaseService } from '../service';
 import { FileBaseStore } from '../store/file/store';
@@ -166,6 +167,7 @@ export async function createBaseHttpServer(
   await service.ensureInitialized();
 
   const docs = new BaseDocumentStore({ baseRoot: options.root });
+  const secrets = new SecretSession();
 
   const server = createServer((req, res) => {
     void (async () => {
@@ -221,7 +223,7 @@ export async function createBaseHttpServer(
             payload?: unknown;
           };
           const action = typeof body.action === 'string' ? body.action : '';
-          sendJson(res, 200, await dispatchBaseAction(service, action, body.payload));
+          sendJson(res, 200, await dispatchBaseAction(service, action, body.payload, secrets));
           return;
         }
 

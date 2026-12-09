@@ -40,6 +40,7 @@ async function main(): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), 'kbo-web-test-'));
   const vault = join(root, 'vault');
   const staticDir = join(root, 'web');
+  process.env.KBO_SECRETS_FILE = join(root, 'secrets.enc');
 
   try {
     mkdirSync(join(vault, 'notes'), { recursive: true });
@@ -119,12 +120,59 @@ async function main(): Promise<void> {
       ).json()) as { base: { devices: Array<{ id: string }> } };
       assert.equal(snapshot.base.devices[0]?.id, 'pc-test');
 
+      const secretCall = async (
+        action: string,
+        payload?: unknown,
+      ): Promise<{ status: number; body: unknown }> => {
+        const response = await fetch(`${base}/api/base`, {
+          method: 'POST',
+          headers: {
+            Cookie: cookie,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ action, payload }),
+        });
+        return { status: response.status, body: await response.json() };
+      };
+
+      const secretStatus = await secretCall('secretStatus');
+      assert.equal((secretStatus.body as { initialized: boolean }).initialized, false);
+
+      const initialized = await secretCall('secretInit', {
+        passphrase: 'device-password',
+      });
+      assert.equal((initialized.body as { unlocked: boolean }).unlocked, true);
+
+      const savedSecret = await secretCall('saveSecret', {
+        id: 'test',
+        name: 'Test',
+        scope: 'global',
+        fields: { value: 'secret-value' },
+      });
+      assert.equal(savedSecret.status, 200);
+
+      const listedSecrets = await secretCall('listSecrets');
+      assert.equal(JSON.stringify(listedSecrets.body).includes('secret-value'), false);
+
+      const revealedSecret = await secretCall('revealSecret', { id: 'test' });
+      assert.equal(
+        (revealedSecret.body as { fields: { value: string } }).fields.value,
+        'secret-value',
+      );
+
+      const locked = await secretCall('secretLock');
+      assert.equal((locked.body as { unlocked: boolean }).unlocked, false);
+
+      const lockedList = await secretCall('listSecrets');
+      assert.equal(lockedList.status, 400);
+
       const traversal = await fetch(`${base}/..%2fbase.json`);
       assert.equal(traversal.status, 404);
     } finally {
       await server.close();
     }
   } finally {
+    delete process.env.KBO_SECRETS_FILE;
     rmSync(root, { recursive: true, force: true });
   }
 

@@ -207,6 +207,10 @@ function Reader(): ReactElement {
         </div>
 
         <div className="sidebar-footer">
+          <a className="footer-link" href="/base.html">
+            Base
+          </a>
+          {' · '}
           {currentVault ? `${currentVault.id} · ${currentVault.role}` : 'no vault'}
         </div>
       </aside>

@@ -208,6 +208,15 @@ body {
   color: var(--muted);
 }
 
+.footer-link {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.footer-link:hover {
+  text-decoration: underline;
+}
+
 .main {
   min-width: 0;
   overflow: auto;

@@ -14,6 +14,12 @@ import type {
 } from '../service';
 import type { VaultSnapshotList } from '../snapshot';
 import type { BaseSyncOutcome } from '../sync';
+import type {
+  RevealedSecret,
+  SaveSecretInput,
+  SecretStatus,
+} from '../../secrets/session';
+import type { SecretMetadata } from '../../secrets/store';
 
 export type SyncVaultResponse = {
   snapshot: BaseSnapshot;
@@ -41,6 +47,14 @@ export interface BaseApi {
   createSnapshot(input: CreateSnapshotInput): Promise<CreateSnapshotResult>;
   listSnapshots(input: ListSnapshotsInput): Promise<VaultSnapshotList>;
   restoreSnapshot(input: RestoreSnapshotInput): Promise<RestoreSnapshotResult>;
+  secretStatus(): Promise<SecretStatus>;
+  secretInit(passphrase: string): Promise<SecretStatus>;
+  secretUnlock(passphrase: string): Promise<SecretStatus>;
+  secretLock(): Promise<SecretStatus>;
+  listSecrets(): Promise<SecretMetadata[]>;
+  saveSecret(input: SaveSecretInput): Promise<SecretMetadata>;
+  removeSecret(id: string): Promise<void>;
+  revealSecret(id: string): Promise<RevealedSecret>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -54,6 +68,14 @@ type Action =
   | { action: 'createSnapshot'; payload: CreateSnapshotInput }
   | { action: 'listSnapshots'; payload: ListSnapshotsInput }
   | { action: 'restoreSnapshot'; payload: RestoreSnapshotInput }
+  | { action: 'secretStatus'; payload?: undefined }
+  | { action: 'secretInit'; payload: { passphrase: string } }
+  | { action: 'secretUnlock'; payload: { passphrase: string } }
+  | { action: 'secretLock'; payload?: undefined }
+  | { action: 'listSecrets'; payload?: undefined }
+  | { action: 'saveSecret'; payload: SaveSecretInput }
+  | { action: 'removeSecret'; payload: { id: string } }
+  | { action: 'revealSecret'; payload: { id: string } }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -85,6 +107,14 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     createSnapshot: (input) => send({ action: 'createSnapshot', payload: input }),
     listSnapshots: (input) => send({ action: 'listSnapshots', payload: input }),
     restoreSnapshot: (input) => send({ action: 'restoreSnapshot', payload: input }),
+    secretStatus: () => send({ action: 'secretStatus' }),
+    secretInit: (passphrase) => send({ action: 'secretInit', payload: { passphrase } }),
+    secretUnlock: (passphrase) => send({ action: 'secretUnlock', payload: { passphrase } }),
+    secretLock: () => send({ action: 'secretLock' }),
+    listSecrets: () => send({ action: 'listSecrets' }),
+    saveSecret: (input) => send({ action: 'saveSecret', payload: input }),
+    removeSecret: (id) => send({ action: 'removeSecret', payload: { id } }),
+    revealSecret: (id) => send({ action: 'revealSecret', payload: { id } }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -104,6 +134,14 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     createSnapshot: (input) => call('createSnapshot', input),
     listSnapshots: (input) => call('listSnapshots', input),
     restoreSnapshot: (input) => call('restoreSnapshot', input),
+    secretStatus: () => call('secretStatus'),
+    secretInit: (passphrase) => call('secretInit', { passphrase }),
+    secretUnlock: (passphrase) => call('secretUnlock', { passphrase }),
+    secretLock: () => call('secretLock'),
+    listSecrets: () => call('listSecrets'),
+    saveSecret: (input) => call('saveSecret', input),
+    removeSecret: (id) => call('removeSecret', { id }),
+    revealSecret: (id) => call('revealSecret', { id }),
     doctor: () => call('doctor'),
   };
 }

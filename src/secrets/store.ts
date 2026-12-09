@@ -44,6 +44,7 @@ export type SecretStoreErrorCode =
   | 'NOT_INITIALIZED'
   | 'ALREADY_INITIALIZED'
   | 'INVALID_PASSPHRASE'
+  | 'LOCKED'
   | 'INVALID_INPUT'
   | 'NOT_FOUND'
   | 'IO';
