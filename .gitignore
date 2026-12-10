@@ -8,3 +8,4 @@ desktop/out/
 .DS_Store
 native/target/
 *.tgz
+_doc
