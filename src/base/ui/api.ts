@@ -116,7 +116,7 @@ export interface BaseApi {
   startup(): Promise<StartupState>;
   detectVault(path: string): Promise<DirectoryInfo>;
   baseGit(): Promise<BaseGitInfo>;
-  linkBase(url: string, branch?: string, mode?: 'create' | 'restore'): Promise<BaseLinkResult>;
+  linkBase(url: string, branch?: string, mode?: 'auto' | 'create' | 'restore' | 'local' | 'merge'): Promise<BaseLinkResult>;
   doctor(): Promise<BaseSnapshot>;
 }
 

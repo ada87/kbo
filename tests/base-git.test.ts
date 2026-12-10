@@ -46,6 +46,29 @@ async function main(): Promise<void> {
     assert.equal(result.remote, remote);
     assert.match(readFileSync(join(restored, 'base.json'), 'utf8'), /"source":"remote"/);
 
+    const conflict = join(root, 'conflict');
+    mkdirSync(conflict, { recursive: true });
+    writeFileSync(join(conflict, 'base.json'), '{"devices":[],"vaults":[{"id":"local"}]}\n');
+    const choice = await linkBase(conflict, remote, 'main', 'auto');
+    assert.equal(choice.needsChoice, true);
+    assert.equal(choice.localVaults, 1);
+
+    const merged = await linkBase(conflict, remote, 'main', 'merge');
+    assert.equal(merged.pushed, true);
+    assert.match(
+      execFileSync('git', ['--git-dir', remote, 'show', 'main:base.json'], { encoding: 'utf8' }),
+      /"id": "local"/,
+    );
+
+    const auto = join(root, 'auto');
+    mkdirSync(auto, { recursive: true });
+    writeFileSync(join(auto, 'base.json'), '{"baseVersion":1}\n');
+    const emptyAuto = join(root, 'auto.git');
+    git(root, ['init', '--bare', emptyAuto]);
+    const created = await linkBase(auto, emptyAuto, 'main', 'auto');
+    assert.equal(created.pushed, true);
+    assert.equal(created.restored, false);
+
     const empty = join(root, 'empty.git');
     git(root, ['init', '--bare', empty]);
     const fresh = join(root, 'fresh');

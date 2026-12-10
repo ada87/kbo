@@ -287,11 +287,16 @@ export async function dispatchBaseAction(
       const body = payload as { url?: unknown; branch?: unknown; mode?: unknown };
       const url = stringValue(body?.url) ?? '';
       if (!url) throw new Error('Git remote is required');
+      const raw = body?.mode;
+      const mode =
+        raw === 'auto' || raw === 'restore' || raw === 'local' || raw === 'merge'
+          ? raw
+          : 'create';
       return linkBase(
         requireBaseRoot(baseRoot),
         url,
         stringValue(body?.branch) ?? 'main',
-        body?.mode === 'restore' ? 'restore' : 'create',
+        mode,
       );
     }
     case 'addons':
