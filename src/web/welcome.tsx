@@ -172,7 +172,7 @@ function Welcome(): ReactElement {
               <div className="mt-10 grid w-full max-w-2xl grid-cols-2 gap-4">
                 <button
                   type="button"
-                  className="rounded-xl bg-card p-8 text-left transition hover:bg-well"
+                  className="cursor-pointer rounded-xl bg-card p-8 text-left"
                   onClick={() => setLocalMode(true)}
                 >
                   <div className="text-[17px] font-medium">不同步</div>
@@ -180,7 +180,7 @@ function Welcome(): ReactElement {
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl bg-card p-8 text-left transition hover:bg-well"
+                  className="cursor-pointer rounded-xl bg-card p-8 text-left"
                   onClick={() => setSyncMode(true)}
                 >
                   <div className="text-[17px] font-medium">使用个人仓库同步</div>
@@ -210,7 +210,7 @@ function Welcome(): ReactElement {
                     type="button"
                     disabled={!item.ready}
                     onClick={() => setMethod(item.id)}
-                    className={`rounded-lg px-3 py-1.5 text-[13px] ${
+                    className={`cursor-pointer rounded-lg px-3 py-1.5 text-[13px] ${
                       method === item.id ? 'bg-brand text-on-brand' : 'bg-well text-muted'
                     } ${item.ready ? '' : 'cursor-not-allowed opacity-40'}`}
                   >

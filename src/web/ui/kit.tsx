@@ -25,7 +25,7 @@ const BUTTON: Record<NonNullable<ButtonProps['variant']>, string> = {
 export function Button({ variant = 'secondary', className = '', ...rest }: ButtonProps): ReactElement {
   return (
     <button
-      className={`rounded-md px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON[variant]} ${className}`}
+      className={`rounded-md px-3.5 py-2 text-sm font-medium transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON[variant]} ${className}`}
       {...rest}
     />
   );
