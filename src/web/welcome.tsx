@@ -91,8 +91,37 @@ function Welcome(): ReactElement {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-app text-ink">
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+    <div className="relative flex min-h-screen flex-col bg-app text-ink">
+      <button
+        type="button"
+        aria-label="关闭"
+        className="absolute right-3 top-2 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-lg text-muted hover:text-ink"
+        onClick={() => window.close()}
+      >
+        ×
+      </button>
+
+      <div className="flex flex-1">
+        <aside className="w-64 shrink-0 overflow-auto border-r border-line/40 p-4">
+          <div className="mb-2 px-2 text-[11px] tracking-[0.08em] text-muted">知识库</div>
+          {vaults.length === 0 ? (
+            <p className="px-2 text-[12px] text-muted">还没有知识库</p>
+          ) : (
+            vaults.map((vault) => (
+              <button
+                key={vault.id}
+                type="button"
+                className="mb-1 block w-full cursor-pointer rounded-lg px-3 py-2 text-left hover:bg-well"
+                onClick={() => window.location.assign(routeForVault(vault.id, 'reader'))}
+              >
+                <div className="text-[13px] font-medium">{vault.name}</div>
+                <div className="mt-0.5 truncate font-mono text-[11px] text-muted">{vault.path}</div>
+              </button>
+            ))
+          )}
+        </aside>
+
+        <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
         <div className="flex items-center gap-5">
           <img src="/logo.svg" alt="" className="h-14 w-14" />
           <h1 className="text-[34px] font-semibold leading-tight">Knowledge Base Organizer</h1>
@@ -267,6 +296,7 @@ function Welcome(): ReactElement {
           </>
         )}
       </main>
+      </div>
 
       <footer className="border-t border-line/40">
         <div className="mx-auto grid max-w-5xl grid-cols-3 items-center px-8 py-2 font-mono text-[11px] text-muted">

@@ -86,10 +86,12 @@ function serveAsset(staticDir: string, request: Request): Promise<Response> {
 async function openWindow(): Promise<void> {
   const icon = path.resolve(__dirname, '..', 'assets', 'icon.png');
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 860,
+    width: 1180,
+    height: 800,
+    frame: false,
+    resizable: false,
     show: !smoke,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: '#121417',
     title: 'KBO',
     autoHideMenuBar: true,
     ...(existsSync(icon) ? { icon } : {}),
