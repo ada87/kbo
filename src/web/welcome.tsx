@@ -93,13 +93,15 @@ function Welcome(): ReactElement {
   return (
     <div className="flex min-h-screen flex-col bg-app text-ink">
       <header className="border-b border-[#151b21] bg-[#242b33]">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-8 py-3.5">
-          <img src="/logo.svg" alt="" className="h-7 w-7" />
-          <span className="text-sm font-semibold tracking-[0.08em] text-white/90">KBO</span>
+        <div className="mx-auto flex max-w-5xl items-center justify-center gap-3 px-8 py-3.5">
+          <img src="/logo.svg" alt="" className="h-6 w-6" />
+          <span className="text-[13px] font-medium tracking-[0.12em] text-white/85">
+            Knowledge Base Organizer
+          </span>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-8 px-8 py-12">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-8 pb-12 pt-10">
         <div className="flex flex-col gap-4">
           <h1 className="text-[40px] font-semibold leading-[1.18]">连接同步空间</h1>
           <Steps items={['连接', '添加知识库', '开始']} current={connected ? 1 : 0} />
