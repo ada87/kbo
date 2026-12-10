@@ -6,6 +6,7 @@ import type { VaultSummary } from '../vault/base-document-store';
 import { routeForVault } from './shell/routing';
 import { AddVaultFlow } from './vault/AddVaultFlow';
 import { BaseLinkForm } from './vault/BaseLinkForm';
+import { Button, Callout, Card, Steps } from './ui/kit';
 import './app.css';
 
 function errorOf(error: unknown): string {
@@ -35,7 +36,11 @@ function Welcome(): ReactElement {
   }, [api]);
 
   if (error) {
-    return <p className="p-8 text-sm text-red-600">加载失败：{error}</p>;
+    return (
+      <div className="p-8">
+        <Callout tone="danger">加载失败：{error}</Callout>
+      </div>
+    );
   }
 
   if (!startup) {
@@ -49,9 +54,14 @@ function Welcome(): ReactElement {
           <img src="/logo.svg" alt="KBO" className="h-14 w-14" />
           <div>
             <h1 className="text-2xl font-semibold">KBO</h1>
-            <p className="text-sm text-muted">本机优先的知识库</p>
+            <p className="text-sm text-muted">本机优先的知识库。先让 Base 可同步，再添加第一个 Vault。</p>
           </div>
         </div>
+
+        <Steps
+          items={['同步 Base', '添加 Vault', '开始使用']}
+          current={startup.baseRemote ? (vaults.length > 0 ? 2 : 1) : 0}
+        />
 
         <BaseLinkForm
           api={api}
@@ -62,30 +72,23 @@ function Welcome(): ReactElement {
         {startup.baseRemote ? (
           <>
             {startup.lastVaultId ? (
-              <section className="rounded-xl border border-line bg-card p-6">
+              <Card>
                 <h2 className="text-lg font-semibold">继续使用</h2>
                 <p className="mt-1 text-sm text-muted">上一次打开的是 {startup.lastVaultId}。</p>
                 <div className="mt-4 flex gap-2">
-                  <button
-                    type="button"
-                    className="rounded-md bg-brand px-4 py-2 text-sm text-on-brand"
+                  <Button
+                    variant="primary"
                     onClick={() => window.location.assign(routeForVault(startup.lastVaultId!, 'reader'))}
                   >
                     打开 Vault
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-md border border-line px-4 py-2 text-sm"
-                    onClick={() => window.location.assign('/base.html')}
-                  >
-                    进入 Base
-                  </button>
+                  </Button>
+                  <Button onClick={() => window.location.assign('/base.html')}>进入 Base</Button>
                 </div>
-              </section>
+              </Card>
             ) : null}
 
             {vaults.length > 0 ? (
-              <section className="rounded-xl border border-line bg-card p-6">
+              <Card>
                 <h2 className="text-lg font-semibold">已有 Vault</h2>
                 <div className="mt-3 flex flex-col gap-2">
                   {vaults.map((vault) => (
@@ -97,27 +100,26 @@ function Welcome(): ReactElement {
                         <div className="font-medium">{vault.name}</div>
                         <div className="text-xs text-muted">{vault.path}</div>
                       </div>
-                      <button
-                        type="button"
-                        className="rounded-md border border-line px-3 py-1.5 text-xs"
+                      <Button
+                        className="px-3 py-1.5 text-xs"
                         onClick={() => window.location.assign(routeForVault(vault.id, 'reader'))}
                       >
                         打开
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className="mt-4 rounded-md bg-brand px-4 py-2 text-sm text-on-brand"
+                <Button
+                  className="mt-4"
+                  variant="primary"
                   onClick={() => window.location.assign('/base.html')}
                 >
                   进入 Base
-                </button>
-              </section>
+                </Button>
+              </Card>
             ) : null}
 
-            <section className="rounded-xl border border-line bg-card p-6">
+            <Card>
               {startup.deviceId ? (
                 <AddVaultFlow
                   api={api}
@@ -128,7 +130,7 @@ function Welcome(): ReactElement {
               ) : (
                 <p className="text-sm text-muted">设备尚未初始化，无法添加 Vault。</p>
               )}
-            </section>
+            </Card>
           </>
         ) : null}
       </div>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import type { BaseApi } from '../../base/ui/api';
+import { Button, Callout, Card, Field, TextInput } from '../ui/kit';
 
 type BaseLinkFormProps = {
   api: BaseApi;
@@ -49,49 +50,47 @@ export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): Reac
 
   if (remote) {
     return (
-      <p className="text-sm text-muted">
-        Base 同步：<span className="text-ink">{remote}</span>
-      </p>
+      <Callout tone="info" title="Base 已同步">
+        <span className="break-all">{remote}</span>
+      </Callout>
     );
   }
 
   return (
-    <div className="rounded-xl border border-line bg-card p-5">
-      <h2 className="text-base font-semibold">Base 必须同步</h2>
-      <p className="mt-1 text-sm text-muted">
-        Base 保存设备、Vault、同步与备份策略。它必须是一个可同步的 Git 仓库；本地目录不能作为长期 Base。
-      </p>
-      <form className="mt-4 flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
-        <label className="flex flex-col gap-1 text-sm">
-          Git 远程
-          <input
-            className="rounded-md border border-line bg-transparent px-3 py-2"
+    <Card>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold">Base 必须同步</h2>
+        <p className="text-sm text-muted">
+          Base 保存设备、Vault、同步与备份策略。它是一个 Git 仓库，不能只留在这台机器上。
+        </p>
+      </div>
+
+      <form className="mt-5 flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+        <Field label="Git 远程" hint="使用系统 git 的认证；不需要在这里填密码。">
+          <TextInput
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             placeholder="git@github.com:you/kbo-base.git"
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          分支
-          <input
-            className="rounded-md border border-line bg-transparent px-3 py-2"
+        </Field>
+        <Field label="分支">
+          <TextInput
             value={branch}
             onChange={(event) => setBranch(event.target.value)}
             placeholder="main"
           />
-        </label>
+        </Field>
+
+        {notice ? <Callout tone="warning">{notice}</Callout> : null}
+        {error ? <Callout tone="danger">{error}</Callout> : null}
+
         <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            className="rounded-md bg-brand px-4 py-2 text-sm text-on-brand disabled:opacity-50"
-            disabled={busy}
-          >
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? '连接中…' : '连接并推送 Base'}
-          </button>
-          {notice ? <span className="text-xs text-muted">{notice}</span> : null}
+          </Button>
+          <span className="text-xs text-muted">首次会创建初始提交并推送到该远程。</span>
         </div>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
       </form>
-    </div>
+    </Card>
   );
 }

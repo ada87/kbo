@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import type { BaseApi } from '../../base/ui/api';
 import type { DirectoryInfo } from '../../vault/detect';
+import { Button, Callout, Steps } from '../ui/kit';
 
 type Source = 'local' | 'git' | 'webdav' | 's3';
 
@@ -239,15 +240,18 @@ export function AddVaultFlow({
 
   if (!source) {
     return (
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">添加 Vault</h2>
-        <p className="text-sm text-muted">先选择数据来源，下一步只显示这个来源需要的字段。</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Steps items={['选择来源', '填写信息', '进入 Base']} current={0} />
+          <h2 className="text-lg font-semibold">添加 Vault</h2>
+          <p className="text-sm text-muted">先选择数据来源，下一步只显示这个来源需要的字段。</p>
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {SOURCES.map((item) => (
             <button
               key={item.id}
               type="button"
-              className="rounded-xl border border-line bg-card p-4 text-left hover:border-brand"
+              className="group rounded-xl border border-line bg-card p-4 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               onClick={() => {
                 setSource(item.id);
                 setError(null);
@@ -255,7 +259,7 @@ export function AddVaultFlow({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{item.name}</span>
-                <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">
+                <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted group-hover:border-brand group-hover:text-brand">
                   {item.sync}
                 </span>
               </div>
@@ -271,17 +275,16 @@ export function AddVaultFlow({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          className="rounded-md border border-line px-3 py-1.5 text-xs"
-          onClick={reset}
-        >
-          ← 返回
-        </button>
-        <div>
-          <div className="text-base font-semibold">{current.name}</div>
-          <div className="text-xs text-muted">{current.blurb}</div>
+      <div className="flex flex-col gap-3">
+        <Steps items={['选择来源', '填写信息', '进入 Base']} current={1} />
+        <div className="flex items-center gap-3">
+          <Button type="button" variant="ghost" onClick={reset}>
+            ← 返回
+          </Button>
+          <div>
+            <div className="text-base font-semibold">{current.name}</div>
+            <div className="text-xs text-muted">{current.blurb}</div>
+          </div>
         </div>
       </div>
 
@@ -320,7 +323,7 @@ export function AddVaultFlow({
       </label>
 
       {detection ? (
-        <div className="rounded-lg border border-line bg-app p-3 text-xs text-muted">
+        <Callout tone={detection.exists ? 'info' : 'danger'}>
           {detection.isGitRepo ? (
             <div>
               检测到 Git 仓库
@@ -346,7 +349,7 @@ export function AddVaultFlow({
           {source === 'local' && !detection.gitRemote ? (
             <p className="mt-2">本地目录不会同步；需要同步请选择 Git / WebDAV / S3。</p>
           ) : null}
-        </div>
+        </Callout>
       ) : null}
 
       {source === 'git' ? (
@@ -461,15 +464,14 @@ export function AddVaultFlow({
         />
       </label>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          className="rounded-md bg-brand px-4 py-2 text-sm text-on-brand disabled:opacity-50"
-          disabled={busy}
-        >
-          {busy ? '保存中…' : '保存 Vault'}
-        </button>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? '保存中…' : '保存 Vault'}
+          </Button>
+          <span className="text-xs text-muted">保存后进入 Base，可继续配置同步与备份。</span>
+        </div>
+        {error ? <Callout tone="danger">{error}</Callout> : null}
       </div>
     </form>
   );

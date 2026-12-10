@@ -8,6 +8,7 @@
   --color-line: var(--kbo-app-border);
   --color-brand: var(--kbo-app-brand);
   --color-on-brand: var(--kbo-app-on-brand);
+  --color-danger: var(--kbo-app-danger-fg);
 }
 
 /* Dark palette is duplicated between the attribute and media rules because

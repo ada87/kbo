@@ -108,6 +108,7 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 - `docs/addons.md`
 - `docs/add-vault.md`
 - `docs/commands.md`
+- `docs/design.md`
 - `docs/materials.md`
 - `docs/startup.md`
 - `docs/storage-layout.md`
