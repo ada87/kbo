@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { defaultAiSessionsDir } from '../paths';
 import type { AiChatMessage, AiScope, AiSession, AiSessionSummary, AiUsage } from './types';
 
 export type AiSessionStoreOptions = {
@@ -9,10 +9,7 @@ export type AiSessionStoreOptions = {
   now?: () => number;
 };
 
-export function defaultSessionsDir(): string {
-  const override = process.env.KBO_AI_SESSIONS_DIR?.trim();
-  return override || join(homedir(), '.kbo', 'ai', 'sessions');
-}
+export { defaultAiSessionsDir };
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const MAX_MESSAGES = 200;
@@ -88,7 +85,7 @@ export class AiSessionStore {
   private readonly now: () => number;
 
   constructor(options: AiSessionStoreOptions = {}) {
-    this.dir = options.dir ?? defaultSessionsDir();
+    this.dir = options.dir ?? defaultAiSessionsDir();
     this.now = options.now ?? (() => Date.now());
   }
 

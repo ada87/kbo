@@ -19,6 +19,8 @@ import { FileBaseStore } from '../../src/base/store/file/store';
 import { SecretSession } from '../../src/secrets/session';
 import { BaseDocumentStore } from '../../src/vault/base-document-store';
 import { UiPrefsStore } from '../../src/ui/prefs';
+import { defaultBaseRoot } from '../../src/paths';
+import { adoptLegacyDirectory } from './legacy';
 import {
   forgetPassphrase,
   recallPassphrase,
@@ -57,10 +59,22 @@ function resolveStaticDir(): string {
 }
 
 function resolveBaseRoot(): string {
-  return (
-    process.env.KBO_BASE_ROOT?.trim() ||
-    path.join(app.getPath('userData'), 'base')
+  return process.env.KBO_BASE_ROOT?.trim() || defaultBaseRoot();
+}
+
+/**
+ * Older builds kept the Base under Electron userData. Move it to KBO_HOME/base
+ * once, unless the user pinned a location with KBO_BASE_ROOT.
+ */
+async function adoptLegacyBase(): Promise<void> {
+  if (process.env.KBO_BASE_ROOT?.trim()) return;
+  const migrated = await adoptLegacyDirectory(
+    defaultBaseRoot(),
+    path.join(app.getPath('userData'), 'base'),
   );
+  if (migrated) {
+    console.log(`[kbo] base: moved legacy userData/base to ${defaultBaseRoot()}`);
+  }
 }
 
 function serveAsset(staticDir: string, request: Request): Promise<Response> {
@@ -362,6 +376,7 @@ async function openWindow(): Promise<void> {
 }
 
 async function start(): Promise<void> {
+  await adoptLegacyBase();
   const root = resolveBaseRoot();
   const staticDir = resolveStaticDir();
   const passphrase = process.env.KBO_SNAPSHOT_PASSPHRASE?.trim();

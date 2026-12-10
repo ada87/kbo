@@ -1,6 +1,6 @@
 import { readFile, mkdir, rename, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
+import { defaultAiModelsFile } from '../paths';
 
 export type AiModelCacheEntry = {
   ids: string[];
@@ -12,10 +12,7 @@ type AiModelCacheFile = {
   entries: Record<string, AiModelCacheEntry>;
 };
 
-export function defaultModelsFile(): string {
-  const override = process.env.KBO_AI_MODELS_FILE?.trim();
-  return override || join(homedir(), '.kbo', 'ai', 'models.json');
-}
+export { defaultAiModelsFile };
 
 export class AiModelCache {
   readonly path: string;
@@ -23,7 +20,7 @@ export class AiModelCache {
   private readonly now: () => number;
 
   constructor(options: { path?: string; ttlMs?: number; now?: () => number } = {}) {
-    this.path = options.path ?? defaultModelsFile();
+    this.path = options.path ?? defaultAiModelsFile();
     this.ttlMs = options.ttlMs ?? 24 * 60 * 60 * 1000;
     this.now = options.now ?? (() => Date.now());
   }

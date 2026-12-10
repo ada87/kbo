@@ -225,8 +225,8 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 
 ### 7.1 路径集中解析
 
-- 新增路径解析一律进 `src/paths.ts`（计划）；禁止在业务代码里散落 `homedir()`、`join()` 拼路径。
-- 已存在的本地解析：`src/ui/prefs.ts`、`src/ai/profile-store.ts`、`src/ai/session-store.ts`、`src/ai/model-cache.ts`、`src/secrets/*`；新增模块沿用同一模式，后续统一收敛到 `src/paths.ts`。
+- 所有默认路径在 `src/paths.ts` 解析（`KBO_HOME`、`KBO_BASE_ROOT`、各数据文件）；业务代码不自行拼 `homedir()`。
+- 已收敛的模块：`src/ui/prefs.ts`、`src/ai/profile-store.ts`、`src/ai/session-store.ts`、`src/ai/model-cache.ts`、`src/secrets/store.ts`、`desktop/src/ai-key-store.ts`、`desktop/src/remember.ts`。
 - Electron 侧路径只在 `desktop/src/*` 解析，不把 `app.getPath` 透传到 renderer；`userData` 只用于 Chromium profile。
 - 移动端路径只在 RN 原生层解析，通过 bridge 传给 WebView/reader。
 
@@ -272,8 +272,8 @@ KBO_STATIC_DIR        Electron 静态资源目录
 | `KBO_HOME/ui.json` | 已实现 |
 | `KBO_HOME/ai.json`、`ai/sessions`、`ai/models.json` | 已实现 |
 | `KBO_HOME/secrets.enc` | 已实现 |
-| `ai-keys.bin`、`secrets-unlock.bin` | 已实现，仍在 Electron `userData`，待迁到 `KBO_HOME` |
-| Base 位置 | Electron 用 `userData/base`，待统一为 `KBO_HOME/base` |
+| `ai-keys.bin`、`secrets-unlock.bin` | 已实现，已迁到 `KBO_HOME`（旧 `userData` 文件自动迁移） |
+| Base 位置 | 已统一为 `KBO_HOME/base`，`KBO_BASE_ROOT` 可覆盖 |
 | `Base/devices/<id>.db` | 未实现 |
 | `Base/local/` | 未实现 |
 | `Vault/.kbo/` 索引与同步状态 | 部分（同步有状态；SQLite 索引未做） |

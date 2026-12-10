@@ -236,7 +236,7 @@ cargo build -p snapshot-crypto --release
 - `src/base/ui/api.ts`：GUI -> `/api/base` 的 HTTP client。
 - `src/web/base.tsx` + `base.html`：Base 页面。
 - `src/base/http/server.ts`：独立 Base dev server，接 `FileBaseStore`。
-- `scripts/base-dev-server.ts`：默认 `127.0.0.1:5191`；`KBO_BASE_ROOT` 指定 Base 目录，默认 `./.kbo`。
+- `scripts/base-dev-server.ts`：默认 `127.0.0.1:5191`；Base 目录默认 `KBO_HOME/base`，可用 `KBO_BASE_ROOT` 指定。
 - `vite.config.ts`：只做 `/api/base` proxy，不把 Node 塞进 Vite 中间件。
 - `.kbo/` 加入 gitignore。
 

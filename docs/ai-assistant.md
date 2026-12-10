@@ -385,9 +385,10 @@ M11.1 可以与 npm 打包/发布并行，不冲突。
 环境变量（测试/多实例）：
 
 ```text
-KBO_AI_FILE           覆盖 ~/.kbo/ai.json
-KBO_AI_SESSIONS_DIR   覆盖 ~/.kbo/ai/sessions
-KBO_AI_MODELS_FILE    覆盖 ~/.kbo/ai/models.json
+KBO_HOME              覆盖设备本地根（PC 默认 ~/.kbo）
+KBO_AI_FILE           覆盖 KBO_HOME/ai.json
+KBO_AI_SESSIONS_DIR   覆盖 KBO_HOME/ai/sessions
+KBO_AI_MODELS_FILE    覆盖 KBO_HOME/ai/models.json
 KBO_AI_KEY            kbo web 启动时注入的会话 Key
 ```
 

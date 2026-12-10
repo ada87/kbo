@@ -1,9 +1,9 @@
-import path from 'node:path';
 import { createBaseHttpServer } from '../src/base/http/server';
 import { BaseSyncScheduler } from '../src/base/scheduler';
+import { defaultBaseRoot } from '../src/paths';
 
 async function main(): Promise<void> {
-  const root = process.env.KBO_BASE_ROOT ?? path.join(process.cwd(), '.kbo');
+  const root = defaultBaseRoot();
   const port = Number.parseInt(process.env.KBO_BASE_PORT ?? '5191', 10);
   const passphrase = process.env.KBO_SNAPSHOT_PASSPHRASE;
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
+import { defaultAiFile } from '../paths';
 import type { AiMode, AiProfile, AiProfileInput } from './types';
 
 export type AiProfilesFile = {
@@ -31,10 +31,7 @@ export class AiProfileStoreError extends Error {
   }
 }
 
-export function defaultAiFile(): string {
-  const override = process.env.KBO_AI_FILE?.trim();
-  return override || join(homedir(), '.kbo', 'ai.json');
-}
+export { defaultAiFile };
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 

@@ -1,7 +1,9 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app, safeStorage } from 'electron';
 import type { AiKeyStore, AiKeyStoreKind } from '../../src/ai/key-store';
+import { defaultAiKeysFile } from '../../src/paths';
+import { adoptLegacyFile } from './legacy';
 
 type KeyFile = {
   version: 1;
@@ -9,6 +11,10 @@ type KeyFile = {
 };
 
 function keyFilePath(): string {
+  return defaultAiKeysFile();
+}
+
+function legacyKeyFilePath(): string {
   return path.join(app.getPath('userData'), 'ai-keys.bin');
 }
 
@@ -56,10 +62,10 @@ export class ElectronAiKeyStore implements AiKeyStore {
 
   private async read(): Promise<KeyFile> {
     if (!(await encryptionAvailable())) return { version: 1, keys: {} };
+    const encrypted = await adoptLegacyFile(keyFilePath(), legacyKeyFilePath());
+    if (!encrypted) return { version: 1, keys: {} };
     try {
-      const decrypted = await safeStorage.decryptStringAsync(
-        await readFile(keyFilePath()),
-      );
+      const decrypted = await safeStorage.decryptStringAsync(encrypted);
       const parsed = JSON.parse(decrypted.result) as Partial<KeyFile>;
       if (parsed.version === 1 && parsed.keys && typeof parsed.keys === 'object') {
         return { version: 1, keys: parsed.keys };

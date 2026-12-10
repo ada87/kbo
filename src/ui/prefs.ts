@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
+import { defaultUiFile } from '../paths';
 
 export type OpenMode = 'reader' | 'agent' | 'workspace';
 
@@ -21,10 +21,7 @@ export type UiPrefsPatch = {
   keybindings?: Record<string, string[]>;
 };
 
-export function defaultUiFile(): string {
-  const override = process.env.KBO_UI_FILE?.trim();
-  return override || join(homedir(), '.kbo', 'ui.json');
-}
+export { defaultUiFile };
 
 function isOpenMode(value: unknown): value is OpenMode {
   return value === 'reader' || value === 'agent' || value === 'workspace';

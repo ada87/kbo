@@ -1,8 +1,8 @@
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { promisify } from 'node:util';
+import { defaultSecretsFile } from '../paths';
 
 const scryptAsync = promisify(scrypt);
 
@@ -59,9 +59,7 @@ export class SecretStoreError extends Error {
   }
 }
 
-export function defaultSecretsPath(): string {
-  return process.env.KBO_SECRETS_FILE?.trim() || join(homedir(), '.kbo', 'secrets.enc');
-}
+export { defaultSecretsFile as defaultSecretsPath };
 
 function validateItem(item: SecretItem): void {
   if (!item.id.trim()) throw new SecretStoreError('INVALID_INPUT', 'Secret id is empty');
@@ -86,7 +84,7 @@ async function deriveKey(passphrase: string, salt: Buffer): Promise<Buffer> {
 export class SecretStore {
   readonly path: string;
 
-  constructor(path = defaultSecretsPath()) {
+  constructor(path = defaultSecretsFile()) {
     this.path = path;
   }
 
