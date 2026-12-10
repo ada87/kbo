@@ -63,7 +63,7 @@ async function main(): Promise<void> {
     }
 
     assert.ok(html.includes('Run Doctor'));
-    assert.ok(html.includes('Base 必须同步'));
+    assert.ok(html.includes('连接你的同步空间'));
     assert.ok(html.includes('Sync now'));
     assert.ok(html.includes('Plan'));
     assert.ok(html.includes('Snapshot now'));

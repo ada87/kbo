@@ -150,7 +150,7 @@ export function AddVaultFlow({
     setError(null);
 
     if (!name.trim()) {
-      setError('请填写 Vault 名称');
+      setError('请填写名称');
       return;
     }
     if (!path.trim()) {
@@ -166,7 +166,7 @@ export function AddVaultFlow({
 
     const id = slugOf(name);
     if (existingIds.includes(id)) {
-      setError(`Vault id 已存在：${id}`);
+      setError(`已有同名知识库：${id}`);
       return;
     }
 
@@ -242,8 +242,8 @@ export function AddVaultFlow({
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <Steps items={['选择来源', '填写信息', '进入 Base']} current={0} />
-          <h2 className="text-lg font-semibold">添加 Vault</h2>
+          <Steps items={['选择来源', '填写信息', '完成']} current={0} />
+          <h2 className="text-lg font-semibold">添加知识库</h2>
           <p className="text-sm text-muted">先选择数据来源，下一步只显示这个来源需要的字段。</p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -276,7 +276,7 @@ export function AddVaultFlow({
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
       <div className="flex flex-col gap-3">
-        <Steps items={['选择来源', '填写信息', '进入 Base']} current={1} />
+        <Steps items={['选择来源', '填写信息', '完成']} current={1} />
         <div className="flex items-center gap-3">
           <Button type="button" variant="ghost" onClick={reset}>
             ← 返回
@@ -373,7 +373,7 @@ export function AddVaultFlow({
             />
           </label>
           <p className="text-xs text-muted">
-            自动 clone 尚未接入：先在本机准备好目录，保存后再同步。认证沿用系统 git。
+            自动下载尚未开放：先准备好本机目录，保存后再同步。使用电脑上已有的登录状态。
           </p>
         </>
       ) : null}
@@ -398,7 +398,7 @@ export function AddVaultFlow({
               placeholder="/notes"
             />
           </label>
-          <p className="text-xs text-muted">账号密码由系统 rclone 管理，不写入 Base；同步执行尚未接入。</p>
+          <p className="text-xs text-muted">账号由系统保存，不会写进配置；自动同步尚未开放。</p>
         </>
       ) : null}
 
@@ -450,7 +450,7 @@ export function AddVaultFlow({
             />
             使用 path-style
           </label>
-          <p className="text-xs text-muted">访问密钥由系统 rclone 管理，不写入 Base；同步执行尚未接入。</p>
+          <p className="text-xs text-muted">密钥由系统保存，不会写进配置；自动同步尚未开放。</p>
         </>
       ) : null}
 
@@ -467,9 +467,9 @@ export function AddVaultFlow({
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? '保存中…' : '保存 Vault'}
+            {busy ? '保存中…' : '保存知识库'}
           </Button>
-          <span className="text-xs text-muted">保存后进入 Base，可继续配置同步与备份。</span>
+          <span className="text-xs text-muted">保存后进入管理页，可继续配置同步与备份。</span>
         </div>
         {error ? <Callout tone="danger">{error}</Callout> : null}
       </div>

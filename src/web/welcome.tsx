@@ -54,12 +54,12 @@ function Welcome(): ReactElement {
           <img src="/logo.svg" alt="KBO" className="h-14 w-14" />
           <div>
             <h1 className="text-2xl font-semibold">KBO</h1>
-            <p className="text-sm text-muted">本机优先的知识库。先让 Base 可同步，再添加第一个 Vault。</p>
+            <p className="text-sm text-muted">本机优先的知识库。先连接同步空间，再添加第一个知识库。</p>
           </div>
         </div>
 
         <Steps
-          items={['同步 Base', '添加 Vault', '开始使用']}
+          items={['连接同步空间', '添加知识库', '开始使用']}
           current={startup.baseRemote ? (vaults.length > 0 ? 2 : 1) : 0}
         />
 
@@ -82,14 +82,14 @@ function Welcome(): ReactElement {
                   >
                     打开 Vault
                   </Button>
-                  <Button onClick={() => window.location.assign('/base.html')}>进入 Base</Button>
+                  <Button onClick={() => window.location.assign('/base.html')}>打开管理</Button>
                 </div>
               </Card>
             ) : null}
 
             {vaults.length > 0 ? (
               <Card>
-                <h2 className="text-lg font-semibold">已有 Vault</h2>
+                <h2 className="text-lg font-semibold">已有知识库</h2>
                 <div className="mt-3 flex flex-col gap-2">
                   {vaults.map((vault) => (
                     <div
@@ -114,7 +114,7 @@ function Welcome(): ReactElement {
                   variant="primary"
                   onClick={() => window.location.assign('/base.html')}
                 >
-                  进入 Base
+                  打开管理
                 </Button>
               </Card>
             ) : null}

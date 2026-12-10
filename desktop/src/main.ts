@@ -207,7 +207,7 @@ async function openWindow(): Promise<void> {
     const welcomeBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
     )) as string;
-    if (!welcomeBody.includes('Base 必须同步')) {
+    if (!welcomeBody.includes('连接你的同步空间')) {
       throw new Error(
         `Desktop smoke failed: welcome page did not render (${welcomeBody.slice(0, 160)})`,
       );
