@@ -6,14 +6,18 @@ import { defineConfig } from 'vite';
 const baseApi = process.env.KBO_BASE_API ?? 'http://127.0.0.1:5191';
 
 export default defineConfig({
+  root: 'web',
+  publicDir: '../public',
   plugins: [react(), tailwindcss()],
   build: {
+    outDir: '../dist',
+    emptyOutDir: true,
     rollupOptions: {
       input: {
-        ai: path.resolve(__dirname, 'ai.html'),
-        reader: path.resolve(__dirname, 'reader.html'),
-        setup: path.resolve(__dirname, 'setup.html'),
-        workspace: path.resolve(__dirname, 'workspace.html'),
+        ai: path.resolve(__dirname, 'web/ai.html'),
+        reader: path.resolve(__dirname, 'web/reader.html'),
+        setup: path.resolve(__dirname, 'web/setup.html'),
+        workspace: path.resolve(__dirname, 'web/workspace.html'),
       },
     },
   },
