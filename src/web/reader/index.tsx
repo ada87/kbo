@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { createBaseApi } from '../base/ui/api';
-import { useTheme } from './use-theme';
-import { AppShell } from './shell/AppShell';
-import './reader.css';
+import { createBaseApi } from '../../base/ui/api';
+import { useTheme } from '../use-theme';
+import { AppShell } from '../shell/AppShell';
+import '../reader.css';
 
 type Vault = {
   id: string;

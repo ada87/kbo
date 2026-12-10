@@ -3,12 +3,12 @@ import { createRoot } from 'react-dom/client';
 import type {
   BaseDocumentContent,
   BaseDocumentSummary,
-} from '../vault/base-document-store';
-import { createBaseApi } from '../base/ui/api';
-import { AssistantMarkdown } from './assistant/Markdown';
-import { AppShell } from './shell/AppShell';
-import './app.css';
-import './assistant/assistant.css';
+} from '../../vault/base-document-store';
+import { createBaseApi } from '../../base/ui/api';
+import { AssistantMarkdown } from '../assistant/Markdown';
+import { AppShell } from '../shell/AppShell';
+import '../app.css';
+import '../assistant/assistant.css';
 
 function formatTime(value: number): string {
   return new Date(value).toLocaleString(undefined, {

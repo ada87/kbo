@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { StartupState } from '../base/dispatch';
-import { createBaseApi } from '../base/ui/api';
-import type { VaultSummary } from '../vault/base-document-store';
-import { routeForVault } from './shell/routing';
-import { AddVaultFlow } from './vault/AddVaultFlow';
-import { Button, Callout, Field, TextInput } from './ui/kit';
-import './app.css';
+import { createBaseApi } from '../../base/ui/api';
+import { routeForVault } from '../shell/routing';
+import { AddVaultFlow } from '../vault/AddVaultFlow';
+import { Button, Callout, Field, TextInput } from '../ui/kit';
+import '../app.css';
+
+import type { StartupState } from '../../base/dispatch';
+import type { VaultSummary } from '../../vault/base-document-store';
 
 type Method = 'git' | 'webdav' | 's3';
 type Choice = 'local' | 'remote' | 'merge';
