@@ -7,7 +7,7 @@ import './assistant/assistant.css';
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root');
 createRoot(container).render(
-  <AppShell page="assistant">
+  <AppShell page="ai">
     <AssistantApp />
   </AppShell>,
 );

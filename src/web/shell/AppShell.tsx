@@ -33,7 +33,7 @@ import {
 import './shell.css';
 
 type Overlay = 'none' | 'vaults' | 'palette' | 'settings' | 'onboarding' | 'quick' | 'search';
-type PageKind = 'reader' | 'assistant' | 'base' | 'workspace';
+type PageKind = 'reader' | 'ai' | 'workspace';
 
 type Props = {
   page: PageKind;
@@ -118,7 +118,7 @@ export function AppShell({
           return;
         }
 
-        if (page !== 'base' && listing.vaults.length === 0 && !nextPrefs.lastVaultId) {
+        if (listing.vaults.length === 0 && !nextPrefs.lastVaultId) {
           window.location.replace('/welcome.html');
           return;
         }
@@ -212,7 +212,7 @@ export function AppShell({
         return;
       }
       if (command === 'agent.focus') {
-        if (page === 'assistant') {
+        if (page === 'ai') {
           setOverlay('none');
           window.dispatchEvent(new CustomEvent('kbo:agent-focus'));
           return;
@@ -223,7 +223,7 @@ export function AppShell({
         return;
       }
       if (command === 'agent.new') {
-        if (page === 'assistant') {
+        if (page === 'ai') {
           setOverlay('none');
           window.dispatchEvent(new CustomEvent('kbo:agent-new'));
           return;
@@ -242,10 +242,6 @@ export function AppShell({
       }
       if (command === 'search.global') {
         openSearch('search');
-        return;
-      }
-      if (command === 'open.base') {
-        window.location.assign('/base.html');
         return;
       }
       if (!currentId) {
@@ -445,7 +441,7 @@ export function AppShell({
   }, [overlay]);
 
   useEffect(() => {
-    if (page !== 'assistant' || overlay !== 'none') return;
+    if (page !== 'ai' || overlay !== 'none') return;
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       window.dispatchEvent(new CustomEvent('kbo:agent-stop'));

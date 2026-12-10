@@ -10,8 +10,7 @@ export type ShellCommandId =
   | 'agent.new'
   | 'vault.open.reader'
   | 'vault.open.agent'
-  | 'vault.open.workspace'
-  | 'open.base';
+  | 'vault.open.workspace';
 
 export type ShellCommand = {
   id: ShellCommandId;
@@ -106,12 +105,6 @@ export const SHELL_COMMANDS: ShellCommand[] = [
   {
     id: 'vault.open.workspace',
     title: 'Open Current Vault in Workspace',
-    category: 'Open',
-    keys: [],
-  },
-  {
-    id: 'open.base',
-    title: 'Open Base Management',
     category: 'Open',
     keys: [],
   },

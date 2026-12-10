@@ -10,10 +10,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        assistant: path.resolve(__dirname, 'assistant.html'),
-        base: path.resolve(__dirname, 'base.html'),
+        ai: path.resolve(__dirname, 'ai.html'),
         reader: path.resolve(__dirname, 'reader.html'),
-        welcome: path.resolve(__dirname, 'welcome.html'),
+        setup: path.resolve(__dirname, 'setup.html'),
         workspace: path.resolve(__dirname, 'workspace.html'),
       },
     },

@@ -192,19 +192,18 @@ async function openWindow(): Promise<void> {
       throw new Error('Desktop smoke failed: reader did not load documents');
     }
 
-    await mainWindow.loadURL('app://kbo/base.html');
+    await mainWindow.loadURL('app://kbo/setup.html');
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const adminBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
     )) as string;
-    if (!adminBody.includes('Devices') || !adminBody.includes('Doctor')) {
+    if (!adminBody.includes('使用个人仓库同步')) {
       throw new Error(
-        `Desktop smoke failed: Base page did not render (${adminBody.slice(0, 160)})`,
+        `Desktop smoke failed: setup page did not render (${adminBody.slice(0, 160)})`,
       );
     }
-    console.log(`[kbo] secrets card: ${adminBody.includes('Secrets') ? 'on' : 'off'}`);
 
-    await mainWindow.loadURL('app://kbo/welcome.html');
+    await mainWindow.loadURL('app://kbo/setup.html');
     await new Promise((resolve) => setTimeout(resolve, 900));
     const welcomeBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
@@ -223,7 +222,7 @@ async function openWindow(): Promise<void> {
       throw new Error('Desktop smoke failed: AI preload bridge is missing');
     }
 
-    await mainWindow.loadURL('app://kbo/assistant.html');
+    await mainWindow.loadURL('app://kbo/ai.html');
     await new Promise((resolve) => setTimeout(resolve, 1200));
     const assistantBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
