@@ -46,6 +46,7 @@ function Welcome(): ReactElement {
   const [startup, setStartup] = useState<StartupState | null>(null);
   const [vaults, setVaults] = useState<VaultSummary[]>([]);
   const [mode, setMode] = useState<Mode | null>(null);
+  const [localMode, setLocalMode] = useState(false);
   const [method, setMethod] = useState<Method>('git');
   const [url, setUrl] = useState('');
   const [branch, setBranch] = useState('main');
@@ -159,6 +160,33 @@ function Welcome(): ReactElement {
               </div>
             ) : null}
           </section>
+        ) : localMode ? (
+          <section className="mt-10 w-full max-w-2xl overflow-hidden rounded-xl bg-card">
+            <Row
+              title="仅本机使用"
+              detail="配置只保存在这台电脑"
+              action={
+                <Button className="text-xs" type="button" onClick={() => setLocalMode(false)}>
+                  返回
+                </Button>
+              }
+            />
+            <div className="border-t border-line/60" />
+            {startup.deviceId ? (
+              <div className="p-6">
+                <AddVaultFlow
+                  api={api}
+                  deviceId={startup.deviceId}
+                  existingIds={vaults.map((vault) => vault.id)}
+                  onCreated={(id) => window.location.assign(routeForVault(id, 'reader'))}
+                />
+              </div>
+            ) : (
+              <p className="px-6 py-5 text-sm text-muted">设备尚未初始化。</p>
+            )}
+            <div className="border-t border-line/60" />
+            <div className="px-6 py-4 text-[13px] text-muted">之后可以再连接同步空间。</div>
+          </section>
         ) : mode ? (
           <form className="mt-10 w-full max-w-2xl" onSubmit={(event) => void connect(event)}>
             <section className="overflow-hidden rounded-xl bg-card">
@@ -236,6 +264,12 @@ function Welcome(): ReactElement {
                 action={<Button onClick={() => setMode('restore')}>连接</Button>}
               />
               <div className="border-t border-line/60" />
+              <Row
+                title="仅本机使用"
+                detail="先不同步，之后可以再连接"
+                action={<Button onClick={() => setLocalMode(true)}>开始</Button>}
+              />
+              <div className="border-t border-line/60" />
               <div className="flex items-center justify-between gap-4 px-6 py-4">
                 <span className="text-[13px] text-muted">连接方式</span>
                 <div className="flex gap-2">
@@ -266,7 +300,7 @@ function Welcome(): ReactElement {
 
       <footer className="border-t border-line/40">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-8 py-2 font-mono text-[11px] text-muted">
-          <span>{connected ? '已连接' : '未连接'}</span>
+          <span>{connected ? '已连接' : localMode ? '仅本机' : '未连接'}</span>
           <span>{vaults.length} 个知识库</span>
         </div>
       </footer>

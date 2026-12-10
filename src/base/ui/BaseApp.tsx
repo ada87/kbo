@@ -922,7 +922,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
             remote={baseRemote}
             onLinked={setBaseRemote}
           />
-          {baseRemote && api ? (
+          {api ? (
             <AddVaultFlow
               api={api}
               deviceId={firstDevice}
