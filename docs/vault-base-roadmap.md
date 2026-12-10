@@ -537,6 +537,11 @@ C0 证据：
 - 开发期不发布 npm；`kbo@0.0.1` 只占名，先用 `npm pack` 本地验证。
 - Tauri 不是“只加壳”：核心是 Node 服务，需要 sidecar；先做可行性验证，不重写核心。
 
+### 6.5 存储位置
+
+- `docs/storage-layout.md`：L0 环境目录 / L1 Base / L2 Vault 三层规范。
+- 新增任何持久化数据前先登记；`AGENTS.md` 与本文同源。
+
 ## 7. 下一步：M10 Integration
 
 M0–M9 是能力切片，不是完整产品闭环。下一步不是继续加模块，而是把已有能力接起来。

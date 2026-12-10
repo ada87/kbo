@@ -102,6 +102,7 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 - `docs/vault-base-roadmap.md`
 - `docs/ai-assistant.md`
 - `docs/commands.md`
+- `docs/storage-layout.md`
 - `docs/distribution.md`
 - `docs/desktop.md`
 - `docs/frontend-selection.md`

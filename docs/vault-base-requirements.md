@@ -354,16 +354,16 @@ Base/
 
 `base.json` 是 Base 的唯一事实源，随 Base 仓库走 Git。设备、Vault、Replica、同步策略、备份策略、模板登记都在里面。Vault 正文不在 Base 里。
 
-以下结构是后续要做的设备状态层，当前不存在：
+以下结构是后续要做的设备状态层，当前不存在。权威定义见 [storage-layout.md](storage-layout.md)，本节与它冲突时以 storage-layout.md 为准。
 
 所有权：
 
 | 文件 | 写入方 | 其他设备 |
 |---|---|---|
 | `base.json` | Base 管理面 | 读；Git 文本合并 |
-| `devices/<id>/state.db`（未实现） | owner 设备 | 只读下载到 `local/peers/<id>/state.db` |
-| `devices/<id>/status.json`（未实现） | owner 设备 | 只读 |
-| `local/peers/<id>/state.db`（未实现） | 非 owner 设备覆盖缓存 | 可删除重建 |
+| `devices/<id>.db`（未实现） | owner 设备 | 只读下载到 `local/peers/<id>.db` |
+| `devices/<id>.status.json`（未实现） | owner 设备 | 只读 |
+| `local/peers/<id>.db`（未实现） | 非 owner 设备覆盖缓存 | 可删除重建 |
 
 规则：
 
