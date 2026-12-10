@@ -1,6 +1,6 @@
 import type { SyncPolicy } from '../sync/config';
 import { GitSyncProvider } from '../sync/git/provider';
-import { SystemGitRunner } from '../sync/git/system-runner';
+import { SystemGitRunner } from '../sync/git/systemRunner';
 import { GitProviderError } from '../sync/git/types';
 import type { RemoteSyncPlan, RemoteSyncReport } from '../sync/provider';
 

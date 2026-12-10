@@ -43,7 +43,7 @@ export interface SnapshotFileCipher {
 }
 
 /**
- * Age passphrase encryption is provided by the native snapshot-crypto helper
+ * Age passphrase encryption is provided by the native snapshotCrypto helper
  * (Rust age crate). The passphrase is written to stdin, never argv/env.
  */
 export class SystemSnapshotCryptoRunner implements SnapshotCryptoRunner {
@@ -80,7 +80,7 @@ export class SystemSnapshotCryptoRunner implements SnapshotCryptoRunner {
           reject(
             new SnapshotCryptoError(
               'COMMAND_FAILED',
-              `snapshot-crypto timed out: ${command.args.join(' ')}`,
+              `snapshotCrypto timed out: ${command.args.join(' ')}`,
             ),
           );
         });
@@ -147,7 +147,7 @@ export class AgeSnapshotCipher implements SnapshotFileCipher {
     if (result.exitCode !== 0) {
       throw new SnapshotCryptoError(
         'COMMAND_FAILED',
-        result.stderr.trim() || `snapshot-crypto ${action} failed`,
+        result.stderr.trim() || `snapshotCrypto ${action} failed`,
       );
     }
   }

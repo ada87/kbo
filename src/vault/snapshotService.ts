@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { SnapshotArchive } from './snapshot-archive';
-import type { SnapshotFileCipher } from './snapshot-crypto';
-import type { SnapshotFileLister } from './snapshot-files';
-import type { SnapshotStore } from './snapshot-store';
-import { planSnapshotRetention, type SnapshotRetentionPlan } from './snapshot-retention';
+import type { SnapshotArchive } from './snapshotArchive';
+import type { SnapshotFileCipher } from './snapshotCrypto';
+import type { SnapshotFileLister } from './snapshotFiles';
+import type { SnapshotStore } from './snapshotStore';
+import { planSnapshotRetention, type SnapshotRetentionPlan } from './snapshotRetention';
 import {
   createSnapshotPlan,
   parseSnapshotManifest,

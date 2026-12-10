@@ -5,17 +5,17 @@ import {
   streamText,
   type UIMessage,
 } from 'ai';
-import type { BaseDocumentStore } from '../vault/base-document-store';
+import type { BaseDocumentStore } from '../vault/baseDocumentStore';
 import type { AddonsStore } from '../addons/store';
 import type { MaterialsService } from '../materials/service';
-import type { AiKeyStore } from './key-store';
-import { AiModelCache } from './model-cache';
-import { AiProfileStore, normalizeAiBaseUrl } from './profile-store';
+import type { AiKeyStore } from './keyStore';
+import { AiModelCache } from './modelCache';
+import { AiProfileStore, normalizeAiBaseUrl } from './profileStore';
 import { createLanguageModel, fetchModelIds, testProfile } from './provider';
-import { AiSessionStore, summarizeSession } from './session-store';
-import { createMaterialTools } from './materials-tools';
+import { AiSessionStore, summarizeSession } from './sessionStore';
+import { createMaterialTools } from './materialsTools';
 import { createReadTools } from './tools';
-import { describeToolResult } from './tool-preview';
+import { describeToolResult } from './toolPreview';
 import type {
   AiChatMessage,
   AiChatRequest,

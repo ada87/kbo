@@ -11,7 +11,7 @@ import { BaseService } from '../base/service';
 import type { BaseSnapshotOutcome } from '../base/snapshot';
 import type { BaseSyncOutcome } from '../base/sync';
 import { FileBaseStore } from '../base/store/file/store';
-import { KboMcpServer, runMcpServer } from '../mcp/kbo-server';
+import { KboMcpServer, runMcpServer } from '../mcp/kboServer';
 import {
   SecretStore,
   SecretStoreError,
@@ -21,8 +21,8 @@ import {
   BaseDocumentStore,
   type BaseCreateDocumentInput,
   type BaseDocumentSummary,
-} from '../vault/base-document-store';
-import { DocumentStoreError } from '../vault/document-store';
+} from '../vault/baseDocumentStore';
+import { DocumentStoreError } from '../vault/documentStore';
 
 export type CliIO = {
   stdout(text: string): void;

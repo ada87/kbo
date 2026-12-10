@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { safeStorage } from 'electron';
-import type { AiKeyStore, AiKeyStoreKind } from '../../src/ai/key-store';
+import type { AiKeyStore, AiKeyStoreKind } from '../../src/ai/keyStore';
 import { defaultAiKeysFile } from '../../src/paths';
 
 type KeyFile = {

@@ -2,8 +2,8 @@ import type {
   BaseCreateDocumentInput,
   BaseDocumentStore,
   BaseDocumentSummary,
-} from '../vault/base-document-store';
-import { DocumentStoreError } from '../vault/document-store';
+} from '../vault/baseDocumentStore';
+import { DocumentStoreError } from '../vault/documentStore';
 
 export type KboMcpServerOptions = {
   store: BaseDocumentStore;

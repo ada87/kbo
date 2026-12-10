@@ -14,7 +14,7 @@ import type { SecretMetadata } from '../../secrets/store';
 import type { BaseSnapshotOutcome } from '../snapshot';
 import type { BaseSyncOutcome } from '../sync';
 import type { SnapshotArtifact } from '../../vault/snapshot';
-import { useTheme } from '../../../web/common/use-theme';
+import { useTheme } from '../../../web/common/useTheme';
 import { canRememberSecrets, type BaseApi } from './api';
 import type { Addons } from '../../addons/types';
 import { AddVaultFlow } from '../../../web/vault/AddVaultFlow';

@@ -7,7 +7,7 @@ import {
   type CreateDocumentInput,
   type DocumentContent,
   type DocumentSummary,
-} from './document-store';
+} from './documentStore';
 
 export type VaultSummary = {
   id: string;

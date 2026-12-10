@@ -1,6 +1,6 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import type { BaseDocumentStore } from '../vault/base-document-store';
+import type { BaseDocumentStore } from '../vault/baseDocumentStore';
 import type { AiScope } from './types';
 
 const READ_LIMIT = 40_000;

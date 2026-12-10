@@ -11,12 +11,12 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { applyTemplateToNewVault, TemplateApplyError } from './template-apply';
+import { applyTemplateToNewVault, TemplateApplyError } from './templateApply';
 import {
   TemplateInstallError,
   TemplateInstaller,
-} from './template-installer';
-import { SystemGitRunner } from '../sync/git/system-runner';
+} from './templateInstaller';
+import { SystemGitRunner } from '../sync/git/systemRunner';
 
 const manifest = {
   id: 'local-demo',

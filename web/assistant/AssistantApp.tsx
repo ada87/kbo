@@ -8,7 +8,7 @@ import {
   type ReactElement,
 } from 'react';
 import { createBaseApi } from '../../src/base/ui/api';
-import type { VaultSummary } from '../../src/vault/base-document-store';
+import type { VaultSummary } from '../../src/vault/baseDocumentStore';
 import type {
   AiChatMessage,
   AiEvent,
@@ -19,9 +19,9 @@ import type {
   AiStatus,
   AiUsage,
 } from '../../src/ai/types';
-import { createAiChatClient } from '../../src/ai/ui/chat-client';
-import { describeToolInput, describeToolResult } from '../../src/ai/tool-preview';
-import { useTheme } from '../common/use-theme';
+import { createAiChatClient } from '../../src/ai/ui/chatClient';
+import { describeToolInput, describeToolResult } from '../../src/ai/toolPreview';
+import { useTheme } from '../common/useTheme';
 import { AssistantMarkdown } from './Markdown';
 import { ProfileDialog } from './ProfileDialog';
 

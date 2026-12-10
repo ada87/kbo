@@ -26,7 +26,7 @@ import type {
   BaseDocumentContent,
   BaseDocumentSummary,
   BaseVaultListing,
-} from '../../vault/base-document-store';
+} from '../../vault/baseDocumentStore';
 import type {
   AiDraftInput,
   AiModelsResult,

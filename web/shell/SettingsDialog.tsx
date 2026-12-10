@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { BaseApi } from '../../src/base/ui/api';
 import type { AddonId, Addons } from '../../src/addons/types';
 import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
-import type { VaultSummary } from '../../src/vault/base-document-store';
+import type { VaultSummary } from '../../src/vault/baseDocumentStore';
 import type { ShellCommandId } from './commands';
 import { SHELL_COMMANDS, formatShortcut } from './commands';
 import { openModeFor } from './routing';

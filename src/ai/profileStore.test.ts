@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AiModelCache } from './model-cache';
+import { AiModelCache } from './modelCache';
 import { aiAttributionHeaders } from './provider';
-import { AiProfileStore, AiProfileStoreError } from './profile-store';
-import { AiSessionStore, summarizeSession } from './session-store';
+import { AiProfileStore, AiProfileStoreError } from './profileStore';
+import { AiSessionStore, summarizeSession } from './sessionStore';
 
 async function main(): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), 'kbo-ai-store-'));

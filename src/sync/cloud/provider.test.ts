@@ -7,7 +7,7 @@ import {
   detectSystemRclone,
   NodeLocalFileLister,
   SystemRcloneRunner,
-} from './system-runner';
+} from './systemRunner';
 import { RcloneProviderError } from './types';
 
 async function main(): Promise<void> {

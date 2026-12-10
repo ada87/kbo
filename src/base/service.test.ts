@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BaseService } from './service';
 import { FileBaseStore } from './store/file/store';
-import { BaseDocumentStore } from '../vault/base-document-store';
+import { BaseDocumentStore } from '../vault/baseDocumentStore';
 
 function git(args: readonly string[], cwd?: string): string {
   return execFileSync('git', [...args], {

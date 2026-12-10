@@ -23,7 +23,7 @@ function findCryptoBinary(): string {
   ].filter((value): value is string => Boolean(value));
 
   const found = candidates.find((candidate) => existsSync(candidate));
-  assert.ok(found, 'snapshot-crypto binary not found; build native/snapshot-crypto first');
+  assert.ok(found, 'snapshotCrypto binary not found; build native/snapshot-crypto first');
   return found;
 }
 

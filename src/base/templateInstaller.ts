@@ -3,16 +3,16 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import type { GitCommandRunner } from '../sync/git/types';
-import { SystemGitRunner } from '../sync/git/system-runner';
+import { SystemGitRunner } from '../sync/git/systemRunner';
 import {
   SystemTarRunner,
   validateArchiveEntries,
   type ArchiveCommandRunner,
-} from '../vault/snapshot-archive';
+} from '../vault/snapshotArchive';
 import {
   getBuiltinTemplate,
   type BuiltinTemplate,
-} from './template-builtins';
+} from './templateBuiltins';
 import {
   parseTemplateManifest,
   type TemplateManifest,

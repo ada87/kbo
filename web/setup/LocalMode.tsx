@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import type { BaseApi } from '../../src/base/ui/api';
 import type { StartupState } from '../../src/base/dispatch';
-import type { VaultSummary } from '../../src/vault/base-document-store';
+import type { VaultSummary } from '../../src/vault/baseDocumentStore';
 import { routeForVault } from '../shell/routing';
 import { AddVaultFlow } from '../vault/AddVaultFlow';
 import { Button } from '../ui/kit';

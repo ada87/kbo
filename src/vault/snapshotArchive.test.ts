@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {
   SnapshotArchiveError,
   validateArchiveEntries,
-} from './snapshot-archive';
+} from './snapshotArchive';
 
 assert.doesNotThrow(() =>
   validateArchiveEntries(['.', './documents/a.md', 'attachments/b.png', 'manifest.json']),

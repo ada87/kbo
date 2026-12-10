@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FC } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBaseApi } from '../../src/base/ui/api';
 import type { StartupState } from '../../src/base/dispatch';
-import type { VaultSummary } from '../../src/vault/base-document-store';
+import type { VaultSummary } from '../../src/vault/baseDocumentStore';
 import { Welcome } from './Welcome';
 import { LocalMode } from './LocalMode';
 import { SyncMode } from './SyncMode';

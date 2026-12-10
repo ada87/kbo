@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { createBaseApi } from '../../src/base/ui/api';
-import { useTheme } from '../common/use-theme';
+import { useTheme } from '../common/useTheme';
 import { AppShell } from '../shell/AppShell';
 import '../reader.css';
 

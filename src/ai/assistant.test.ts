@@ -5,17 +5,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AddonsStore } from '../addons/store';
 import { Assistant } from './assistant';
-import { MemoryAiKeyStore } from './key-store';
-import { AiModelCache } from './model-cache';
-import { AiProfileStore } from './profile-store';
-import { AiSessionStore } from './session-store';
+import { MemoryAiKeyStore } from './keyStore';
+import { AiModelCache } from './modelCache';
+import { AiProfileStore } from './profileStore';
+import { AiSessionStore } from './sessionStore';
 import { MaterialsService } from '../materials/service';
 import { MaterialsStore } from '../materials/store';
 import type { AiEvent, AiSession } from './types';
-import { BaseDocumentStore } from '../vault/base-document-store';
+import { BaseDocumentStore } from '../vault/baseDocumentStore';
 import { FileBaseStore } from '../base/store/file/store';
 import { BaseService } from '../base/service';
-import { FsDocumentStore } from '../vault/document-store';
+import { FsDocumentStore } from '../vault/documentStore';
 
 type ChatRequest = {
   model?: string;

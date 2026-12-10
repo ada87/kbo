@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { planSnapshotRetention } from './snapshot-retention';
+import { planSnapshotRetention } from './snapshotRetention';
 import type { SnapshotArtifact } from './snapshot';
 
 function artifact(name: string, createdAt: number): SnapshotArtifact {

@@ -12,7 +12,7 @@ import {
 } from 'electron';
 import { Assistant } from '../../src/ai/assistant';
 import type { AiChatRequest } from '../../src/ai/types';
-import { ElectronAiKeyStore } from './ai-key-store';
+import { ElectronAiKeyStore } from './aiKeyStore';
 import { AddonsStore } from '../../src/addons/store';
 import { dispatchBaseAction } from '../../src/base/dispatch';
 import { BaseSyncScheduler } from '../../src/base/scheduler';
@@ -20,7 +20,7 @@ import { BaseService } from '../../src/base/service';
 import { FileBaseStore } from '../../src/base/store/file/store';
 import { MaterialsService } from '../../src/materials/service';
 import { SecretSession } from '../../src/secrets/session';
-import { BaseDocumentStore } from '../../src/vault/base-document-store';
+import { BaseDocumentStore } from '../../src/vault/baseDocumentStore';
 import { UiPrefsStore } from '../../src/ui/prefs';
 import { defaultBaseRoot } from '../../src/paths';
 import {

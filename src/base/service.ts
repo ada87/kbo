@@ -2,9 +2,9 @@ import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { syncPolicySchema } from '../sync/config';
 import { GitSyncProvider } from '../sync/git/provider';
-import { SystemGitRunner } from '../sync/git/system-runner';
+import { SystemGitRunner } from '../sync/git/systemRunner';
 import { snapshotPolicySchema } from '../vault/snapshot';
-import type { SnapshotRestoreReport } from '../vault/snapshot-service';
+import type { SnapshotRestoreReport } from '../vault/snapshotService';
 import { diagnoseBase, type BaseDoctorReport } from './doctor';
 import {
   baseSchema,

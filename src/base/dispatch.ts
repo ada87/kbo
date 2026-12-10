@@ -1,4 +1,4 @@
-import type { BaseDocumentStore } from '../vault/base-document-store';
+import type { BaseDocumentStore } from '../vault/baseDocumentStore';
 import type { Assistant } from '../ai/assistant';
 import type { AiDraftInput, AiProfileInput } from '../ai/types';
 import type { AddonsStore } from '../addons/store';

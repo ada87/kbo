@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GitSyncProvider } from './provider';
-import { SystemGitRunner } from './system-runner';
+import { SystemGitRunner } from './systemRunner';
 
 function git(args: readonly string[], cwd?: string): string {
   return execFileSync('git', [...args], {

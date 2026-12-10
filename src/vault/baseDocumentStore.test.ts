@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BaseDocumentStore } from './base-document-store';
-import { DocumentStoreError } from './document-store';
+import { BaseDocumentStore } from './baseDocumentStore';
+import { DocumentStoreError } from './documentStore';
 
 function writeBase(root: string, vaults: Array<{ id: string; path: string; description: string }>): void {
   const base = {

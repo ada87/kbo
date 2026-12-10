@@ -3,7 +3,7 @@ import { GitSyncProvider } from './provider';
 import {
   detectSystemGit,
   SystemGitRunner,
-} from './system-runner';
+} from './systemRunner';
 import {
   GitProviderError,
   type GitCommand,

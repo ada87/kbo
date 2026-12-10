@@ -1,19 +1,19 @@
 import type { SnapshotArtifact, SnapshotPolicy, SnapshotTarget } from '../vault/snapshot';
-import { TarZstdArchiver, SnapshotArchiveError } from '../vault/snapshot-archive';
+import { TarZstdArchiver, SnapshotArchiveError } from '../vault/snapshotArchive';
 import {
   AgeSnapshotCipher,
   SnapshotCryptoError,
   SystemSnapshotCryptoRunner,
-} from '../vault/snapshot-crypto';
-import { NodeSnapshotFileLister } from '../vault/snapshot-files';
-import type { SnapshotRetentionPlan } from '../vault/snapshot-retention';
+} from '../vault/snapshotCrypto';
+import { NodeSnapshotFileLister } from '../vault/snapshotFiles';
+import type { SnapshotRetentionPlan } from '../vault/snapshotRetention';
 import {
   SnapshotService,
   SnapshotServiceError,
   type SnapshotRestoreReport,
   type SnapshotTrigger,
-} from '../vault/snapshot-service';
-import { LocalSnapshotStore, SnapshotStoreError } from '../vault/snapshot-store';
+} from '../vault/snapshotService';
+import { LocalSnapshotStore, SnapshotStoreError } from '../vault/snapshotStore';
 
 export type BaseSnapshotOutcome = {
   vaultId: string;

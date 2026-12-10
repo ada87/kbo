@@ -1,6 +1,6 @@
 import { readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { SystemGitRunner } from '../sync/git/system-runner';
+import { SystemGitRunner } from '../sync/git/systemRunner';
 import type { GitCommandRunner } from '../sync/git/types';
 import { parseGitConfig } from '../vault/detect';
 

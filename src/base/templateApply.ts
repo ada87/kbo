@@ -7,7 +7,7 @@ import {
   type TemplateLock,
   type TemplateManifest,
 } from './template';
-import { isTemplateTextFile } from './template-installer';
+import { isTemplateTextFile } from './templateInstaller';
 
 export type ApplyTemplateInput = {
   targetPath: string;

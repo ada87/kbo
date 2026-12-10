@@ -2,18 +2,18 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { TarZstdArchiver } from './snapshot-archive';
+import { TarZstdArchiver } from './snapshotArchive';
 import {
   AgeSnapshotCipher,
   SnapshotCryptoError,
   SystemSnapshotCryptoRunner,
-} from './snapshot-crypto';
-import { NodeSnapshotFileLister } from './snapshot-files';
+} from './snapshotCrypto';
+import { NodeSnapshotFileLister } from './snapshotFiles';
 import {
   SnapshotService,
   SnapshotServiceError,
-} from './snapshot-service';
-import { LocalSnapshotStore } from './snapshot-store';
+} from './snapshotService';
+import { LocalSnapshotStore } from './snapshotStore';
 import type { SnapshotPolicy } from './snapshot';
 
 function findCryptoBinary(): string {
@@ -24,7 +24,7 @@ function findCryptoBinary(): string {
   ].filter((value): value is string => Boolean(value));
 
   const found = candidates.find((candidate) => existsSync(candidate));
-  assert.ok(found, 'snapshot-crypto binary not found; build native/snapshot-crypto first');
+  assert.ok(found, 'snapshotCrypto binary not found; build native/snapshot-crypto first');
   return found;
 }
 

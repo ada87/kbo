@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { applyTheme, THEME_STORAGE_KEY, useUiStore, type ThemeMode } from './ui-store';
+import { applyTheme, THEME_STORAGE_KEY, useUiStore, type ThemeMode } from './uiStore';
 
 export function useTheme(): {
   theme: ThemeMode;

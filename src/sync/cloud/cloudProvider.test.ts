@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { CloudSyncProvider } from './provider';
-import { detectSystemRclone } from './system-runner';
+import { detectSystemRclone } from './systemRunner';
 import {
   RcloneProviderError,
   rcloneRemoteSpec,

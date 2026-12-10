@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { KboMcpServer, runMcpServer } from './kbo-server';
-import { BaseDocumentStore } from '../vault/base-document-store';
+import { KboMcpServer, runMcpServer } from './kboServer';
+import { BaseDocumentStore } from '../vault/baseDocumentStore';
 
 type JsonResponse = {
   jsonrpc: '2.0';

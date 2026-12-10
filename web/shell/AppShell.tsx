@@ -10,10 +10,10 @@ import {
 import type {
   BaseDocumentSummary,
   VaultSummary,
-} from '../../src/vault/base-document-store';
+} from '../../src/vault/baseDocumentStore';
 import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
 import { createBaseApi } from '../../src/base/ui/api';
-import { useTheme } from '../common/use-theme';
+import { useTheme } from '../common/useTheme';
 import type { ShellCommandId } from './commands';
 import {
   SHELL_COMMANDS,
@@ -24,7 +24,7 @@ import {
 } from './commands';
 import { subscribeShellBridge } from './bridge';
 import { SettingsDialog } from './SettingsDialog';
-import { useAddons } from './use-addons';
+import { useAddons } from './useAddons';
 import {
   isMobileUserAgent,
   openModeFor,
