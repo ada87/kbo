@@ -45,6 +45,7 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 | M11 | 内置 AI 助理（BYOK） | M11.1–M11.3 已完成，写入未实现 |
 | M12 | App shell / 命令系统 / Vault 模式 | C0–C3（快捷键部分）已完成，后续见 [commands.md](commands.md) |
 | M13 | 普通材料（Ordinary Materials） | 已实现：本机登记、只读工具、Settings 页面 |
+| M14 | 附功能（Add-ons） | 已实现：注册表、开关、材料与安全资料门控 |
 
 ## 4. 一步一步
 
@@ -503,6 +504,24 @@ C0 证据：
 - 停用的材料不出现在搜索结果里，也不能读取。
 - 材料登记不进 Base、不进 Git、不需要设备密码。
 - `tests/materials-store.test.ts`、`tests/materials-access.test.ts` 通过。
+
+### Step 19：附功能（M14，已完成）
+
+详细设计：[addons.md](addons.md)。
+
+交付：
+
+- `src/addons/store.ts`：`KBO_HOME/addons.json`，设备级开关，默认全关，损坏文件视为全关。
+- `secure` / `materials` / `clipboard` / `inbox` 四个内置 id。
+- Settings 新增「附功能」：开关与说明；未实现的项显示「即将支持」。
+- `materials` 关闭时：设置页不出现材料区，Assistant 不注册材料工具。
+- `secure` 关闭时：Base 页不出现 Secrets 卡片。
+- dispatch / HTTP / IPC 新增 `addons`、`addonsSet`。
+
+边界：
+
+- 锁定策略、剪贴板、收件箱、MCP 解锁流程未实现。
+- 加密快照仍使用独立 passphrase，尚未复用设备密码。
 
 
 ## 5. v1 不做

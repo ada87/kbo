@@ -12,6 +12,7 @@ KBO is a local-first knowledge base for AI-generated and agent-maintained notes:
 - **Local web UI.** `kbo web` starts a loopback-only reader and Base manager. No account, no cloud required.
 - **Built-in AI assistant (BYOK, read-only MVP).** Chat with your document library using your own API key; write proposals are next.
 - **Ordinary materials.** Register local folders, code roots and environment variable names so the assistant can read them without touching Vaults.
+- **Add-ons.** Optional capabilities (secure notes, materials, clipboard, inbox) stay off until activated; core stays free of them.
 - **Agent interface.** `kbo mcp` is read-only by default; Base management never goes through MCP.
 
 ## Requirements
@@ -102,6 +103,7 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 - `docs/vault-base-requirements.md`
 - `docs/vault-base-roadmap.md`
 - `docs/ai-assistant.md`
+- `docs/addons.md`
 - `docs/commands.md`
 - `docs/materials.md`
 - `docs/storage-layout.md`

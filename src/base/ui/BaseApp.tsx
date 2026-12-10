@@ -16,6 +16,7 @@ import type { BaseSyncOutcome } from '../sync';
 import type { SnapshotArtifact } from '../../vault/snapshot';
 import { useTheme } from '../../web/use-theme';
 import { canRememberSecrets, type BaseApi } from './api';
+import type { Addons } from '../../addons/types';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;
@@ -168,6 +169,8 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
   const [snapshots, setSnapshots] = useState<SnapshotArtifact[]>([]);
 
   const [secretStatus, setSecretStatus] = useState<SecretStatus | null>(null);
+  const [addons, setAddons] = useState<Addons | null>(null);
+  const secureEnabled = addons?.enabled.secure === true;
   const [secrets, setSecrets] = useState<SecretMetadata[]>([]);
   const [secretPassphrase, setSecretPassphrase] = useState('');
   const [secretPassphraseConfirm, setSecretPassphraseConfirm] = useState('');
@@ -183,6 +186,14 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
   );
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const { theme, cycleTheme } = useTheme();
+
+  useEffect(() => {
+    if (!api) return;
+    void api
+      .addons()
+      .then(setAddons)
+      .catch(() => undefined);
+  }, [api]);
 
   useEffect(() => {
     if (!api) return;
@@ -557,6 +568,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
           </ul>
         </article>
 
+        {secureEnabled ? (
         <article style={styles.card}>
           <h2 style={styles.cardTitle}>Secrets</h2>
 
@@ -780,6 +792,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
             </>
           )}
         </article>
+        ) : null}
 
         <article style={styles.card}>
           <h2 style={styles.cardTitle}>Devices</h2>

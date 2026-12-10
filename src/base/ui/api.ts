@@ -36,6 +36,7 @@ import type {
   AiTestResult,
 } from '../../ai/types';
 import type { OpenMode, UiPrefs, UiPrefsPatch } from '../../ui/prefs';
+import type { Addons, AddonsPatch } from '../../addons/types';
 import type {
   MaterialInput,
   MaterialPatch,
@@ -104,6 +105,8 @@ export interface BaseApi {
   addMaterial(input: MaterialInput): Promise<MaterialSummary>;
   updateMaterial(id: string, patch: MaterialPatch): Promise<MaterialSummary>;
   removeMaterial(id: string): Promise<void>;
+  addons(): Promise<Addons>;
+  setAddons(patch: AddonsPatch): Promise<Addons>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -152,6 +155,8 @@ type Action =
   | { action: 'materialsAdd'; payload: MaterialInput }
   | { action: 'materialsUpdate'; payload: MaterialPatch & { id: string } }
   | { action: 'materialsRemove'; payload: { id: string } }
+  | { action: 'addons'; payload?: undefined }
+  | { action: 'addonsSet'; payload: AddonsPatch }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -233,6 +238,8 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     addMaterial: (input) => send({ action: 'materialsAdd', payload: input }),
     updateMaterial: (id, patch) => send({ action: 'materialsUpdate', payload: { ...patch, id } }),
     removeMaterial: (id) => send({ action: 'materialsRemove', payload: { id } }),
+    addons: () => send({ action: 'addons' }),
+    setAddons: (patch) => send({ action: 'addonsSet', payload: patch }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -287,6 +294,8 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     addMaterial: (input) => call('materialsAdd', input),
     updateMaterial: (id, patch) => call('materialsUpdate', { ...patch, id }),
     removeMaterial: (id) => call('materialsRemove', { id }),
+    addons: () => call('addons'),
+    setAddons: (patch) => call('addonsSet', patch),
     doctor: () => call('doctor'),
   };
 }

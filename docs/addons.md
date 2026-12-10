@@ -1,0 +1,81 @@
+# 附功能（Add-ons）
+
+日期：2026-12-10
+状态：注册表与开关已实现；安全资料的锁定策略、剪贴板、收件箱待实现
+
+## 1. 模型
+
+```text
+Core（默认存在）
+  Base / Vault / Reader / Agent / App shell
+
+Add-ons（默认关闭，用户显式开启）
+  secure      安全资料：密钥与凭据（已实现）
+  materials   普通资料：目录、代码根、环境变量名（已实现）
+  clipboard   剪贴板（未实现）
+  inbox       收件箱（未实现）
+```
+
+规则：
+
+- 默认全部关闭；缺失或损坏的 `addons.json` 视为全部关闭，绝不默认开启。
+- 关闭时不渲染入口、不注册命令、不给 Agent 工具、不出现设置项。
+- 关闭不删数据；重新开启即恢复。
+- 开关是设备级本地状态，不进 `base.json`。
+- Core 不依赖任何附功能。
+
+## 2. 存储
+
+`KBO_HOME/addons.json`：
+
+```json
+{
+  "version": 1,
+  "enabled": {
+    "secure": false,
+    "materials": false,
+    "clipboard": false,
+    "inbox": false
+  }
+}
+```
+
+可用 `KBO_ADDONS_FILE` 覆盖路径。
+
+## 3. 当前行为
+
+| 附功能 | 开启后 | 关闭时 |
+|---|---|---|
+| `materials` | 设置页出现「普通材料」，Agent 注册 `listMaterials` / `searchMaterials` / `readMaterial` | 设置页不出现材料区，Agent 工具消失 |
+| `secure` | Base 页出现 Secrets 卡片，可设置设备密码并管理凭据 | Base 页不显示 Secrets |
+| `clipboard` | 未实现，开关显示「即将支持」 | — |
+| `inbox` | 未实现，开关显示「即将支持」 | — |
+
+## 4. 与密码的关系
+
+- 只有一把设备密码；`secure` 开启时才需要，用于 `secrets.enc`。
+- 加密快照复用同一把密码（待接线；现在是单独的 passphrase）。
+- Agent / MCP 在 locked 状态下取敏感信息时，由宿主 UI 弹窗解锁，MCP 只返回 `LOCKED`。
+- 普通资料不需要密码。
+
+## 5. 入口
+
+`Ctrl+,` → Settings → 附功能：
+
+- 开关列表与说明。
+- 普通资料开启后，下方出现材料管理区。
+- 安全资料开启后，到 Base 页管理凭据。
+
+## 6. 验证
+
+```powershell
+pnpm typecheck
+pnpm test   # tests/addons.test.ts
+```
+
+手工验证：
+
+1. 删除或清空 `~/.kbo/addons.json`，重启后 Settings 里所有附功能是关闭状态。
+2. 关闭普通资料：设置页没有「普通材料」。
+3. 开启普通资料：出现材料区，添加目录可见文件数。
+4. 关闭安全资料：Base 页没有 Secrets 卡片。

@@ -210,7 +210,7 @@ diff                        9.0.x
 | `searchMaterials` | 在普通材料中搜索，返回路径、行号、摘要；跳过依赖目录和隐藏文件 |
 | `readMaterial` | 读材料中的单个文本文件；相对路径，截断 40K 字符 |
 
-普通材料的详情见 [materials.md](materials.md)；它们不是 Vault，不参与同步和快照。
+普通材料的详情见 [materials.md](materials.md)；它们不是 Vault，不参与同步和快照。普通材料是附功能，默认关闭：关闭时这些工具不会注册。
 
 ### 7.2 写操作（只产生提案）
 

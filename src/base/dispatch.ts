@@ -1,6 +1,8 @@
 import type { BaseDocumentStore } from '../vault/base-document-store';
 import type { Assistant } from '../ai/assistant';
 import type { AiDraftInput, AiProfileInput } from '../ai/types';
+import type { AddonsStore } from '../addons/store';
+import type { AddonsPatch } from '../addons/types';
 import type { MaterialInput, MaterialPatch } from '../materials/types';
 import type { MaterialsService } from '../materials/service';
 import type { OpenMode, UiPrefsPatch, UiPrefsStore } from '../ui/prefs';
@@ -43,6 +45,11 @@ function requireMaterials(materials: MaterialsService | undefined): MaterialsSer
   return materials;
 }
 
+function requireAddons(addons: AddonsStore | undefined): AddonsStore {
+  if (!addons) throw new Error('Add-ons are not available in this host');
+  return addons;
+}
+
 function stringValue(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
@@ -63,6 +70,7 @@ export async function dispatchBaseAction(
   assistant?: Assistant,
   prefs?: UiPrefsStore,
   materials?: MaterialsService,
+  addons?: AddonsStore,
 ): Promise<unknown> {
   switch (action) {
     case 'snapshot':
@@ -188,8 +196,7 @@ export async function dispatchBaseAction(
         (payload as { mode?: unknown })?.mode as OpenMode | undefined,
       );
     case 'materials':
-      return requireMaterials(materials).list();
-    case 'materialsAdd':
+      return requireMaterials(materials).list();    case 'materialsAdd':
       return requireMaterials(materials).add(payload as MaterialInput);
     case 'materialsUpdate':
       return requireMaterials(materials).update(
@@ -200,6 +207,10 @@ export async function dispatchBaseAction(
       return requireMaterials(materials).remove(
         stringValue((payload as { id?: unknown })?.id) ?? '',
       );
+    case 'addons':
+      return requireAddons(addons).load();
+    case 'addonsSet':
+      return requireAddons(addons).set(payload as AddonsPatch);
     default:
       throw new Error(`Unknown action: ${action}`);
   }

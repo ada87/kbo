@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { AddonsStore } from '../src/addons/store';
 import { Assistant } from '../src/ai/assistant';
 import { MemoryAiKeyStore } from '../src/ai/key-store';
 import { AiModelCache } from '../src/ai/model-cache';
 import { AiProfileStore } from '../src/ai/profile-store';
 import { AiSessionStore } from '../src/ai/session-store';
+import { MaterialsService } from '../src/materials/service';
+import { MaterialsStore } from '../src/materials/store';
 import type { AiEvent, AiSession } from '../src/ai/types';
 import { BaseDocumentStore } from '../src/vault/base-document-store';
 import { FileBaseStore } from '../src/base/store/file/store';
@@ -28,6 +31,15 @@ type FakeProvider = {
 
 function chunk(payload: unknown): string {
   return `data: ${JSON.stringify(payload)}\n\n`;
+}
+
+function toolNames(tools: unknown[] | undefined): string[] {
+  return (tools ?? [])
+    .map((item) => {
+      const value = item as { function?: { name?: string }; name?: string };
+      return value.function?.name ?? value.name ?? '';
+    })
+    .filter(Boolean);
 }
 
 function textChunk(text: string): string {
@@ -185,9 +197,21 @@ async function main(): Promise<void> {
 
     const keyStore = new MemoryAiKeyStore();
 
+    const materialRoot = join(root, 'material-root');
+    mkdirSync(materialRoot, { recursive: true });
+    writeFileSync(join(materialRoot, 'note.md'), '# Material\n');
+    const materials = new MaterialsService({
+      store: new MaterialsStore({ path: join(root, 'materials.json') }),
+    });
+    await materials.add({ name: '源码', kind: 'code', path: materialRoot });
+
+    const addons = new AddonsStore({ path: join(root, 'addons.json') });
+
     const assistant = new Assistant({
       docs: new BaseDocumentStore({ baseRoot, deviceId: 'pc-local' }),
       keyStore,
+      materials,
+      addons,
       profileStore: new AiProfileStore({ path: join(root, 'ai.json') }),
       sessionStore: new AiSessionStore({ dir: join(root, 'sessions') }),
       modelCache: new AiModelCache({ path: join(root, 'models.json') }),
@@ -250,6 +274,18 @@ async function main(): Promise<void> {
     assert.equal(provider.requests.length - chatRequestsBefore, 2);
     assert.equal(provider.requests[chatRequestsBefore]?.model, 'fake-model');
     assert.ok(provider.requests[chatRequestsBefore]?.tools?.length);
+
+    const firstTools = toolNames(provider.requests[chatRequestsBefore]?.tools);
+    assert.ok(firstTools.includes('searchDocuments'));
+    assert.equal(firstTools.includes('listMaterials'), false, 'materials are off by default');
+
+    await addons.set({ materials: true });
+    const beforeMaterials = provider.requests.length;
+    await assistant.streamChat({ text: 'List materials' }, () => undefined);
+    const materialTools = toolNames(provider.requests[beforeMaterials]?.tools);
+    assert.ok(materialTools.includes('listMaterials'));
+    assert.ok(materialTools.includes('searchMaterials'));
+    assert.ok(materialTools.includes('readMaterial'));
     assert.ok(
       (provider.requests[chatRequestsBefore + 1]?.messages ?? []).some(
         (message) => message.role === 'tool',
@@ -257,12 +293,15 @@ async function main(): Promise<void> {
     );
 
     const sessions = await assistant.listSessions();
-    assert.equal(sessions.length, 1);
-    const stored = await assistant.getSession(sessions[0]!.id);
+    assert.equal(sessions.length, 2);
+    const stored = await assistant.getSession(done.session.id);
     assert.equal(stored.messages.length, 2);
     assert.ok(stored.usage.inputTokens >= 0);
 
     await assistant.deleteSession(stored.id);
+    const other = sessions.find((session) => session.id !== stored.id);
+    assert.ok(other);
+    await assistant.deleteSession(other.id);
     assert.equal((await assistant.listSessions()).length, 0);
 
     console.log('ai chat: ok');

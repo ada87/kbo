@@ -12,6 +12,7 @@ import { AiProfileStore } from '../../ai/profile-store';
 import { AiSessionStore } from '../../ai/session-store';
 import type { AiChatRequest } from '../../ai/types';
 import { SecretSession } from '../../secrets/session';
+import { AddonsStore } from '../../addons/store';
 import { MaterialsService } from '../../materials/service';
 import { MaterialsStore } from '../../materials/store';
 import { UiPrefsStore } from '../../ui/prefs';
@@ -32,6 +33,7 @@ export type BaseHttpServerOptions = {
   aiModelsFile?: string;
   uiFile?: string;
   materialsFile?: string;
+  addonsFile?: string;
 };
 
 export type BaseHttpServer = {
@@ -183,6 +185,7 @@ export async function createBaseHttpServer(
   const docs = new BaseDocumentStore({ baseRoot: options.root });
   const secrets = new SecretSession();
   const prefs = new UiPrefsStore(options.uiFile ? { path: options.uiFile } : {});
+  const addons = new AddonsStore(options.addonsFile ? { path: options.addonsFile } : {});
   const materials = new MaterialsService({
     store: new MaterialsStore(options.materialsFile ? { path: options.materialsFile } : {}),
   });
@@ -190,6 +193,7 @@ export async function createBaseHttpServer(
     docs,
     keyStore: sessionAiKeyStoreFromEnv(),
     materials,
+    addons,
     profileStore: new AiProfileStore(options.aiFile ? { path: options.aiFile } : {}),
     sessionStore: new AiSessionStore(
       options.aiSessionsDir ? { dir: options.aiSessionsDir } : {},
@@ -260,6 +264,7 @@ export async function createBaseHttpServer(
             assistant,
             prefs,
             materials,
+            addons,
           );
           sendJson(res, 200, result === undefined ? null : result);
           return;

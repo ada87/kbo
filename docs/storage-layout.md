@@ -59,6 +59,7 @@ L2 Vault       库（正文事实源），每个 Vault 一个目录，可同步�
 | `ai/audit.jsonl` | AI 写入提案审计 | 否 | 计划 |
 | `secrets.enc` | Secure Materials（scrypt + AES-256-GCM） | 是 | 已实现 |
 | `materials.json` | 普通材料登记（目录、代码根、环境变量名） | 否 | 已实现 |
+| `addons.json` | 附功能开关（设备级） | 否 | 已实现 |
 | `ai-keys.bin` | AI API Key，`safeStorage`（DPAPI / Keychain） | 是 | 已实现（位置待统一） |
 | `secrets-unlock.bin` | 本机记住的设备密码，`safeStorage` | 是 | 已实现（位置待统一） |
 | `logs/` | 本机日志 | 否 | 计划 |
@@ -163,7 +164,7 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 
 ### 5.1 配置用 JSON
 
-`base.json`、`ui.json`、`ai.json`、`materials.json` 保持 JSON，不换 YAML / TOML。
+`base.json`、`ui.json`、`addons.json`、`ai.json`、`materials.json` 保持 JSON，不换 YAML / TOML。
 
 - 这些文件由程序写入、原子替换、需要 Git diff 和文本合并。
 - YAML 需要额外依赖、隐式类型陷阱多，且自动重写会丢失注释；TOML 没有 null，`devices → vaults → replicas` 这类嵌套数组表达笨重。
@@ -202,6 +203,7 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 | Secure Materials | `KBO_HOME/secrets.enc` | 否 | 否 | 是 | 数据不可恢复 |
 | 记住的设备密码 | `KBO_HOME/secrets-unlock.bin` | 否 | 否 | 否（OS 凭据） | 手动解锁一次 |
 | 普通材料登记 | `KBO_HOME/materials.json` | 否 | 否 | 否 | 重新登记 |
+| 附功能开关 | `KBO_HOME/addons.json` | 否 | 否 | 否 | 重新开关 |
 | 日志、审计 | `KBO_HOME/logs/`、`Vault/.kbo/audit.log` | 否 | 否 | 否 | 丢历史 |
 
 判断顺序：
@@ -233,6 +235,7 @@ KBO_AI_MODELS_FILE    KBO_HOME/ai/models.json
 KBO_AI_KEY            进程内注入 AI Key（kbo web）
 KBO_SECRETS_FILE      KBO_HOME/secrets.enc
 KBO_MATERIALS_FILE    KBO_HOME/materials.json
+KBO_ADDONS_FILE       KBO_HOME/addons.json
 KBO_STATIC_DIR        Electron 静态资源目录
 ```
 
@@ -270,5 +273,6 @@ KBO_STATIC_DIR        Electron 静态资源目录
 | `Vault/.kbo/` 索引与同步状态 | 部分（同步有状态；SQLite 索引未做） |
 | `Vault/.trash/` | 未实现（写提案阶段落地） |
 | `KBO_HOME/materials.json` | 已实现（只读材料登记） |
+| `KBO_HOME/addons.json` | 已实现（附功能开关） |
 | `KBO_HOME/ai/state.db`、`logs/` | 未实现 |
 | 移动端容器布局与备份排除 | 未实现 |

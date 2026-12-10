@@ -23,7 +23,9 @@ import {
   resolveBindings,
 } from './commands';
 import { subscribeShellBridge } from './bridge';
+import { AddonsPanel } from './AddonsPanel';
 import { MaterialsPanel } from './MaterialsPanel';
+import { useAddons } from './use-addons';
 import {
   isMobileUserAgent,
   openModeFor,
@@ -58,6 +60,7 @@ export function AppShell({
   showOnboarding = false,
 }: Props): ReactElement {
   const api = useMemo(() => createBaseApi(), []);
+  const { addons, toggle: toggleAddon } = useAddons(api);
   const [vaults, setVaults] = useState<VaultSummary[]>([]);
   const [prefs, setPrefs] = useState<UiPrefs | null>(null);
   const [overlay, setOverlay] = useState<Overlay>('none');
@@ -908,7 +911,8 @@ export function AppShell({
                 </p>
               </section>
 
-              <MaterialsPanel api={api} />
+              <AddonsPanel addons={addons} onToggle={toggleAddon} />
+              {addons.enabled.materials ? <MaterialsPanel api={api} /> : null}
 
               <section className="kbo-shell-section">
                 <h3 className="kbo-shell-section-title">Management</h3>

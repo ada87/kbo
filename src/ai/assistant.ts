@@ -6,6 +6,7 @@ import {
   type UIMessage,
 } from 'ai';
 import type { BaseDocumentStore } from '../vault/base-document-store';
+import type { AddonsStore } from '../addons/store';
 import type { MaterialsService } from '../materials/service';
 import type { AiKeyStore } from './key-store';
 import { AiModelCache } from './model-cache';
@@ -36,6 +37,7 @@ export type AssistantOptions = {
   docs: BaseDocumentStore;
   keyStore: AiKeyStore;
   materials?: MaterialsService;
+  addons?: AddonsStore;
   profileStore?: AiProfileStore;
   sessionStore?: AiSessionStore;
   modelCache?: AiModelCache;
@@ -118,6 +120,7 @@ export class Assistant {
   private readonly docs: BaseDocumentStore;
   private readonly keyStore: AiKeyStore;
   private readonly materials?: MaterialsService;
+  private readonly addons?: AddonsStore;
   private readonly profileStore: AiProfileStore;
   private readonly sessionStore: AiSessionStore;
   private readonly modelCache: AiModelCache;
@@ -128,6 +131,7 @@ export class Assistant {
     this.docs = options.docs;
     this.keyStore = options.keyStore;
     this.materials = options.materials;
+    this.addons = options.addons;
     this.profileStore = options.profileStore ?? new AiProfileStore();
     this.sessionStore = options.sessionStore ?? new AiSessionStore();
     this.modelCache = options.modelCache ?? new AiModelCache();
@@ -276,9 +280,10 @@ export class Assistant {
       await this.sessionStore.save(session);
       emit({ type: 'start', session: summarizeSession(session), messageId: assistantId });
 
+      const materials = await this.materialsIfEnabled();
       const tools = {
         ...createReadTools(this.docs, session.scope),
-        ...(this.materials ? createMaterialTools(this.materials) : {}),
+        ...(materials ? createMaterialTools(materials) : {}),
       };
       const modelMessages = await convertToModelMessages(
         session.messages.map(({ createdAt: _createdAt, error: _error, ...message }) => message),
@@ -287,7 +292,7 @@ export class Assistant {
 
       const listing = await this.docs.listVaults().catch(() => undefined);
       const system = [
-        buildSystemPrompt(session.scope, listing?.vaults ?? [], Boolean(this.materials)),
+        buildSystemPrompt(session.scope, listing?.vaults ?? [], Boolean(materials)),
         profile.tools
           ? ''
           : 'Document tools are disabled for this profile. Do not claim to have read documents unless they are in the conversation.',
@@ -509,6 +514,12 @@ export class Assistant {
     } finally {
       this.active.delete(session.id);
     }
+  }
+
+  private async materialsIfEnabled(): Promise<MaterialsService | undefined> {
+    if (!this.materials) return undefined;
+    if (!this.addons) return this.materials;
+    return (await this.addons.isEnabled('materials')) ? this.materials : undefined;
   }
 
   private async requireProfile(id: string): Promise<AiProfile> {

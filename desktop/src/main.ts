@@ -12,6 +12,7 @@ import {
 import { Assistant } from '../../src/ai/assistant';
 import type { AiChatRequest } from '../../src/ai/types';
 import { ElectronAiKeyStore } from './ai-key-store';
+import { AddonsStore } from '../../src/addons/store';
 import { dispatchBaseAction } from '../../src/base/dispatch';
 import { BaseSyncScheduler } from '../../src/base/scheduler';
 import { BaseService } from '../../src/base/service';
@@ -191,11 +192,12 @@ async function openWindow(): Promise<void> {
     const adminBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
     )) as string;
-    if (!adminBody.includes('Secrets')) {
+    if (!adminBody.includes('Devices') || !adminBody.includes('Doctor')) {
       throw new Error(
-        `Desktop smoke failed: Base page missing Secrets (${adminBody.slice(0, 160)})`,
+        `Desktop smoke failed: Base page did not render (${adminBody.slice(0, 160)})`,
       );
     }
+    console.log(`[kbo] secrets card: ${adminBody.includes('Secrets') ? 'on' : 'off'}`);
 
     const aiBridge = (await mainWindow.webContents.executeJavaScript(
       'typeof window.kboAi',
@@ -285,13 +287,13 @@ async function openWindow(): Promise<void> {
     if (!settingsBody.includes('Vault 打开方式')) {
       throw new Error('Desktop smoke failed: Ctrl+, did not open settings');
     }
-    if (!settingsBody.includes('普通材料') || !settingsBody.includes('添加材料')) {
-      throw new Error('Desktop smoke failed: settings is missing the materials section');
+    if (!settingsBody.includes('附功能') || !settingsBody.includes('普通资料')) {
+      throw new Error('Desktop smoke failed: settings is missing the add-ons section');
     }
-    const materialBadges = (await mainWindow.webContents.executeJavaScript(
-      'document.querySelectorAll(".kbo-shell-badge").length',
-    )) as number;
-    console.log(`[kbo] material entries: ${materialBadges}`);
+    const materialsPanel = (await mainWindow.webContents.executeJavaScript(
+      'Boolean(document.querySelector(".kbo-shell-form"))',
+    )) as boolean;
+    console.log(`[kbo] materials panel: ${materialsPanel ? 'on' : 'off'}`);
 
     mainWindow.webContents.sendInputEvent({
       type: 'keyDown',
@@ -386,8 +388,9 @@ async function start(): Promise<void> {
   }
   const docs = new BaseDocumentStore({ baseRoot: root });
   const prefs = new UiPrefsStore();
+  const addons = new AddonsStore();
   const materials = new MaterialsService();
-  assistant = new Assistant({ docs, keyStore: new ElectronAiKeyStore(), materials });
+  assistant = new Assistant({ docs, keyStore: new ElectronAiKeyStore(), materials, addons });
   await service.ensureInitialized();
 
   scheduler = new BaseSyncScheduler({
@@ -410,6 +413,7 @@ async function start(): Promise<void> {
       assistant,
       prefs,
       materials,
+      addons,
     );
 
     if (action === 'secretInit' || action === 'secretUnlock') {
