@@ -482,9 +482,8 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<number
 
       const scheduler = new BaseSyncScheduler({
         service: server.service,
-        ...(process.env.KBO_SNAPSHOT_PASSPHRASE
-          ? { passphrase: process.env.KBO_SNAPSHOT_PASSPHRASE }
-          : {}),
+        passphrase: async () =>
+          server.secrets.current() ?? process.env.KBO_SNAPSHOT_PASSPHRASE?.trim(),
         log: (message) => io.stdout(`[sync] ${message}\n`),
       });
       if (!booleanFlag(parsed, 'no-sync')) await scheduler.start();

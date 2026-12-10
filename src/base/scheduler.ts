@@ -23,7 +23,8 @@ export type BaseSyncSchedulerTimers = {
 
 export type BaseSyncSchedulerOptions = {
   service: BaseSyncSchedulerService;
-  passphrase?: string;
+  /** Resolved per run so an unlock that happens after startup is picked up. */
+  passphrase?: () => Promise<string | undefined>;
   log?: (message: string) => void;
   timers?: BaseSyncSchedulerTimers;
 };
@@ -53,7 +54,7 @@ function messageOf(error: unknown): string {
  */
 export class BaseSyncScheduler {
   private readonly service: BaseSyncSchedulerService;
-  private readonly passphrase?: string;
+  private readonly passphrase?: () => Promise<string | undefined>;
   private readonly log: (message: string) => void;
   private readonly timers: BaseSyncSchedulerTimers;
   private readonly handles = new Map<string, unknown>();
@@ -132,9 +133,10 @@ export class BaseSyncScheduler {
     trigger: BaseSyncTrigger,
   ): Promise<BaseSyncTriggerResult> {
     try {
+      const passphrase = (await this.passphrase?.())?.trim();
       const { outcome } = await this.service.syncVault({
         vaultId,
-        ...(this.passphrase ? { passphrase: this.passphrase } : {}),
+        ...(passphrase ? { passphrase } : {}),
       });
 
       if (outcome.ok) {

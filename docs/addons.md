@@ -62,7 +62,7 @@ Add-ons（默认关闭，用户显式开启）
 ## 4. 与密码的关系
 
 - 只有一把设备密码；`secure` 开启时才需要，用于 `secrets.enc`。
-- 加密快照复用同一把密码（待接线；现在是单独的 passphrase）。
+- 加密快照复用同一把密码：桌面与 `kbo web` 在会话已解锁时自动使用，不再单独输入；CLI/测试仍可用 `KBO_SNAPSHOT_PASSPHRASE` 覆盖。
 - Agent / MCP 在 locked 状态下取敏感信息时，由宿主 UI 弹窗解锁，MCP 只返回 `LOCKED`。
 - 普通资料不需要密码。
 

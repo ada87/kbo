@@ -54,6 +54,20 @@ function stringValue(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+/**
+ * One device password: when the caller does not pass a snapshot passphrase,
+ * reuse the unlocked Secure session instead of asking for a second secret.
+ */
+function withPassphrase<T extends { passphrase?: string }>(
+  input: T,
+  secrets: SecretSession | undefined,
+): T {
+  const provided = typeof input.passphrase === 'string' ? input.passphrase.trim() : '';
+  if (provided) return input;
+  const current = secrets?.current();
+  return current ? { ...input, passphrase: current } : input;
+}
+
 function numberValue(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
@@ -163,13 +177,13 @@ export async function dispatchBaseAction(
     case 'updateBackup':
       return service.updateBackup(payload as UpdateBackupInput);
     case 'sync':
-      return service.syncVault(payload as SyncVaultInput);
+      return service.syncVault(withPassphrase(payload as SyncVaultInput, secrets));
     case 'createSnapshot':
-      return service.createSnapshot(payload as CreateSnapshotInput);
+      return service.createSnapshot(withPassphrase(payload as CreateSnapshotInput, secrets));
     case 'listSnapshots':
       return service.listSnapshots(payload as ListSnapshotsInput);
     case 'restoreSnapshot':
-      return service.restoreSnapshot(payload as RestoreSnapshotInput);
+      return service.restoreSnapshot(withPassphrase(payload as RestoreSnapshotInput, secrets));
     case 'doctor':
       return service.snapshot();
     case 'aiStatus':

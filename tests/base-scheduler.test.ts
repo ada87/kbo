@@ -95,7 +95,7 @@ async function main(): Promise<void> {
 
   const scheduler = new BaseSyncScheduler({
     service,
-    passphrase: 'secret',
+    passphrase: async () => 'secret',
     timers,
   });
 
@@ -125,6 +125,23 @@ async function main(): Promise<void> {
   failVault = undefined;
   const afterStop = await scheduler.runOnce('onOpen');
   assert.equal(afterStop[0]?.ok, true);
+
+  const lockedCalls: Array<string | undefined> = [];
+  const locked = new BaseSyncScheduler({
+    service: {
+      async snapshot(): Promise<BaseSnapshot> {
+        return snapshot;
+      },
+      async syncVault(input: SyncVaultInput) {
+        lockedCalls.push(input.passphrase);
+        return { outcome: { ok: true } };
+      },
+    },
+    passphrase: async () => undefined,
+    timers,
+  });
+  await locked.runOnce('onOpen');
+  assert.deepEqual(lockedCalls, [undefined]);
 
   console.log('base scheduler: ok');
 }

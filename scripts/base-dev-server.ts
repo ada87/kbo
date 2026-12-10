@@ -5,12 +5,12 @@ import { defaultBaseRoot } from '../src/paths';
 async function main(): Promise<void> {
   const root = defaultBaseRoot();
   const port = Number.parseInt(process.env.KBO_BASE_PORT ?? '5191', 10);
-  const passphrase = process.env.KBO_SNAPSHOT_PASSPHRASE;
 
   const server = await createBaseHttpServer({ root, port });
   const scheduler = new BaseSyncScheduler({
     service: server.service,
-    ...(passphrase ? { passphrase } : {}),
+    passphrase: async () =>
+      server.secrets.current() ?? process.env.KBO_SNAPSHOT_PASSPHRASE?.trim(),
     log: (message) => console.log(`[sync] ${message}`),
   });
   await scheduler.start();

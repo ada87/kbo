@@ -40,6 +40,7 @@ export type BaseHttpServer = {
   server: Server;
   port: number;
   service: BaseService;
+  secrets: SecretSession;
   close(): Promise<void>;
 };
 
@@ -375,6 +376,7 @@ export async function createBaseHttpServer(
     server,
     port: boundPort,
     service,
+    secrets,
     close: async () => {
       await new Promise<void>((resolveClose, reject) => {
         server.close((error) => (error ? reject(error) : resolveClose()));

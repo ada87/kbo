@@ -68,7 +68,7 @@ async function main(): Promise<void> {
     assert.ok(html.includes('Sync now'));
     assert.ok(html.includes('Plan'));
     assert.ok(html.includes('Snapshot now'));
-    assert.ok(html.includes('age passphrase (snapshot / pre-sync, not saved)'));
+    assert.ok(html.includes('快照口令（留空则使用已解锁的设备密码）'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

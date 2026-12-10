@@ -1073,7 +1073,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
               type="password"
               value={passphrase}
               onChange={(event) => setPassphrase(event.target.value)}
-              placeholder="age passphrase (snapshot / pre-sync, not saved)"
+              placeholder="快照口令（留空则使用已解锁的设备密码）"
             />
             <button type="button" style={styles.button} disabled={!api || busy} onClick={() => void runSnapshot()}>
               Snapshot now

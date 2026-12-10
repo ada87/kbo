@@ -372,7 +372,6 @@ async function openWindow(): Promise<void> {
 async function start(): Promise<void> {
   const root = resolveBaseRoot();
   const staticDir = resolveStaticDir();
-  const passphrase = process.env.KBO_SNAPSHOT_PASSPHRASE?.trim();
 
   const store = new FileBaseStore({ root });
   service = new BaseService({ store });
@@ -395,7 +394,7 @@ async function start(): Promise<void> {
 
   scheduler = new BaseSyncScheduler({
     service,
-    ...(passphrase ? { passphrase } : {}),
+    passphrase: async () => secrets?.current(),
     log: (message) => console.log(`[sync] ${message}`),
   });
   await scheduler.start();

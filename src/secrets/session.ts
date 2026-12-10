@@ -79,6 +79,11 @@ export class SecretSession {
     await this.store.wipe();
   }
 
+  /** Current device password while unlocked; used for encrypted snapshots. */
+  current(): string | undefined {
+    return this.passphrase;
+  }
+
   async list(): Promise<SecretMetadata[]> {
     return this.store.list(this.requirePassphrase());
   }
