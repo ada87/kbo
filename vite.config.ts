@@ -13,6 +13,7 @@ export default defineConfig({
         assistant: path.resolve(__dirname, 'assistant.html'),
         base: path.resolve(__dirname, 'base.html'),
         reader: path.resolve(__dirname, 'reader.html'),
+        welcome: path.resolve(__dirname, 'welcome.html'),
         workspace: path.resolve(__dirname, 'workspace.html'),
       },
     },

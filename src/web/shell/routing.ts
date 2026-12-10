@@ -22,3 +22,17 @@ export function routeForVault(vaultId: string, mode: OpenMode): string {
   if (mode === 'workspace') return `/workspace.html?${query}`;
   return `/reader.html?${query}`;
 }
+
+export type StartupTarget = 'welcome' | 'base' | 'vault';
+
+/**
+ * Startup decision: last vault wins; otherwise an existing library opens Base,
+ * and a machine with no vaults lands in Welcome.
+ */
+export function startupTarget(state: {
+  lastVaultId?: string;
+  vaultCount: number;
+}): StartupTarget {
+  if (state.lastVaultId) return 'vault';
+  return state.vaultCount > 0 ? 'base' : 'welcome';
+}

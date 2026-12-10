@@ -118,6 +118,11 @@ export function AppShell({
           return;
         }
 
+        if (page !== 'base' && listing.vaults.length === 0 && !nextPrefs.lastVaultId) {
+          window.location.replace('/welcome.html');
+          return;
+        }
+
         if (autoRouteLastVault) {
           const last = nextPrefs.lastVaultId;
           if (last && available.some((vault) => vault.id === last)) {
@@ -144,7 +149,7 @@ export function AppShell({
     return () => {
       cancelled = true;
     };
-  }, [api, autoRouteLastVault, mobile, showOnboarding]);
+  }, [api, autoRouteLastVault, mobile, page, showOnboarding]);
 
   const openVault = useCallback(
     async (vaultId: string, mode: OpenMode): Promise<void> => {

@@ -46,6 +46,7 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 | M12 | App shell / 命令系统 / Vault 模式 | C0–C3（快捷键部分）已完成，后续见 [commands.md](commands.md) |
 | M13 | 普通材料（Ordinary Materials） | 已实现：本机登记、只读工具、Settings 页面 |
 | M14 | 附功能（Add-ons） | 已实现：注册表、开关、材料与安全资料门控 |
+| M15 | 启动流程 / Welcome | 状态机与 Welcome 页面已实现；三层设置待做 |
 
 ## 4. 一步一步
 
@@ -523,6 +524,23 @@ C0 证据：
 
 - 锁定策略、剪贴板、收件箱、MCP 解锁流程未实现。
 - 加密快照已复用设备密码（会话解锁时自动取用），不再单独输入口令；CLI 仍可用 `KBO_SNAPSHOT_PASSPHRASE` 覆盖。
+
+### Step 20：启动流程 / Welcome（M15，已实现状态机）
+
+详细设计：[startup.md](startup.md)。
+
+交付：
+
+- `startup` action：`lastVaultId`、`vaultCount`、`deviceId`；失效的 lastVault 不返回。
+- `startupTarget()`：`vault → base → welcome`。
+- `welcome.html` + `welcome.tsx`：继续上次 Vault、列出已有 Vault、添加第一个 Vault（可带 Git 远程）。
+- reader / workspace / assistant 在没有 Vault 且没有 lastVault 时跳到 Welcome；Base 页不跳。
+- 品牌：`public/logo.svg` 作为 favicon，`desktop/assets/icon.png` / `icon.ico` 作为应用图标。
+
+边界：
+
+- 自动 clone、`.db` 初始化、`settings.json` 拆分未接入。
+- Base 的 Global / Device / User 三层设置仍是设计稿。
 
 
 ## 5. v1 不做

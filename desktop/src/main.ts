@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import {
@@ -83,6 +84,7 @@ function serveAsset(staticDir: string, request: Request): Promise<Response> {
 }
 
 async function openWindow(): Promise<void> {
+  const icon = path.resolve(__dirname, '..', 'assets', 'icon.png');
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -90,6 +92,7 @@ async function openWindow(): Promise<void> {
     backgroundColor: '#f4f6f8',
     title: 'KBO',
     autoHideMenuBar: true,
+    ...(existsSync(icon) ? { icon } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -198,6 +201,18 @@ async function openWindow(): Promise<void> {
       );
     }
     console.log(`[kbo] secrets card: ${adminBody.includes('Secrets') ? 'on' : 'off'}`);
+
+    await mainWindow.loadURL('app://kbo/welcome.html');
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const welcomeBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!welcomeBody.includes('添加第一个 Vault')) {
+      throw new Error(
+        `Desktop smoke failed: welcome page did not render (${welcomeBody.slice(0, 160)})`,
+      );
+    }
+    console.log('[kbo] welcome page: ok');
 
     const aiBridge = (await mainWindow.webContents.executeJavaScript(
       'typeof window.kboAi',

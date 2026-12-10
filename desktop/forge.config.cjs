@@ -5,6 +5,7 @@ module.exports = {
     name: 'KBO',
     executableName: 'kbo',
     appBundleId: 'com.xdnote.kbo',
+    icon: path.resolve(__dirname, 'assets', 'icon'),
     asar: true,
     extraResource: [path.resolve(__dirname, '..', 'dist')],
     ignore: [

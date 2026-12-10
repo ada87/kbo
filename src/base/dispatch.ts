@@ -75,6 +75,12 @@ function numberValue(value: unknown): number | undefined {
 /**
  * Base ???? action ???HTTP ? Electron IPC ?????
  */
+export type StartupState = {
+  lastVaultId?: string;
+  vaultCount: number;
+  deviceId?: string;
+};
+
 export async function dispatchBaseAction(
   service: BaseService,
   action: string,
@@ -89,6 +95,20 @@ export async function dispatchBaseAction(
   switch (action) {
     case 'snapshot':
       return service.snapshot();
+    case 'startup': {
+      const current = await service.snapshot();
+      const prefsFile = await requirePrefs(prefs).load();
+      const vaults = current.base.vaults.filter((vault) => vault.enabled);
+      const ids = new Set(vaults.map((vault) => vault.id));
+      const device = current.base.devices[0];
+      return {
+        ...(prefsFile.lastVaultId && ids.has(prefsFile.lastVaultId)
+          ? { lastVaultId: prefsFile.lastVaultId }
+          : {}),
+        vaultCount: vaults.length,
+        ...(device ? { deviceId: device.id } : {}),
+      } satisfies StartupState;
+    }
     case 'docsVaults':
       return requireDocs(docs).listVaults();
     case 'docsRecent':

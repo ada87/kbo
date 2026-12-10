@@ -37,6 +37,7 @@ import type {
 } from '../../ai/types';
 import type { OpenMode, UiPrefs, UiPrefsPatch } from '../../ui/prefs';
 import type { Addons, AddonsPatch } from '../../addons/types';
+import type { StartupState } from '../dispatch';
 import type {
   MaterialInput,
   MaterialPatch,
@@ -110,6 +111,7 @@ export interface BaseApi {
   secureEnable(passphrase: string): Promise<SecretStatus>;
   secureDisable(): Promise<void>;
   secureChangePassphrase(current: string, next: string): Promise<SecretStatus>;
+  startup(): Promise<StartupState>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -163,6 +165,7 @@ type Action =
   | { action: 'secureEnable'; payload: { passphrase: string } }
   | { action: 'secureDisable'; payload?: undefined }
   | { action: 'secureChangePassphrase'; payload: { current: string; next: string } }
+  | { action: 'startup'; payload?: undefined }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -250,6 +253,7 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     secureDisable: () => send({ action: 'secureDisable' }),
     secureChangePassphrase: (current, next) =>
       send({ action: 'secureChangePassphrase', payload: { current, next } }),
+    startup: () => send({ action: 'startup' }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -309,6 +313,7 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     secureEnable: (passphrase) => call('secureEnable', { passphrase }),
     secureDisable: () => call('secureDisable'),
     secureChangePassphrase: (current, next) => call('secureChangePassphrase', { current, next }),
+    startup: () => call('startup'),
     doctor: () => call('doctor'),
   };
 }

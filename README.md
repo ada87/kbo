@@ -1,5 +1,7 @@
 # KBO
 
+<img src="public/logo.svg" width="96" alt="KBO logo" align="right" />
+
 [![CI](https://github.com/ada87/kbo/actions/workflows/ci.yml/badge.svg)](https://github.com/ada87/kbo/actions/workflows/ci.yml)
 
 Knowledge Base Organizer. Own your knowledge base.
@@ -106,6 +108,7 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 - `docs/addons.md`
 - `docs/commands.md`
 - `docs/materials.md`
+- `docs/startup.md`
 - `docs/storage-layout.md`
 - `docs/distribution.md`
 - `docs/desktop.md`
