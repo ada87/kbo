@@ -6,11 +6,13 @@ import {
   type UIMessage,
 } from 'ai';
 import type { BaseDocumentStore } from '../vault/base-document-store';
+import type { MaterialsService } from '../materials/service';
 import type { AiKeyStore } from './key-store';
 import { AiModelCache } from './model-cache';
 import { AiProfileStore, normalizeAiBaseUrl } from './profile-store';
 import { createLanguageModel, fetchModelIds, testProfile } from './provider';
 import { AiSessionStore, summarizeSession } from './session-store';
+import { createMaterialTools } from './materials-tools';
 import { createReadTools } from './tools';
 import { describeToolResult } from './tool-preview';
 import type {
@@ -33,6 +35,7 @@ import type {
 export type AssistantOptions = {
   docs: BaseDocumentStore;
   keyStore: AiKeyStore;
+  materials?: MaterialsService;
   profileStore?: AiProfileStore;
   sessionStore?: AiSessionStore;
   modelCache?: AiModelCache;
@@ -74,6 +77,7 @@ function scopeLabel(scope: AiScope): string {
 function buildSystemPrompt(
   scope: AiScope,
   vaults: Array<{ id: string; name: string; description: string; role: string; available: boolean }>,
+  hasMaterials: boolean,
 ): string {
   const vaultLines = vaults
     .filter((vault) => vault.available)
@@ -94,7 +98,16 @@ function buildSystemPrompt(
     'If a tool result is truncated, say so instead of guessing the missing part.',
     `Current scope: ${scopeLabel(scope)}.`,
     vaultLines ? `Vaults available:\n${vaultLines}` : 'No vaults are currently available.',
-  ].join('\n');
+    hasMaterials
+      ? [
+          'Ordinary materials are local folders and code roots registered on this device; they are not Vaults. Use listMaterials, searchMaterials and readMaterial for them.',
+          'Material paths are relative to the material root; never guess a path outside a returned result.',
+          'Environment entries expose variable names and purposes only; values are never available.',
+        ].join('\n')
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 function toolPartName(toolName: string): `tool-${string}` {
@@ -104,6 +117,7 @@ function toolPartName(toolName: string): `tool-${string}` {
 export class Assistant {
   private readonly docs: BaseDocumentStore;
   private readonly keyStore: AiKeyStore;
+  private readonly materials?: MaterialsService;
   private readonly profileStore: AiProfileStore;
   private readonly sessionStore: AiSessionStore;
   private readonly modelCache: AiModelCache;
@@ -113,6 +127,7 @@ export class Assistant {
   constructor(options: AssistantOptions) {
     this.docs = options.docs;
     this.keyStore = options.keyStore;
+    this.materials = options.materials;
     this.profileStore = options.profileStore ?? new AiProfileStore();
     this.sessionStore = options.sessionStore ?? new AiSessionStore();
     this.modelCache = options.modelCache ?? new AiModelCache();
@@ -261,7 +276,10 @@ export class Assistant {
       await this.sessionStore.save(session);
       emit({ type: 'start', session: summarizeSession(session), messageId: assistantId });
 
-      const tools = createReadTools(this.docs, session.scope);
+      const tools = {
+        ...createReadTools(this.docs, session.scope),
+        ...(this.materials ? createMaterialTools(this.materials) : {}),
+      };
       const modelMessages = await convertToModelMessages(
         session.messages.map(({ createdAt: _createdAt, error: _error, ...message }) => message),
         { tools, ignoreIncompleteToolCalls: true },
@@ -269,7 +287,7 @@ export class Assistant {
 
       const listing = await this.docs.listVaults().catch(() => undefined);
       const system = [
-        buildSystemPrompt(session.scope, listing?.vaults ?? []),
+        buildSystemPrompt(session.scope, listing?.vaults ?? [], Boolean(this.materials)),
         profile.tools
           ? ''
           : 'Document tools are disabled for this profile. Do not claim to have read documents unless they are in the conversation.',

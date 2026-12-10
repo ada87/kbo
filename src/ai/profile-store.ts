@@ -31,8 +31,6 @@ export class AiProfileStoreError extends Error {
   }
 }
 
-export { defaultAiFile };
-
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 function isMode(value: unknown): value is AiMode {

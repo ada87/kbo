@@ -59,8 +59,6 @@ export class SecretStoreError extends Error {
   }
 }
 
-export { defaultSecretsFile as defaultSecretsPath };
-
 function validateItem(item: SecretItem): void {
   if (!item.id.trim()) throw new SecretStoreError('INVALID_INPUT', 'Secret id is empty');
   if (!item.name.trim()) throw new SecretStoreError('INVALID_INPUT', 'Secret name is empty');

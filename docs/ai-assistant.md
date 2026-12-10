@@ -206,6 +206,11 @@ diff                        9.0.x
 | `searchDocuments` | 跨 Vault 或指定 Vault 搜索，返回摘要 |
 | `listRecent` | 最近更新的文档 |
 | `readDocument` | 读单篇；默认上限 40K 字符，超出截断并标记 |
+| `listMaterials` | 本机普通材料：目录、代码根、环境变量名与用途 |
+| `searchMaterials` | 在普通材料中搜索，返回路径、行号、摘要；跳过依赖目录和隐藏文件 |
+| `readMaterial` | 读材料中的单个文本文件；相对路径，截断 40K 字符 |
+
+普通材料的详情见 [materials.md](materials.md)；它们不是 Vault，不参与同步和快照。
 
 ### 7.2 写操作（只产生提案）
 

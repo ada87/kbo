@@ -36,6 +36,11 @@ import type {
   AiTestResult,
 } from '../../ai/types';
 import type { OpenMode, UiPrefs, UiPrefsPatch } from '../../ui/prefs';
+import type {
+  MaterialInput,
+  MaterialPatch,
+  MaterialSummary,
+} from '../../materials/types';
 
 export type SyncVaultResponse = {
   snapshot: BaseSnapshot;
@@ -95,6 +100,10 @@ export interface BaseApi {
   uiUpdatePrefs(patch: UiPrefsPatch): Promise<UiPrefs>;
   uiSetVaultMode(vaultId: string, mode: OpenMode): Promise<UiPrefs>;
   uiMarkOpened(vaultId: string, mode?: OpenMode): Promise<UiPrefs>;
+  materials(): Promise<MaterialSummary[]>;
+  materialAdd(input: MaterialInput): Promise<MaterialSummary>;
+  materialUpdate(id: string, patch: MaterialPatch): Promise<MaterialSummary>;
+  materialRemove(id: string): Promise<void>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -139,6 +148,10 @@ type Action =
   | { action: 'uiUpdatePrefs'; payload: UiPrefsPatch }
   | { action: 'uiSetVaultMode'; payload: { vaultId: string; mode: OpenMode } }
   | { action: 'uiMarkOpened'; payload: { vaultId: string; mode?: OpenMode } }
+  | { action: 'materials'; payload?: undefined }
+  | { action: 'materialsAdd'; payload: MaterialInput }
+  | { action: 'materialsUpdate'; payload: MaterialPatch & { id: string } }
+  | { action: 'materialsRemove'; payload: { id: string } }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -216,6 +229,11 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
       send({ action: 'uiSetVaultMode', payload: { vaultId, mode } }),
     uiMarkOpened: (vaultId, mode) =>
       send({ action: 'uiMarkOpened', payload: { vaultId, ...(mode ? { mode } : {}) } }),
+    materials: () => send({ action: 'materials' }),
+    materialAdd: (input) => send({ action: 'materialsAdd', payload: input }),
+    materialUpdate: (id, patch) =>
+      send({ action: 'materialsUpdate', payload: { ...patch, id } }),
+    materialRemove: (id) => send({ action: 'materialsRemove', payload: { id } }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -266,6 +284,10 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     uiUpdatePrefs: (patch) => call('uiUpdatePrefs', patch),
     uiSetVaultMode: (vaultId, mode) => call('uiSetVaultMode', { vaultId, mode }),
     uiMarkOpened: (vaultId, mode) => call('uiMarkOpened', { vaultId, mode }),
+    materials: () => call('materials'),
+    materialAdd: (input) => call('materialsAdd', input),
+    materialUpdate: (id, patch) => call('materialsUpdate', { ...patch, id }),
+    materialRemove: (id) => call('materialsRemove', { id }),
     doctor: () => call('doctor'),
   };
 }

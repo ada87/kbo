@@ -1,6 +1,8 @@
 import type { BaseDocumentStore } from '../vault/base-document-store';
 import type { Assistant } from '../ai/assistant';
 import type { AiDraftInput, AiProfileInput } from '../ai/types';
+import type { MaterialInput, MaterialPatch } from '../materials/types';
+import type { MaterialsService } from '../materials/service';
 import type { OpenMode, UiPrefsPatch, UiPrefsStore } from '../ui/prefs';
 import type { SecretSession, SaveSecretInput } from '../secrets/session';
 import {
@@ -36,6 +38,11 @@ function requirePrefs(prefs: UiPrefsStore | undefined): UiPrefsStore {
   return prefs;
 }
 
+function requireMaterials(materials: MaterialsService | undefined): MaterialsService {
+  if (!materials) throw new Error('Materials are not available in this host');
+  return materials;
+}
+
 function stringValue(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
@@ -55,6 +62,7 @@ export async function dispatchBaseAction(
   docs?: BaseDocumentStore,
   assistant?: Assistant,
   prefs?: UiPrefsStore,
+  materials?: MaterialsService,
 ): Promise<unknown> {
   switch (action) {
     case 'snapshot':
@@ -178,6 +186,19 @@ export async function dispatchBaseAction(
       return requirePrefs(prefs).markOpened(
         stringValue((payload as { vaultId?: unknown })?.vaultId) ?? '',
         (payload as { mode?: unknown })?.mode as OpenMode | undefined,
+      );
+    case 'materials':
+      return requireMaterials(materials).list();
+    case 'materialsAdd':
+      return requireMaterials(materials).add(payload as MaterialInput);
+    case 'materialsUpdate':
+      return requireMaterials(materials).update(
+        stringValue((payload as { id?: unknown })?.id) ?? '',
+        payload as MaterialPatch,
+      );
+    case 'materialsRemove':
+      return requireMaterials(materials).remove(
+        stringValue((payload as { id?: unknown })?.id) ?? '',
       );
     default:
       throw new Error(`Unknown action: ${action}`);

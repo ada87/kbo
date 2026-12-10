@@ -16,11 +16,11 @@ import { dispatchBaseAction } from '../../src/base/dispatch';
 import { BaseSyncScheduler } from '../../src/base/scheduler';
 import { BaseService } from '../../src/base/service';
 import { FileBaseStore } from '../../src/base/store/file/store';
+import { MaterialsService } from '../../src/materials/service';
 import { SecretSession } from '../../src/secrets/session';
 import { BaseDocumentStore } from '../../src/vault/base-document-store';
 import { UiPrefsStore } from '../../src/ui/prefs';
 import { defaultBaseRoot } from '../../src/paths';
-import { adoptLegacyDirectory } from './legacy';
 import {
   forgetPassphrase,
   recallPassphrase,
@@ -60,21 +60,6 @@ function resolveStaticDir(): string {
 
 function resolveBaseRoot(): string {
   return process.env.KBO_BASE_ROOT?.trim() || defaultBaseRoot();
-}
-
-/**
- * Older builds kept the Base under Electron userData. Move it to KBO_HOME/base
- * once, unless the user pinned a location with KBO_BASE_ROOT.
- */
-async function adoptLegacyBase(): Promise<void> {
-  if (process.env.KBO_BASE_ROOT?.trim()) return;
-  const migrated = await adoptLegacyDirectory(
-    defaultBaseRoot(),
-    path.join(app.getPath('userData'), 'base'),
-  );
-  if (migrated) {
-    console.log(`[kbo] base: moved legacy userData/base to ${defaultBaseRoot()}`);
-  }
 }
 
 function serveAsset(staticDir: string, request: Request): Promise<Response> {
@@ -293,13 +278,20 @@ async function openWindow(): Promise<void> {
       keyCode: ',',
       modifiers: ['control'],
     });
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 900));
     const settingsBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
     )) as string;
     if (!settingsBody.includes('Vault 打开方式')) {
       throw new Error('Desktop smoke failed: Ctrl+, did not open settings');
     }
+    if (!settingsBody.includes('普通材料') || !settingsBody.includes('添加材料')) {
+      throw new Error('Desktop smoke failed: settings is missing the materials section');
+    }
+    const materialBadges = (await mainWindow.webContents.executeJavaScript(
+      'document.querySelectorAll(".kbo-shell-badge").length',
+    )) as number;
+    console.log(`[kbo] material entries: ${materialBadges}`);
 
     mainWindow.webContents.sendInputEvent({
       type: 'keyDown',
@@ -376,7 +368,6 @@ async function openWindow(): Promise<void> {
 }
 
 async function start(): Promise<void> {
-  await adoptLegacyBase();
   const root = resolveBaseRoot();
   const staticDir = resolveStaticDir();
   const passphrase = process.env.KBO_SNAPSHOT_PASSPHRASE?.trim();
@@ -395,7 +386,8 @@ async function start(): Promise<void> {
   }
   const docs = new BaseDocumentStore({ baseRoot: root });
   const prefs = new UiPrefsStore();
-  assistant = new Assistant({ docs, keyStore: new ElectronAiKeyStore() });
+  const materials = new MaterialsService();
+  assistant = new Assistant({ docs, keyStore: new ElectronAiKeyStore(), materials });
   await service.ensureInitialized();
 
   scheduler = new BaseSyncScheduler({
@@ -417,6 +409,7 @@ async function start(): Promise<void> {
       docs,
       assistant,
       prefs,
+      materials,
     );
 
     if (action === 'secretInit' || action === 'secretUnlock') {

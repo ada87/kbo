@@ -12,6 +12,11 @@ import type {
   VaultSummary,
 } from '../../vault/base-document-store';
 import type { OpenMode, UiPrefs } from '../../ui/prefs';
+import type {
+  MaterialKind,
+  MaterialSummary,
+  MaterialVariable,
+} from '../../materials/types';
 import { createBaseApi } from '../../base/ui/api';
 import { useTheme } from '../use-theme';
 import type { ShellCommandId } from './commands';
@@ -50,6 +55,16 @@ function modeLabel(mode: OpenMode): string {
   return 'Reader';
 }
 
+function materialKindLabel(kind: MaterialKind): string {
+  if (kind === 'env') return '环境变量';
+  if (kind === 'code') return '代码根';
+  return '目录';
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function AppShell({
   page,
   children,
@@ -73,6 +88,15 @@ export function AppShell({
   const [captureCommand, setCaptureCommand] = useState<ShellCommandId | null>(null);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [shortcutQuery, setShortcutQuery] = useState('');
+  const [materials, setMaterials] = useState<MaterialSummary[]>([]);
+  const [materialName, setMaterialName] = useState('');
+  const [materialKind, setMaterialKind] = useState<MaterialKind>('folder');
+  const [materialPath, setMaterialPath] = useState('');
+  const [materialVariables, setMaterialVariables] = useState<MaterialVariable[]>([
+    { name: '', purpose: '' },
+  ]);
+  const [materialError, setMaterialError] = useState<string | null>(null);
+  const [materialBusy, setMaterialBusy] = useState(false);
   const paletteInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const shortcutsRef = useRef<HTMLElement | null>(null);
@@ -480,6 +504,69 @@ export function AppShell({
       setPrefs(next);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  };
+
+  const refreshMaterials = useCallback(async (): Promise<void> => {
+    try {
+      setMaterials(await api.materials());
+    } catch (caught) {
+      setMaterialError(errorText(caught));
+    }
+  }, [api]);
+
+  useEffect(() => {
+    if (overlay !== 'settings') return;
+    void refreshMaterials();
+  }, [overlay, refreshMaterials]);
+
+  const addMaterial = async (): Promise<void> => {
+    setMaterialBusy(true);
+    setMaterialError(null);
+    try {
+      if (materialKind === 'env') {
+        const variables = materialVariables
+          .map((variable) => ({
+            name: variable.name.trim(),
+            purpose: variable.purpose.trim(),
+          }))
+          .filter((variable) => variable.name);
+        await api.materialAdd({ name: materialName.trim(), kind: 'env', variables });
+      } else {
+        await api.materialAdd({
+          name: materialName.trim(),
+          kind: materialKind,
+          path: materialPath.trim(),
+        });
+      }
+      setMaterialName('');
+      setMaterialPath('');
+      setMaterialVariables([{ name: '', purpose: '' }]);
+      await refreshMaterials();
+    } catch (caught) {
+      setMaterialError(errorText(caught));
+    } finally {
+      setMaterialBusy(false);
+    }
+  };
+
+  const toggleMaterial = async (entry: MaterialSummary): Promise<void> => {
+    setMaterialError(null);
+    try {
+      await api.materialUpdate(entry.id, { enabled: !entry.enabled });
+      await refreshMaterials();
+    } catch (caught) {
+      setMaterialError(errorText(caught));
+    }
+  };
+
+  const removeMaterial = async (id: string): Promise<void> => {
+    setMaterialError(null);
+    try {
+      await api.materialRemove(id);
+      await refreshMaterials();
+    } catch (caught) {
+      setMaterialError(errorText(caught));
     }
   };
 
@@ -905,6 +992,167 @@ export function AppShell({
                 <p className="kbo-shell-hint">
                   支持 VSCode 式组合键（例如默认 Ctrl+K Ctrl+S）；录制时按一次键，Esc 取消。
                 </p>
+              </section>
+
+              <section className="kbo-shell-section">
+                <h3 className="kbo-shell-section-title">普通材料</h3>
+                <p className="kbo-shell-hint" style={{ marginTop: 0 }}>
+                  本机目录、代码根和环境变量名。Agent 只能只读访问；存在本机，不进 Base，不需要设备密码。
+                </p>
+                {materials.length === 0 ? (
+                  <div className="kbo-shell-empty">还没有登记普通材料</div>
+                ) : (
+                  materials.map((entry) => (
+                    <div key={entry.id} className="kbo-shell-row">
+                      <div className="kbo-shell-row-main">
+                        <div className="kbo-shell-item-title">
+                          {entry.name}
+                          <span className="kbo-shell-badge" style={{ marginLeft: 8 }}>
+                            {materialKindLabel(entry.kind)}
+                          </span>
+                        </div>
+                        <div className="kbo-shell-item-sub">
+                          {entry.kind === 'env'
+                            ? (entry.variables ?? [])
+                                .map((variable) =>
+                                  variable.purpose
+                                    ? `${variable.name}（${variable.purpose}）`
+                                    : variable.name,
+                                )
+                                .join('、') || '未登记变量'
+                            : entry.path}
+                          {entry.kind !== 'env'
+                            ? ` · ${entry.available ? `${entry.fileCount} 个文件` : '路径不可用'}`
+                            : ''}
+                          {!entry.enabled ? ' · 已停用' : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="kbo-shell-button"
+                        onClick={() => void toggleMaterial(entry)}
+                      >
+                        {entry.enabled ? '停用' : '启用'}
+                      </button>
+                      <button
+                        type="button"
+                        className="kbo-shell-button"
+                        onClick={() => void removeMaterial(entry.id)}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  ))
+                )}
+
+                <div className="kbo-shell-row" style={{ alignItems: 'flex-start' }}>
+                  <div className="flex flex-1 flex-col gap-2">
+                    <div className="flex gap-2">
+                      <input
+                        className="kbo-shell-input"
+                        placeholder="名称，如 设计稿 或 kbo 源码"
+                        value={materialName}
+                        onChange={(event) => setMaterialName(event.target.value)}
+                      />
+                      <select
+                        className="kbo-shell-select"
+                        value={materialKind}
+                        onChange={(event) => setMaterialKind(event.target.value as MaterialKind)}
+                        aria-label="材料类型"
+                      >
+                        <option value="folder">目录</option>
+                        <option value="code">代码根</option>
+                        <option value="env">环境变量</option>
+                      </select>
+                    </div>
+
+                    {materialKind === 'env' ? (
+                      <div className="flex flex-col gap-2">
+                        {materialVariables.map((variable, index) => (
+                          <div key={index} className="flex gap-2">
+                            <input
+                              className="kbo-shell-input"
+                              placeholder="变量名，如 DATABASE_URL"
+                              value={variable.name}
+                              onChange={(event) =>
+                                setMaterialVariables((rows) =>
+                                  rows.map((row, rowIndex) =>
+                                    rowIndex === index
+                                      ? { ...row, name: event.target.value }
+                                      : row,
+                                  ),
+                                )
+                              }
+                            />
+                            <input
+                              className="kbo-shell-input"
+                              placeholder="用途，不填值"
+                              value={variable.purpose}
+                              onChange={(event) =>
+                                setMaterialVariables((rows) =>
+                                  rows.map((row, rowIndex) =>
+                                    rowIndex === index
+                                      ? { ...row, purpose: event.target.value }
+                                      : row,
+                                  ),
+                                )
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="kbo-shell-button"
+                              onClick={() =>
+                                setMaterialVariables((rows) =>
+                                  rows.length > 1
+                                    ? rows.filter((_, rowIndex) => rowIndex !== index)
+                                    : rows,
+                                )
+                              }
+                            >
+                              移除
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          className="kbo-shell-button"
+                          style={{ alignSelf: 'flex-start' }}
+                          onClick={() =>
+                            setMaterialVariables((rows) => [...rows, { name: '', purpose: '' }])
+                          }
+                        >
+                          添加变量
+                        </button>
+                      </div>
+                    ) : (
+                      <input
+                        className="kbo-shell-input"
+                        placeholder="绝对路径，如 D:\\work\\project"
+                        value={materialPath}
+                        onChange={(event) => setMaterialPath(event.target.value)}
+                      />
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="kbo-shell-button kbo-shell-button--primary"
+                        disabled={materialBusy}
+                        onClick={() => void addMaterial()}
+                      >
+                        {materialBusy ? '添加中…' : '添加材料'}
+                      </button>
+                      {materialError ? (
+                        <span
+                          className="kbo-shell-hint"
+                          style={{ margin: 0, color: 'var(--kbo-shell-danger)' }}
+                        >
+                          {materialError}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
               </section>
 
               <section className="kbo-shell-section">

@@ -21,8 +21,6 @@ export type UiPrefsPatch = {
   keybindings?: Record<string, string[]>;
 };
 
-export { defaultUiFile };
-
 function isOpenMode(value: unknown): value is OpenMode {
   return value === 'reader' || value === 'agent' || value === 'workspace';
 }

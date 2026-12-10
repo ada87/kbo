@@ -44,6 +44,7 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 | M10 | Integration（npm 打包、安装包、端到端接线） | 进行中 |
 | M11 | 内置 AI 助理（BYOK） | M11.1–M11.3 已完成，写入未实现 |
 | M12 | App shell / 命令系统 / Vault 模式 | C0–C3（快捷键部分）已完成，后续见 [commands.md](commands.md) |
+| M13 | 普通材料（Ordinary Materials） | 已实现：本机登记、只读工具、Settings 页面 |
 
 ## 4. 一步一步
 
@@ -481,6 +482,27 @@ C0 证据：
 - `workspace.html`：Workspace preview（文档列表 + 只读 Markdown），文件树/编辑器/终端后续。
 - C2 证据：`Keyboard Shortcuts` 录制/恢复默认/单命令重置/全局冲突检测；默认组合键 `Ctrl+K Ctrl+S`、`Ctrl+K Ctrl+T`；keymap 存 `~/.kbo/ui.json`。
 - C3 证据：`Ctrl+L` 聚焦 Assistant 输入框，`Esc` 停止生成，`Ctrl+Alt+N` 新会话；Electron smoke 验证 `Ctrl+L` 后焦点在 textarea。
+
+### Step 18：普通材料（M13，已完成）
+
+详细设计：[materials.md](materials.md)。
+
+交付：
+
+- `src/materials/store.ts`：`KBO_HOME/materials.json`，条目 CRUD、原子写、坏文件回退默认。
+- `src/materials/access.ts`：只读访问已登记根目录；realpath 前缀校验，拒绝 `..`、绝对路径和链接逃逸；跳过隐藏文件与依赖目录；扫描/搜索/读取上限。
+- `src/materials/service.ts`：列表、搜索、读取、启停；环境变量只返回名称与用途。
+- `src/ai/materials-tools.ts`：`listMaterials` / `searchMaterials` / `readMaterial`，接入 Assistant。
+- `src/base/dispatch.ts` + `src/base/ui/api.ts`：`materials*` action，HTTP 与 IPC 双传输。
+- Settings 新增「普通材料」：添加目录/代码根/环境变量、启停、删除、文件数。
+
+验收：
+
+- 只允许访问已登记根目录内的文件；越权路径返回错误。
+- `node_modules`、`dist`、隐藏文件不出现在搜索结果里。
+- 停用的材料不出现在搜索结果里，也不能读取。
+- 材料登记不进 Base、不进 Git、不需要设备密码。
+- `tests/materials-store.test.ts`、`tests/materials-access.test.ts` 通过。
 
 
 ## 5. v1 不做

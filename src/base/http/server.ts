@@ -12,6 +12,8 @@ import { AiProfileStore } from '../../ai/profile-store';
 import { AiSessionStore } from '../../ai/session-store';
 import type { AiChatRequest } from '../../ai/types';
 import { SecretSession } from '../../secrets/session';
+import { MaterialsService } from '../../materials/service';
+import { MaterialsStore } from '../../materials/store';
 import { UiPrefsStore } from '../../ui/prefs';
 import { dispatchBaseAction } from '../dispatch';
 import { BaseService } from '../service';
@@ -29,6 +31,7 @@ export type BaseHttpServerOptions = {
   aiSessionsDir?: string;
   aiModelsFile?: string;
   uiFile?: string;
+  materialsFile?: string;
 };
 
 export type BaseHttpServer = {
@@ -180,9 +183,13 @@ export async function createBaseHttpServer(
   const docs = new BaseDocumentStore({ baseRoot: options.root });
   const secrets = new SecretSession();
   const prefs = new UiPrefsStore(options.uiFile ? { path: options.uiFile } : {});
+  const materials = new MaterialsService({
+    store: new MaterialsStore(options.materialsFile ? { path: options.materialsFile } : {}),
+  });
   const assistant = new Assistant({
     docs,
     keyStore: sessionAiKeyStoreFromEnv(),
+    materials,
     profileStore: new AiProfileStore(options.aiFile ? { path: options.aiFile } : {}),
     sessionStore: new AiSessionStore(
       options.aiSessionsDir ? { dir: options.aiSessionsDir } : {},
@@ -244,11 +251,17 @@ export async function createBaseHttpServer(
             payload?: unknown;
           };
           const action = typeof body.action === 'string' ? body.action : '';
-          sendJson(
-            res,
-            200,
-            await dispatchBaseAction(service, action, body.payload, secrets, docs, assistant, prefs),
+          const result = await dispatchBaseAction(
+            service,
+            action,
+            body.payload,
+            secrets,
+            docs,
+            assistant,
+            prefs,
+            materials,
           );
+          sendJson(res, 200, result === undefined ? null : result);
           return;
         }
 

@@ -52,6 +52,10 @@ export function defaultSecretsFile(env: PathEnv = process.env): string {
   return override(env, 'KBO_SECRETS_FILE') ?? kboPath('secrets.enc', env);
 }
 
+export function defaultMaterialsFile(env: PathEnv = process.env): string {
+  return override(env, 'KBO_MATERIALS_FILE') ?? kboPath('materials.json', env);
+}
+
 /** OS-encrypted secrets; only meaningful inside the Electron shell. */
 export function defaultAiKeysFile(env: PathEnv = process.env): string {
   return kboPath('ai-keys.bin', env);

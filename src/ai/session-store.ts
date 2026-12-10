@@ -9,8 +9,6 @@ export type AiSessionStoreOptions = {
   now?: () => number;
 };
 
-export { defaultAiSessionsDir };
-
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const MAX_MESSAGES = 200;
 

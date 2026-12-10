@@ -1,8 +1,7 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { app, safeStorage } from 'electron';
+import { safeStorage } from 'electron';
 import { defaultSecretsUnlockFile } from '../../src/paths';
-import { adoptLegacyFile } from './legacy';
 
 /**
  * Opt-in convenience: remember the Secrets device password in the OS credential
@@ -14,10 +13,6 @@ import { adoptLegacyFile } from './legacy';
  */
 function rememberPath(): string {
   return defaultSecretsUnlockFile();
-}
-
-function legacyRememberPath(): string {
-  return path.join(app.getPath('userData'), 'secrets-unlock.bin');
 }
 
 export async function rememberPassphrase(passphrase: string): Promise<boolean> {
@@ -45,8 +40,7 @@ export async function recallPassphrase(): Promise<string | undefined> {
   }
   try {
     const target = rememberPath();
-    const encrypted = await adoptLegacyFile(target, legacyRememberPath());
-    if (!encrypted) return undefined;
+    const encrypted = await readFile(target);
     const decrypted = await safeStorage.decryptStringAsync(encrypted);
     if (decrypted.shouldReEncrypt) {
       await mkdir(path.dirname(target), { recursive: true });
@@ -62,5 +56,4 @@ export async function recallPassphrase(): Promise<string | undefined> {
 
 export async function forgetPassphrase(): Promise<void> {
   await rm(rememberPath(), { force: true });
-  await rm(legacyRememberPath(), { force: true });
 }

@@ -12,8 +12,6 @@ type AiModelCacheFile = {
   entries: Record<string, AiModelCacheEntry>;
 };
 
-export { defaultAiModelsFile };
-
 export class AiModelCache {
   readonly path: string;
   private readonly ttlMs: number;

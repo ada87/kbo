@@ -58,7 +58,7 @@ L2 Vault       库（正文事实源），每个 Vault 一个目录，可同步�
 | `ai/state.db` | 会话、消息、审计（SQLite，派生） | 否 | 计划 |
 | `ai/audit.jsonl` | AI 写入提案审计 | 否 | 计划 |
 | `secrets.enc` | Secure Materials（scrypt + AES-256-GCM） | 是 | 已实现 |
-| `materials.json` | 普通材料登记（目录、代码根、环境变量名） | 否 | 计划 |
+| `materials.json` | 普通材料登记（目录、代码根、环境变量名） | 否 | 已实现 |
 | `ai-keys.bin` | AI API Key，`safeStorage`（DPAPI / Keychain） | 是 | 已实现（位置待统一） |
 | `secrets-unlock.bin` | 本机记住的设备密码，`safeStorage` | 是 | 已实现（位置待统一） |
 | `logs/` | 本机日志 | 否 | 计划 |
@@ -70,16 +70,7 @@ L2 Vault       库（正文事实源），每个 Vault 一个目录，可同步�
 - 密钥类文件（`secrets.enc`、`*-keys.bin`、`*-unlock.bin`）必须以 `0600` 写入。
 - 删掉环境目录 = 丢本机偏好和密钥，不丢文档。
 
-### 2.2 迁移
-
-从旧位置（Electron `userData/ai-keys.bin`、`userData/secrets-unlock.bin`、`userData/base`）搬到 `KBO_HOME` 时：
-
-1. 先读旧路径；读不到就用默认值，不报错。
-2. 成功解析后写新路径。
-3. 新文件写入成功才删除旧文件；失败保留旧文件并记录日志。
-4. 迁移只发生一次、可重入，不做双向同步。
-
-### 2.3 移动端
+### 2.2 移动端
 
 ```text
 <应用容器>/kbo/              KBO_HOME
@@ -241,7 +232,7 @@ KBO_AI_SESSIONS_DIR   KBO_HOME/ai/sessions
 KBO_AI_MODELS_FILE    KBO_HOME/ai/models.json
 KBO_AI_KEY            进程内注入 AI Key（kbo web）
 KBO_SECRETS_FILE      KBO_HOME/secrets.enc
-KBO_MATERIALS_FILE    KBO_HOME/materials.json（计划）
+KBO_MATERIALS_FILE    KBO_HOME/materials.json
 KBO_STATIC_DIR        Electron 静态资源目录
 ```
 
@@ -272,12 +263,12 @@ KBO_STATIC_DIR        Electron 静态资源目录
 | `KBO_HOME/ui.json` | 已实现 |
 | `KBO_HOME/ai.json`、`ai/sessions`、`ai/models.json` | 已实现 |
 | `KBO_HOME/secrets.enc` | 已实现 |
-| `ai-keys.bin`、`secrets-unlock.bin` | 已实现，已迁到 `KBO_HOME`（旧 `userData` 文件自动迁移） |
+| `ai-keys.bin`、`secrets-unlock.bin` | 已实现，位于 `KBO_HOME` |
 | Base 位置 | 已统一为 `KBO_HOME/base`，`KBO_BASE_ROOT` 可覆盖 |
 | `Base/devices/<id>.db` | 未实现 |
 | `Base/local/` | 未实现 |
 | `Vault/.kbo/` 索引与同步状态 | 部分（同步有状态；SQLite 索引未做） |
 | `Vault/.trash/` | 未实现（写提案阶段落地） |
-| `KBO_HOME/materials.json` | 未实现（下一阶段） |
+| `KBO_HOME/materials.json` | 已实现（只读材料登记） |
 | `KBO_HOME/ai/state.db`、`logs/` | 未实现 |
 | 移动端容器布局与备份排除 | 未实现 |
