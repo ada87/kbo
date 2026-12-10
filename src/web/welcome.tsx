@@ -128,17 +128,17 @@ function Welcome(): ReactElement {
   }
 
   return (
-    <div className="min-h-screen bg-app text-ink">
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-8 py-4">
+    <div className="flex min-h-screen flex-col bg-app text-ink">
+      <header className="border-b border-[#151b21] bg-[#242b33]">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-8 py-3.5">
           <img src="/logo.svg" alt="" className="h-7 w-7" />
-          <span className="text-sm font-semibold tracking-wide">KBO</span>
-          <span className="text-xs text-muted">本机优先的知识库</span>
+          <span className="text-sm font-semibold tracking-[0.08em] text-white/90">KBO</span>
+          <span className="text-xs text-white/45">本机优先的知识库</span>
         </div>
       </header>
 
-      <main className="mx-auto grid min-h-[calc(100vh-64px)] max-w-6xl items-start gap-12 px-8 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
-        <section>
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-stretch gap-10 px-8 py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <section className="flex flex-col rounded-lg border border-edge bg-card p-8 shadow-[inset_0_1px_0_rgba(255,255,255,.7)]">
           <h1 className="text-3xl font-semibold leading-tight">
             先把设备与知识库的清单
             <br />
@@ -151,6 +151,35 @@ function Welcome(): ReactElement {
           <p className="mt-10 max-w-sm text-xs leading-5 text-muted">
             没有账号，也不需要注册。你提供一个自己已有的位置，KBO 只负责把它当作清单的存放处。
           </p>
+
+          <div className="mt-auto pt-10">
+            <div className="rounded-md border border-edge bg-well p-4 shadow-[inset_0_1px_2px_rgba(11,17,23,.08)]">
+              <div className="mb-3 text-[11px] tracking-[0.04em] text-muted">数据留在哪</div>
+              <ul className="flex flex-col gap-3 text-xs">
+                <li className="flex gap-3">
+                  <span className="mt-1 h-2 w-2 flex-none rounded-[2px] bg-brand" />
+                  <div>
+                    <div className="font-medium text-ink">同步空间</div>
+                    <div className="mt-0.5 text-muted">只保存设备与知识库的清单</div>
+                  </div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="mt-1 h-2 w-2 flex-none rounded-[2px] bg-edge" />
+                  <div>
+                    <div className="font-medium text-ink">这台设备</div>
+                    <div className="mt-0.5 text-muted">记录本机打开了哪些库</div>
+                  </div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="mt-1 h-2 w-2 flex-none rounded-[2px] bg-signal" />
+                  <div>
+                    <div className="font-medium text-ink">知识库</div>
+                    <div className="mt-0.5 text-muted">笔记正文留在你自己的目录</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section className="flex flex-col gap-5">
@@ -303,6 +332,15 @@ function Welcome(): ReactElement {
           )}
         </section>
       </main>
+
+      <footer className="border-t border-[#151b21] bg-[#242b33]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-8 py-2 font-mono text-[11px] text-white/45">
+          <span>{connected ? `已连接 · ${startup.baseRemote}` : '未连接'}</span>
+          <span>
+            {vaults.length} 个知识库 · KBO 0.1
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

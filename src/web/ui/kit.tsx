@@ -15,10 +15,13 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const BUTTON: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'bg-brand text-on-brand hover:opacity-90',
-  secondary: 'border border-line bg-card text-ink hover:border-brand',
+  primary:
+    'bg-brand text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_1px_1px_rgba(11,17,23,.28)] hover:brightness-105 active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(0,0,0,.28)]',
+  secondary:
+    'border border-edge bg-card text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_1px_1px_rgba(11,17,23,.08)] hover:border-brand active:translate-y-px active:shadow-[inset_0_1px_2px_rgba(11,17,23,.14)]',
   ghost: 'text-muted hover:text-ink',
-  danger: 'border border-danger text-danger hover:bg-danger/10',
+  danger:
+    'border border-danger/70 bg-card text-danger shadow-[inset_0_1px_0_rgba(255,255,255,.7)] hover:bg-danger/10',
 };
 
 export function Button({ variant = 'secondary', className = '', ...rest }: ButtonProps): ReactElement {
@@ -40,7 +43,7 @@ type FieldProps = {
 export function Field({ label, hint, error, children }: FieldProps): ReactElement {
   return (
     <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium text-ink">{label}</span>
+      <span className="text-[12px] font-medium tracking-[0.02em] text-muted">{label}</span>
       {children}
       {error ? (
         <span className="text-xs text-danger">{error}</span>
@@ -56,7 +59,7 @@ type TextInputProps = InputHTMLAttributes<HTMLInputElement>;
 export function TextInput({ className = '', ...rest }: TextInputProps): ReactElement {
   return (
     <input
-      className={`rounded-md border border-line bg-card px-3 py-2 text-base text-ink outline-none transition placeholder:text-muted focus:border-brand sm:text-sm ${className}`}
+      className={`rounded-md border border-edge bg-well px-3 py-2 text-base text-ink shadow-[inset_0_1px_2px_rgba(11,17,23,.10)] outline-none transition placeholder:text-muted focus:border-brand sm:text-sm ${className}`}
       {...rest}
     />
   );
@@ -69,7 +72,9 @@ type CardProps = {
 
 export function Card({ children, className = '' }: CardProps): ReactElement {
   return (
-    <section className={`rounded-xl border border-line bg-card p-5 sm:p-6 ${className}`}>
+    <section
+      className={`rounded-lg border border-edge bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,.7)] sm:p-6 ${className}`}
+    >
       {children}
     </section>
   );
@@ -82,7 +87,7 @@ type CalloutProps = {
 };
 
 const CALLOUT: Record<NonNullable<CalloutProps['tone']>, string> = {
-  info: 'border-line bg-app text-muted',
+  info: 'border-edge bg-well text-muted shadow-[inset_0_1px_2px_rgba(11,17,23,.08)]',
   warning: 'border-brand/40 bg-brand/5 text-ink',
   danger: 'border-danger/40 bg-danger/5 text-danger',
 };

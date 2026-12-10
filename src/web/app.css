@@ -9,6 +9,9 @@
   --color-brand: var(--kbo-app-brand);
   --color-on-brand: var(--kbo-app-on-brand);
   --color-danger: var(--kbo-app-danger-fg);
+  --color-signal: var(--kbo-app-signal);
+  --color-well: var(--kbo-app-well);
+  --color-edge: var(--kbo-app-edge);
 }
 
 /* Dark palette is duplicated between the attribute and media rules because
@@ -17,8 +20,10 @@
 
 :root {
   color-scheme: light;
-  --kbo-app-bg: #f4f6f8;
-  --kbo-app-card: #ffffff;
+  --kbo-app-bg: #dde2e7;
+  --kbo-app-card: #f1f3f5;
+  --kbo-app-well: #e3e7eb;
+  --kbo-app-edge: #b5bdc6;
   --kbo-app-fg: #17202a;
   --kbo-app-muted: #5d6d7e;
   --kbo-app-border: #cdd6df;
@@ -26,12 +31,15 @@
   --kbo-app-on-brand: #ffffff;
   --kbo-app-danger-bg: #ffe9e9;
   --kbo-app-danger-fg: #a61b1b;
+  --kbo-app-signal: #1f8a5f;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --kbo-app-bg: #121417;
-  --kbo-app-card: #1b1f24;
+  --kbo-app-bg: #0f1215;
+  --kbo-app-card: #181c21;
+  --kbo-app-well: #101418;
+  --kbo-app-edge: #343b44;
   --kbo-app-fg: #e6e1d7;
   --kbo-app-muted: #9a958a;
   --kbo-app-border: #2f3438;
@@ -39,13 +47,16 @@
   --kbo-app-on-brand: #10201a;
   --kbo-app-danger-bg: #3a1d1d;
   --kbo-app-danger-fg: #ffb4b4;
+  --kbo-app-signal: #8fcbae;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --kbo-app-bg: #121417;
-    --kbo-app-card: #1b1f24;
+    --kbo-app-bg: #0f1215;
+    --kbo-app-card: #181c21;
+    --kbo-app-well: #101418;
+    --kbo-app-edge: #343b44;
     --kbo-app-fg: #e6e1d7;
     --kbo-app-muted: #9a958a;
     --kbo-app-border: #2f3438;
@@ -53,6 +64,7 @@
     --kbo-app-on-brand: #10201a;
     --kbo-app-danger-bg: #3a1d1d;
     --kbo-app-danger-fg: #ffb4b4;
+    --kbo-app-signal: #8fcbae;
   }
 }
 
