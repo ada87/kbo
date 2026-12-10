@@ -1,0 +1,151 @@
+.ai-markdown {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--kbo-app-fg);
+  overflow-wrap: anywhere;
+}
+
+.ai-markdown > :first-child {
+  margin-top: 0;
+}
+
+.ai-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.ai-markdown p,
+.ai-markdown ul,
+.ai-markdown ol,
+.ai-markdown blockquote,
+.ai-markdown pre,
+.ai-markdown table {
+  margin: 0.65em 0;
+}
+
+.ai-markdown h1,
+.ai-markdown h2,
+.ai-markdown h3,
+.ai-markdown h4 {
+  margin: 1.2em 0 0.5em;
+  line-height: 1.35;
+  font-weight: 650;
+}
+
+.ai-markdown h1 {
+  font-size: 1.45em;
+}
+
+.ai-markdown h2 {
+  font-size: 1.28em;
+}
+
+.ai-markdown h3 {
+  font-size: 1.14em;
+}
+
+.ai-markdown ul,
+.ai-markdown ol {
+  padding-left: 1.4em;
+}
+
+.ai-markdown ul {
+  list-style: disc;
+}
+
+.ai-markdown ol {
+  list-style: decimal;
+}
+
+.ai-markdown ul ul {
+  list-style: circle;
+}
+
+.ai-markdown ol ol {
+  list-style: lower-alpha;
+}
+
+.ai-markdown li::marker {
+  color: var(--kbo-app-muted);
+}
+
+.ai-markdown li {
+  margin: 0.25em 0;
+}
+
+.ai-markdown li > p {
+  margin: 0.2em 0;
+}
+
+.ai-markdown a {
+  color: var(--kbo-app-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ai-markdown blockquote {
+  border-left: 3px solid var(--kbo-app-border);
+  padding-left: 0.9em;
+  color: var(--kbo-app-muted);
+}
+
+.ai-markdown code {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: color-mix(in srgb, var(--kbo-app-border) 45%, transparent);
+  border-radius: 4px;
+  padding: 0.12em 0.32em;
+}
+
+.ai-markdown pre {
+  background: color-mix(in srgb, var(--kbo-app-border) 30%, var(--kbo-app-card));
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+
+.ai-markdown pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.86em;
+}
+
+.ai-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--kbo-app-border);
+  margin: 1.2em 0;
+}
+
+.ai-table-wrap {
+  overflow-x: auto;
+}
+
+.ai-markdown table {
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+
+.ai-markdown th,
+.ai-markdown td {
+  border: 1px solid var(--kbo-app-border);
+  padding: 6px 9px;
+  text-align: left;
+}
+
+.ai-markdown th {
+  background: color-mix(in srgb, var(--kbo-app-border) 30%, transparent);
+}
+
+.ai-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--kbo-app-border) transparent;
+}
+
+.ai-error {
+  background: var(--kbo-app-danger-bg);
+  color: var(--kbo-app-danger-fg);
+}
+
+.ai-success {
+  background: color-mix(in srgb, var(--kbo-app-brand) 14%, transparent);
+  color: var(--kbo-app-brand);
+}

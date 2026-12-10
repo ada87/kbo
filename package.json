@@ -20,24 +20,31 @@
     "web:build": "vite build",
     "web:preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/base.test.ts && tsx tests/base-portable.test.ts && tsx tests/base-store.test.ts && tsx tests/base-doctor.test.ts && tsx tests/base-service.test.ts && tsx tests/base-sync.test.ts && tsx tests/base-snapshot.test.ts && tsx tests/base-join.test.ts && tsx tests/base-scheduler.test.ts && tsx tests/base-ui.test.tsx && tsx tests/base-http.test.ts && tsx tests/kbo-web.test.ts && tsx tests/base-document-store.test.ts && tsx tests/git-provider.test.ts && tsx tests/git-provider-integration.test.ts && tsx tests/cloud-provider.test.ts && tsx tests/cloud-provider-integration.test.ts && tsx tests/snapshot-archive.test.ts && tsx tests/snapshot-retention.test.ts && tsx tests/snapshot-service.test.ts && tsx tests/template-installer.test.ts && tsx tests/cli.test.ts && tsx tests/mcp.test.ts && tsx tests/secrets.test.ts && tsx tests/secret-session.test.ts && tsx tests/hooks.test.ts",
+    "test": "tsx tests/base.test.ts && tsx tests/base-portable.test.ts && tsx tests/base-store.test.ts && tsx tests/base-doctor.test.ts && tsx tests/base-service.test.ts && tsx tests/base-sync.test.ts && tsx tests/base-snapshot.test.ts && tsx tests/base-join.test.ts && tsx tests/base-scheduler.test.ts && tsx tests/base-ui.test.tsx && tsx tests/base-http.test.ts && tsx tests/kbo-web.test.ts && tsx tests/base-document-store.test.ts && tsx tests/git-provider.test.ts && tsx tests/git-provider-integration.test.ts && tsx tests/cloud-provider.test.ts && tsx tests/cloud-provider-integration.test.ts && tsx tests/snapshot-archive.test.ts && tsx tests/snapshot-retention.test.ts && tsx tests/snapshot-service.test.ts && tsx tests/template-installer.test.ts && tsx tests/cli.test.ts && tsx tests/mcp.test.ts && tsx tests/secrets.test.ts && tsx tests/secret-session.test.ts && tsx tests/ai-store.test.ts && tsx tests/ai-chat.test.ts && tsx tests/ai-http.test.ts && tsx tests/ui-prefs.test.ts && tsx tests/hooks.test.ts",
     "kbo": "tsx scripts/kbo.ts",
     "kbo:web": "tsx scripts/kbo.ts web",
-    "kbo:build": "esbuild scripts/kbo.ts --bundle --platform=node --format=esm --target=node22 --banner:js=\"#!/usr/bin/env node\" --outfile=dist-cli/kbo.mjs"
+    "kbo:build": "esbuild scripts/kbo.ts --bundle --platform=node --format=esm --target=node22 --alias:@vercel/oidc=./src/shims/vercel-oidc.ts --banner:js=\"#!/usr/bin/env node\" --outfile=dist-cli/kbo.mjs"
   },
   "devDependencies": {
+    "@ai-sdk/anthropic": "^4.0.118",
+    "@ai-sdk/openai-compatible": "^3.0.102",
+    "@headlessui/react": "^2.2.10",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "ai": "^7.1.3",
     "esbuild": "0.28.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
+    "tailwindcss": "^4.3.5",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vite": "8.3.8",
-    "zod": "4.4.3"
+    "zod": "4.6.7",
+    "zustand": "^5.1.0"
   }
 }

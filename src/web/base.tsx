@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import type { BaseSnapshot } from '../base/service';
 import { BaseApp } from '../base/ui/BaseApp';
 import { createBaseApi } from '../base/ui/api';
+import { AppShell } from './shell/AppShell';
+import './app.css';
 
 function BasePage(): ReactElement {
   const api = useMemo(() => createBaseApi(), []);
@@ -42,4 +44,8 @@ function BasePage(): ReactElement {
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
 
-createRoot(root).render(<BasePage />);
+createRoot(root).render(
+  <AppShell page="base">
+    <BasePage />
+  </AppShell>,
+);

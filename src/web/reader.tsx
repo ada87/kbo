@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { createBaseApi } from '../base/ui/api';
+import { useTheme } from './use-theme';
+import { AppShell } from './shell/AppShell';
 import './reader.css';
 
 type Vault = {
@@ -40,6 +42,11 @@ function formatTime(value: number): string {
 
 function Reader(): ReactElement {
   const api = useMemo(() => createBaseApi(), []);
+  const deepLink = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    return { vault: params.get('vault'), path: params.get('path') };
+  }, []);
+  const deepLinkOpened = useRef(false);
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [vaultId, setVaultId] = useState('');
   const [docs, setDocs] = useState<DocSummary[]>([]);
@@ -47,18 +54,7 @@ function Reader(): ReactElement {
   const [selected, setSelected] = useState<Doc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system');
-
-  useEffect(() => {
-    const stored = localStorage.getItem('kbo-theme');
-    if (stored === 'light' || stored === 'dark') setTheme(stored);
-  }, []);
-
-  useEffect(() => {
-    if (theme === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = theme;
-    localStorage.setItem('kbo-theme', theme);
-  }, [theme]);
+  const { theme, cycleTheme } = useTheme();
 
   useEffect(() => {
     void (async () => {
@@ -66,7 +62,11 @@ function Reader(): ReactElement {
         const listing = await api.listVaults();
         const available = listing.vaults.filter((vault) => vault.available);
         setVaults(available);
-        setVaultId(available[0]?.id ?? '');
+        const preferred =
+          deepLink.vault && available.some((vault) => vault.id === deepLink.vault)
+            ? deepLink.vault
+            : available[0]?.id;
+        setVaultId(preferred ?? '');
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught));
       }
@@ -81,6 +81,10 @@ function Reader(): ReactElement {
       setError(null);
       try {
         setDocs(await api.listRecentDocuments(50, vaultId || undefined));
+        if (deepLink.path && !deepLinkOpened.current) {
+          deepLinkOpened.current = true;
+          await openDocument(deepLink.path, vaultId || undefined);
+        }
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught));
       } finally {
@@ -89,11 +93,11 @@ function Reader(): ReactElement {
     })();
   }, [api, vaultId, vaults.length]);
 
-  const openDocument = async (id: string): Promise<void> => {
+  const openDocument = async (id: string, vaultOverride?: string): Promise<void> => {
     setBusy(true);
     setError(null);
     try {
-      const document = await api.readDocument(id, vaultId || undefined);
+      const document = await api.readDocument(id, vaultOverride ?? vaultId ?? undefined);
       setSelected(document);
       window.document.title = `${document.title} · KBO`;
     } catch (caught) {
@@ -192,6 +196,10 @@ function Reader(): ReactElement {
         </div>
 
         <div className="sidebar-footer">
+          <a className="footer-link" href="/assistant.html">
+            Assistant
+          </a>
+          {' · '}
           <a className="footer-link" href="/base.html">
             Base
           </a>
@@ -211,14 +219,21 @@ function Reader(): ReactElement {
           ) : (
             <span className="crumb">选择一篇文档开始阅读</span>
           )}
+          <a
+            className="theme-toggle"
+            style={{ textDecoration: 'none' }}
+            href={
+              selected
+                ? `/assistant.html?vault=${encodeURIComponent(selected.vaultId)}&path=${encodeURIComponent(selected.path)}`
+                : `/assistant.html${vaultId ? `?vault=${encodeURIComponent(vaultId)}` : ''}`
+            }
+          >
+            问 AI
+          </a>
           <button
             type="button"
             className="theme-toggle"
-            onClick={() =>
-              setTheme((value) =>
-                value === 'system' ? 'light' : value === 'light' ? 'dark' : 'system',
-              )
-            }
+            onClick={cycleTheme}
           >
             {theme === 'system' ? '跟随系统' : theme === 'light' ? '浅色' : '深色'}
           </button>
@@ -254,4 +269,8 @@ function Reader(): ReactElement {
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
 
-createRoot(root).render(<Reader />);
+createRoot(root).render(
+  <AppShell page="reader" autoRouteLastVault>
+    <Reader />
+  </AppShell>,
+);

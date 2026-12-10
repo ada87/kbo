@@ -120,7 +120,24 @@ type ReaderMessage =
 5. AppFunctions 与 RN 共用同一仓库层，保证 Agent 和 UI 读同一份数据。
 6. PC 阅读器：Electron 复用 reader bundle，与 Base 管理页分开窗口或路由。
 
-## 9. 不做的部分
+## 9. UI 基础设施（Desktop / Web）
+
+日期 2026-12-09：已接入并用于 Base 页与主题切换。
+
+| 库 | 版本 | 职责边界 |
+|---|---|---|
+| Tailwind CSS | 4.x（`@tailwindcss/vite`） | Base 管理页与 Assistant 页的布局、表单、弹窗；不接管 Reader 正文 |
+| Headless UI | 2.x（`@headlessui/react`） | Listbox / Dialog / Switch 等无样式交互组件 |
+| Zustand | 5.x | 主题与 UI 偏好；不存 secrets、密码或文档正文 |
+
+约定：
+
+- Reader 继续用 `reader.css` + CSS 变量，不引入 Tailwind utility。
+- 颜色只走语义 token（`--kbo-app-*` 映射到 `--color-*`），不硬编码调色板。
+- 主题持久化键 `kbo-theme`，Reader 与 Base 共用；首帧前在模块加载时应用，避免闪烁。
+- Zustand 不做持久化中间件；只写主题这类非敏感偏好。
+
+## 10. 不做的部分
 
 - 不在 RN 里重写 Markdown 渲染。
 - 不做移动端 Base 管理。

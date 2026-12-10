@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --color-app: var(--kbo-app-bg);
+  --color-card: var(--kbo-app-card);
+  --color-ink: var(--kbo-app-fg);
+  --color-muted: var(--kbo-app-muted);
+  --color-line: var(--kbo-app-border);
+  --color-brand: var(--kbo-app-brand);
+  --color-on-brand: var(--kbo-app-on-brand);
+}
+
+/* Dark palette is duplicated between the attribute and media rules because
+   plain CSS cannot share a declaration block across an attribute selector and
+   a media query. Keep both lists identical. */
+
+:root {
+  color-scheme: light;
+  --kbo-app-bg: #f4f6f8;
+  --kbo-app-card: #ffffff;
+  --kbo-app-fg: #17202a;
+  --kbo-app-muted: #5d6d7e;
+  --kbo-app-border: #cdd6df;
+  --kbo-app-brand: #1f6feb;
+  --kbo-app-on-brand: #ffffff;
+  --kbo-app-danger-bg: #ffe9e9;
+  --kbo-app-danger-fg: #a61b1b;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --kbo-app-bg: #121417;
+  --kbo-app-card: #1b1f24;
+  --kbo-app-fg: #e6e1d7;
+  --kbo-app-muted: #9a958a;
+  --kbo-app-border: #2f3438;
+  --kbo-app-brand: #7fb8a4;
+  --kbo-app-on-brand: #10201a;
+  --kbo-app-danger-bg: #3a1d1d;
+  --kbo-app-danger-fg: #ffb4b4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --kbo-app-bg: #121417;
+    --kbo-app-card: #1b1f24;
+    --kbo-app-fg: #e6e1d7;
+    --kbo-app-muted: #9a958a;
+    --kbo-app-border: #2f3438;
+    --kbo-app-brand: #7fb8a4;
+    --kbo-app-on-brand: #10201a;
+    --kbo-app-danger-bg: #3a1d1d;
+    --kbo-app-danger-fg: #ffb4b4;
+  }
+}
+
+input[type="checkbox"] {
+  accent-color: var(--kbo-app-brand);
+}

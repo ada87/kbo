@@ -1,0 +1,332 @@
+:root {
+  --kbo-shell-bg: var(--kbo-app-card, var(--panel, #ffffff));
+  --kbo-shell-fg: var(--kbo-app-fg, var(--fg, #17202a));
+  --kbo-shell-muted: var(--kbo-app-muted, var(--muted, #5d6d7e));
+  --kbo-shell-border: var(--kbo-app-border, var(--border, #cdd6df));
+  --kbo-shell-hover: var(--kbo-app-bg, var(--panel, #f1f4f8));
+  --kbo-shell-accent: var(--kbo-app-brand, var(--accent, #1f6feb));
+  --kbo-shell-accent-fg: #ffffff;
+  --kbo-shell-danger: #b42318;
+  --kbo-shell-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme='dark'] {
+  --kbo-shell-bg: var(--kbo-app-card, var(--panel, #1b1f24));
+  --kbo-shell-fg: var(--kbo-app-fg, var(--fg, #e6e1d7));
+  --kbo-shell-muted: var(--kbo-app-muted, var(--muted, #9a958a));
+  --kbo-shell-border: var(--kbo-app-border, var(--border, #2f3438));
+  --kbo-shell-hover: var(--kbo-app-bg, var(--bg, #121417));
+  --kbo-shell-accent: var(--kbo-app-brand, var(--accent, #7fb8a4));
+  --kbo-shell-accent-fg: #10201a;
+  --kbo-shell-danger: #ffb4b4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --kbo-shell-bg: var(--kbo-app-card, var(--panel, #1b1f24));
+    --kbo-shell-fg: var(--kbo-app-fg, var(--fg, #e6e1d7));
+    --kbo-shell-muted: var(--kbo-app-muted, var(--muted, #9a958a));
+    --kbo-shell-border: var(--kbo-app-border, var(--border, #2f3438));
+    --kbo-shell-hover: var(--kbo-app-bg, var(--bg, #121417));
+    --kbo-shell-accent: var(--kbo-app-brand, var(--accent, #7fb8a4));
+    --kbo-shell-accent-fg: #10201a;
+    --kbo-shell-danger: #ffb4b4;
+  }
+}
+
+.kbo-shell-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 16px 16px;
+  background: rgba(0, 0, 0, 0.48);
+  overflow-y: auto;
+}
+
+.kbo-shell-dialog {
+  width: min(680px, 100%);
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--kbo-shell-border);
+  border-radius: 14px;
+  background: var(--kbo-shell-bg);
+  color: var(--kbo-shell-fg);
+  box-shadow: var(--kbo-shell-shadow);
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+.kbo-shell-dialog--wide {
+  width: min(820px, 100%);
+}
+
+.kbo-shell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--kbo-shell-border);
+}
+
+.kbo-shell-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.kbo-shell-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--kbo-shell-muted);
+}
+
+.kbo-shell-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 18px 18px;
+}
+
+.kbo-shell-close {
+  flex: none;
+  border: 1px solid var(--kbo-shell-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kbo-shell-fg);
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.kbo-shell-close:hover,
+.kbo-shell-item:hover,
+.kbo-shell-button:hover {
+  background: var(--kbo-shell-hover);
+}
+
+.kbo-shell-input {
+  width: 100%;
+  border: 1px solid var(--kbo-shell-border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--kbo-shell-fg);
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+}
+
+.kbo-shell-input:focus {
+  border-color: var(--kbo-shell-accent);
+}
+
+.kbo-shell-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.kbo-shell-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kbo-shell-item--active {
+  border-color: var(--kbo-shell-accent);
+}
+
+.kbo-shell-item-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.kbo-shell-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kbo-shell-item-sub {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--kbo-shell-muted);
+}
+
+.kbo-shell-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kbo-shell-accent) 14%, transparent);
+  color: var(--kbo-shell-accent);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kbo-shell-keys {
+  flex: none;
+  color: var(--kbo-shell-muted);
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.kbo-shell-button {
+  border: 1px solid var(--kbo-shell-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kbo-shell-fg);
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.kbo-shell-button--primary {
+  border-color: var(--kbo-shell-accent);
+  background: var(--kbo-shell-accent);
+  color: var(--kbo-shell-accent-fg);
+}
+
+.kbo-shell-button--primary:hover {
+  background: var(--kbo-shell-accent);
+  opacity: 0.9;
+}
+
+.kbo-shell-section {
+  margin-top: 18px;
+}
+
+.kbo-shell-section:first-child {
+  margin-top: 0;
+}
+
+.kbo-shell-section-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kbo-shell-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kbo-shell-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--kbo-shell-border);
+}
+
+.kbo-shell-row:first-of-type {
+  border-top: 0;
+}
+
+.kbo-shell-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.kbo-shell-select {
+  border: 1px solid var(--kbo-shell-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--kbo-shell-fg);
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.kbo-shell-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--kbo-shell-muted);
+}
+
+.kbo-shell-empty {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--kbo-shell-muted);
+  font-size: 13px;
+}
+
+.kbo-shell-onboarding-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.kbo-shell-onboarding-copy {
+  margin: 6px 0 14px;
+  color: var(--kbo-shell-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.kbo-shell-cheatsheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--kbo-shell-border);
+  font-size: 12px;
+  color: var(--kbo-shell-muted);
+}
+
+.kbo-shell-cheatsheet code {
+  color: var(--kbo-shell-fg);
+  font-family: 'Cascadia Code', Consolas, monospace;
+}
+
+.kbo-shell-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 9500;
+  max-width: min(420px, calc(100vw - 36px));
+  padding: 10px 14px;
+  border: 1px solid var(--kbo-shell-border);
+  border-radius: 9px;
+  background: var(--kbo-shell-bg);
+  color: var(--kbo-shell-fg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  font-size: 13px;
+}
+
+.kbo-shell-error {
+  border-color: var(--kbo-shell-danger);
+  color: var(--kbo-shell-danger);
+}
+
+@media (max-width: 640px) {
+  .kbo-shell-overlay {
+    padding: 4vh 10px 10px;
+  }
+
+  .kbo-shell-dialog {
+    max-height: 92vh;
+  }
+
+  .kbo-shell-head,
+  .kbo-shell-body {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

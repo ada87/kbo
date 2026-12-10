@@ -75,6 +75,11 @@ export class SecretSession {
     return this.store.list(this.requirePassphrase());
   }
 
+  /** Core-only read. Never expose the returned fields to an Agent or the renderer. */
+  async get(id: string, options: { touch?: boolean } = {}): Promise<SecretItem> {
+    return this.store.get(this.requirePassphrase(), id, options);
+  }
+
   async save(input: SaveSecretInput): Promise<SecretMetadata> {
     const now = Date.now();
     const item: SecretItem = {

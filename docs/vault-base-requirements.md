@@ -33,7 +33,7 @@
 - 后台自动 push、git 与云存储双写。
 - Google Drive、OneDrive、Dropbox 等更多云 provider（v1 只做 WebDAV + S3）。
 - 原生手机 WebDAV/S3 同步。
-- 在 Base 内运行 LLM Wiki 引擎。
+- 在 Base 内运行无人值守的 LLM Wiki 引擎；助理只按用户请求执行，不后台运行。
 - 在线模板市场、评分/分发平台、脚本化模板。
 
 ### 1.3 与 Obsidian 的关系（定位）
@@ -59,7 +59,7 @@ Obsidian 是重要参考对象，但不是要复刻的产品形态。三个已�
 
 | 术语 | 含义 |
 |---|---|
-| Base | 控制面，特殊 Vault；保存设备、Vault、副本、同步策略、模板和恢复配方 |
+| Base | 数据区 / 控制面，不是 Vault；保存设备、Vault、副本、同步策略、模板和恢复配方 |
 | Vault | 一个文档仓库；文件是事实源，索引可重建 |
 | Replica | 某个 Vault 在某个设备上的实例；有路径、角色、启用状态 |
 | Device | 一台设备；PC、手机或以后的其他终端 |
@@ -635,6 +635,17 @@ v1 只暴露四个工具：
 - 手机 v1 只做 replica；文档工具可以映射 AppFunctions，管理不映射。
 - Base 自身不作为普通 Vault 被文档工具索引。
 
+### 8.3 内置 AI 助理（M11）
+
+- 用户在场的内置对话，是文档库管理的主要入口；不是外部 Agent，也不是 Base 控制面。
+- BYOK：API Key 存 OS 凭据（Electron `safeStorage`，手机 Keychain）；不进 `base.json`、`secrets.enc` 或会话；已有 Key 不回显。
+- 默认只读；写操作只生成提案，用户批准后由核心应用。
+- 提案类型：`createDocument`、`updateDocument`（带 `expectedHash`）、`moveDocument`、`deleteDocument`（到 `.trash`）、`setDocumentTags`。
+- 不能调用 Base 管理、secrets 读取、shell、任意文件；不做无人值守执行。
+- 会话存 `~/.kbo/ai/`，不进 `base.json`、不进 Git、不进快照。
+- 详细设计：[ai-assistant.md](ai-assistant.md)。
+- 实现状态：M11.1–M11.3 已完成（只读问答、工具调用、会话、模型设置）；写入提案未实现。
+
 ## 9. UI / UX
 
 ### 9.1 平台
@@ -671,11 +682,24 @@ Git
 - Doctor：检查 Base、Vault、索引、远程、凭据、快照。
 - 审计：查看同步、恢复、删除、失败。
 
+### 9.4 命令与快捷键（M12，规划）
+
+- 统一命令注册表；命令面板、快捷键、右键菜单、设置页共用。
+- `Ctrl+R`：Vault 切换器；`Ctrl+,`：设置与管理；`Ctrl+Shift+P`：命令面板。
+- Vault 打开方式：`reader` / `agent` / `workspace`；首次引导，后续恢复最近 Vault。
+- 打开方式按设备保存：电脑默认 `agent`，手机默认 `reader`；在设置里切换，不设专用快捷键。
+- `Ctrl+W` 在 Electron 关闭标签，最后一个标签回欢迎页；`Ctrl+O` 预留给 Open Folder as Vault，当前不实现。
+- 后续支持 VSCode 式 keymap：用户覆盖、组合键、冲突检测。
+- 普通材料与加密材料分离；BYOK 与设备密码解耦。
+- 浏览器保留键在 `kbo web` 中降级为按钮或命令面板。
+- 详细设计：[commands.md](commands.md)。
+- 实现状态：C0/C1/C2/C3（快捷键部分）已完成（命令面板、Vault 切换器、设置、首次引导、最近 Vault、按设备模式、Quick Open、全库搜索、Workspace preview、自定义 keymap、Agent 聚焦/停止/新会话）。
+
 ## 10. v1 范围
 
 ### 10.1 做
 
-- Base 特殊 Vault、控制面、低频 Git 同步、加密导出。
+- Base 数据区（不是 Vault）、控制面、低频 Git 同步、加密导出。
 - Git / WebDAV / S3 三种同步。
 - 每设备独立认证；不存凭据。
 - 加密快照：passphrase、手动 + 危险操作前、7/4/12 保留。
@@ -684,6 +708,7 @@ Git
 - 内置 sync hook：preflight / plan / beforeApply / error / afterApply / conflict；Base write / export / import / recover。
 - PC GUI 管理；四个文档工具；管理不暴露给 Agent。
 - 内置模板：`plain`、`llm-wiki`；支持从本地目录、Git、HTTPS 压缩包导入外部模板；不做在线市场/评分/分发。
+- 内置 AI 助理（M11）：BYOK、只读问答、提案式写入、会话本机保存。
 
 ### 10.2 不做
 
@@ -691,7 +716,7 @@ Git
 - 自动 push、双主同步。
 - Google Drive / OneDrive / Dropbox。
 - 原生手机 WebDAV/S3。
-- 在 Base 内运行 LLM Wiki 引擎。
+- 在 Base 内运行无人值守的 LLM Wiki 引擎；助理只按用户请求执行，不后台运行。
 - 用户自定义 hook、任意 shell hook、在线模板市场、评分/分发平台、脚本化模板、实时协作。
 
 ## 11. 验收标准
@@ -710,6 +735,7 @@ Git
 12. **模板扩展**：删除模板缓存后，已有 Vault 仍能打开；再次导入同 id/version 可复用校验；未来接 registry 不需要改 Vault 格式。
 13. **同步 hook**：认证失败暂停且数据不变；删除超过 `maxDelete` 时中止并创建快照；冲突 keep-both。
 14. **Base hook**：`base.json` 写入失败不覆盖旧文件并阻止 push；损坏时从 Git 历史或加密 bundle 恢复；hook 超时或 guard 异常时 fail closed。
+15. **AI 助理**：BYOK Key 走 OS 凭据、不依赖 Secure Materials 解锁；写操作必须提案；拒绝或冲突时不改文件；会话刷新可恢复。
 
 ## 12. 实现决策（可调整）
 
@@ -723,6 +749,7 @@ Git
 - **Base 存储**：一个 `base.json`，放在 Base 仓库根目录；`FileBaseStore` 读写，tmp + rename 原子替换，写入前校验 schema 和凭据字段。Base 不再是 SQLite。
 - **Base 便携格式**：内容就是 `base.json`；`src/base/portable.ts` 仍提供带 checksum 的导出/导入封装。
 - **CLI/MCP**：`kbo --base <path>` 读 Base，按本机 replica 解析 Vault；`mcp` 走 stdio JSON-RPC，无端口；`listVaults` 返回 Base 与可用 Vault；`searchDocuments` / `listRecent` / `readDocument` 支持 `vaultId`，缺省时跨 Vault；默认只读，`--allow-write` 才暴露 create；不提供 Base 管理工具。
+- **AI 助理**：核心在 `src/ai/`；Electron 走 IPC 事件流，Web 走 SSE；`ai` SDK + OpenAI-compatible / Anthropic 两种模式；profile 在 `~/.kbo/ai.json`，Key 在 OS 凭据（Electron `safeStorage`；Web 用 `KBO_AI_KEY` / 会话 Key），会话在 `~/.kbo/ai/sessions/`；写入只产生提案，应用时校验 hash 并原子写；不做 Base 管理与无人值守执行。
 - **KBO web**：`kbo web --base <path>` 启动仅绑定 `127.0.0.1` 的本地服务；一次性 token 换 HttpOnly cookie，`/api/*` 校验 cookie 或 Bearer；`/api/docs/*` 只读；`/` 打开阅读页，`/base.html` 是管理页；终端关闭即停止。
 - **PC GUI**：`BaseService` + `FileBaseStore`；dev 模式用独立 Base dev server（默认 `127.0.0.1:5191`）+ Vite `/api/base` proxy；管理 devices/vaults/replicas/sync/backup/doctor；不暴露给 Agent。
 - **PC 壳**：Electron main 直接持有 `BaseService` 和 scheduler；renderer 通过 preload IPC 调 `dispatchBaseAction`；`app://` 提供 `dist/` 静态资源，不开 HTTP 端口；`KBO_ELECTRON_SMOKE=1` 做无窗口冒烟。未来若换 Tauri，不带 Node sidecar，按 Rust 服务层重写排期，不视为无缝迁移。
@@ -739,5 +766,6 @@ Git
 
 - Karpathy, [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
 - 本仓库：[rclone 接入方案](rclone.md)
+- 本仓库：[内置 AI 助理设计](ai-assistant.md)
 - 本仓库：[系统级 Agent 调用 App 能力调研](system-agent-integration.md)
 - 本仓库：`docs/`、`README.md`

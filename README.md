@@ -10,6 +10,7 @@ KBO is a local-first knowledge base for AI-generated and agent-maintained notes:
 - **Base as control plane.** Devices, Vaults, Replicas, sync and backups live in `base.json`.
 - **Read-first.** Markdown stays as plain files; KBO keeps a fast read path for people and agents.
 - **Local web UI.** `kbo web` starts a loopback-only reader and Base manager. No account, no cloud required.
+- **Built-in AI assistant (BYOK, read-only MVP).** Chat with your document library using your own API key; write proposals are next.
 - **Agent interface.** `kbo mcp` is read-only by default; Base management never goes through MCP.
 
 ## Requirements
@@ -78,6 +79,7 @@ cargo build --release --manifest-path native/Cargo.toml
 
 ```text
 src/base/      control plane: store, service, sync, snapshot, HTTP, scheduler
+src/ai/        BYOK assistant: profiles, provider, tools, sessions, streaming
 src/cli/       CLI
 src/mcp/       stdio MCP server
 src/sync/      Git and cloud providers
@@ -98,6 +100,8 @@ Pre-release. No npm release yet; `kbo` on npm is reserved. PC desktop shell is a
 
 - `docs/vault-base-requirements.md`
 - `docs/vault-base-roadmap.md`
+- `docs/ai-assistant.md`
+- `docs/commands.md`
 - `docs/distribution.md`
 - `docs/desktop.md`
 - `docs/frontend-selection.md`

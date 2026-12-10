@@ -25,6 +25,17 @@ import type {
   BaseDocumentSummary,
   BaseVaultListing,
 } from '../../vault/base-document-store';
+import type {
+  AiDraftInput,
+  AiModelsResult,
+  AiProfileInput,
+  AiProfileSummary,
+  AiSession,
+  AiSessionSummary,
+  AiStatus,
+  AiTestResult,
+} from '../../ai/types';
+import type { OpenMode, UiPrefs, UiPrefsPatch } from '../../ui/prefs';
 
 export type SyncVaultResponse = {
   snapshot: BaseSnapshot;
@@ -53,8 +64,8 @@ export interface BaseApi {
   listSnapshots(input: ListSnapshotsInput): Promise<VaultSnapshotList>;
   restoreSnapshot(input: RestoreSnapshotInput): Promise<RestoreSnapshotResult>;
   secretStatus(): Promise<SecretStatus>;
-  secretInit(passphrase: string): Promise<SecretStatus>;
-  secretUnlock(passphrase: string): Promise<SecretStatus>;
+  secretInit(passphrase: string, remember?: boolean): Promise<SecretStatus>;
+  secretUnlock(passphrase: string, remember?: boolean): Promise<SecretStatus>;
   secretLock(): Promise<SecretStatus>;
   listSecrets(): Promise<SecretMetadata[]>;
   saveSecret(input: SaveSecretInput): Promise<SecretMetadata>;
@@ -68,6 +79,22 @@ export interface BaseApi {
     vaultId?: string,
   ): Promise<BaseDocumentSummary[]>;
   readDocument(id: string, vaultId?: string): Promise<BaseDocumentContent>;
+  aiStatus(): Promise<AiStatus>;
+  aiProfiles(): Promise<AiProfileSummary[]>;
+  aiSaveProfile(input: AiProfileInput): Promise<AiProfileSummary>;
+  aiSetDefaultProfile(id: string): Promise<void>;
+  aiRemoveProfile(id: string): Promise<void>;
+  aiTestProfile(id: string): Promise<AiTestResult>;
+  aiTestDraft(input: AiDraftInput): Promise<AiTestResult>;
+  aiModelsDraft(input: AiDraftInput): Promise<AiModelsResult>;
+  aiModels(id: string): Promise<AiModelsResult>;
+  aiSessions(): Promise<AiSessionSummary[]>;
+  aiSession(id: string): Promise<AiSession>;
+  aiDeleteSession(id: string): Promise<void>;
+  uiPrefs(): Promise<UiPrefs>;
+  uiUpdatePrefs(patch: UiPrefsPatch): Promise<UiPrefs>;
+  uiSetVaultMode(vaultId: string, mode: OpenMode): Promise<UiPrefs>;
+  uiMarkOpened(vaultId: string, mode?: OpenMode): Promise<UiPrefs>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -82,8 +109,8 @@ type Action =
   | { action: 'listSnapshots'; payload: ListSnapshotsInput }
   | { action: 'restoreSnapshot'; payload: RestoreSnapshotInput }
   | { action: 'secretStatus'; payload?: undefined }
-  | { action: 'secretInit'; payload: { passphrase: string } }
-  | { action: 'secretUnlock'; payload: { passphrase: string } }
+  | { action: 'secretInit'; payload: { passphrase: string; remember?: boolean } }
+  | { action: 'secretUnlock'; payload: { passphrase: string; remember?: boolean } }
   | { action: 'secretLock'; payload?: undefined }
   | { action: 'listSecrets'; payload?: undefined }
   | { action: 'saveSecret'; payload: SaveSecretInput }
@@ -96,6 +123,22 @@ type Action =
       payload: { query: string; limit?: number; vaultId?: string };
     }
   | { action: 'docsRead'; payload: { id: string; vaultId?: string } }
+  | { action: 'aiStatus'; payload?: undefined }
+  | { action: 'aiProfiles'; payload?: undefined }
+  | { action: 'aiSaveProfile'; payload: AiProfileInput }
+  | { action: 'aiSetDefaultProfile'; payload: { id: string } }
+  | { action: 'aiRemoveProfile'; payload: { id: string } }
+  | { action: 'aiTestProfile'; payload: { id: string } }
+  | { action: 'aiTestDraft'; payload: AiDraftInput }
+  | { action: 'aiModelsDraft'; payload: AiDraftInput }
+  | { action: 'aiModels'; payload: { id: string } }
+  | { action: 'aiSessions'; payload?: undefined }
+  | { action: 'aiSession'; payload: { id: string } }
+  | { action: 'aiDeleteSession'; payload: { id: string } }
+  | { action: 'uiPrefs'; payload?: undefined }
+  | { action: 'uiUpdatePrefs'; payload: UiPrefsPatch }
+  | { action: 'uiSetVaultMode'; payload: { vaultId: string; mode: OpenMode } }
+  | { action: 'uiMarkOpened'; payload: { vaultId: string; mode?: OpenMode } }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -128,8 +171,10 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     listSnapshots: (input) => send({ action: 'listSnapshots', payload: input }),
     restoreSnapshot: (input) => send({ action: 'restoreSnapshot', payload: input }),
     secretStatus: () => send({ action: 'secretStatus' }),
-    secretInit: (passphrase) => send({ action: 'secretInit', payload: { passphrase } }),
-    secretUnlock: (passphrase) => send({ action: 'secretUnlock', payload: { passphrase } }),
+    secretInit: (passphrase, remember) =>
+      send({ action: 'secretInit', payload: { passphrase, ...(remember ? { remember } : {}) } }),
+    secretUnlock: (passphrase, remember) =>
+      send({ action: 'secretUnlock', payload: { passphrase, ...(remember ? { remember } : {}) } }),
     secretLock: () => send({ action: 'secretLock' }),
     listSecrets: () => send({ action: 'listSecrets' }),
     saveSecret: (input) => send({ action: 'saveSecret', payload: input }),
@@ -152,6 +197,25 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
       if (vaultId) params.set('vaultId', vaultId);
       return readJson<BaseDocumentContent>(await fetch(`/api/docs/read?${params}`));
     },
+    aiStatus: () => send({ action: 'aiStatus' }),
+    aiProfiles: () => send({ action: 'aiProfiles' }),
+    aiSaveProfile: (input) => send({ action: 'aiSaveProfile', payload: input }),
+    aiSetDefaultProfile: (id) =>
+      send({ action: 'aiSetDefaultProfile', payload: { id } }),
+    aiRemoveProfile: (id) => send({ action: 'aiRemoveProfile', payload: { id } }),
+    aiTestProfile: (id) => send({ action: 'aiTestProfile', payload: { id } }),
+    aiTestDraft: (input) => send({ action: 'aiTestDraft', payload: input }),
+    aiModelsDraft: (input) => send({ action: 'aiModelsDraft', payload: input }),
+    aiModels: (id) => send({ action: 'aiModels', payload: { id } }),
+    aiSessions: () => send({ action: 'aiSessions' }),
+    aiSession: (id) => send({ action: 'aiSession', payload: { id } }),
+    aiDeleteSession: (id) => send({ action: 'aiDeleteSession', payload: { id } }),
+    uiPrefs: () => send({ action: 'uiPrefs' }),
+    uiUpdatePrefs: (patch) => send({ action: 'uiUpdatePrefs', payload: patch }),
+    uiSetVaultMode: (vaultId, mode) =>
+      send({ action: 'uiSetVaultMode', payload: { vaultId, mode } }),
+    uiMarkOpened: (vaultId, mode) =>
+      send({ action: 'uiMarkOpened', payload: { vaultId, ...(mode ? { mode } : {}) } }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -172,8 +236,10 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     listSnapshots: (input) => call('listSnapshots', input),
     restoreSnapshot: (input) => call('restoreSnapshot', input),
     secretStatus: () => call('secretStatus'),
-    secretInit: (passphrase) => call('secretInit', { passphrase }),
-    secretUnlock: (passphrase) => call('secretUnlock', { passphrase }),
+    secretInit: (passphrase, remember) =>
+      call('secretInit', { passphrase, ...(remember ? { remember } : {}) }),
+    secretUnlock: (passphrase, remember) =>
+      call('secretUnlock', { passphrase, ...(remember ? { remember } : {}) }),
     secretLock: () => call('secretLock'),
     listSecrets: () => call('listSecrets'),
     saveSecret: (input) => call('saveSecret', input),
@@ -184,6 +250,22 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     searchDocuments: (query, limit, vaultId) =>
       call('docsSearch', { query, limit, vaultId }),
     readDocument: (id, vaultId) => call('docsRead', { id, vaultId }),
+    aiStatus: () => call('aiStatus'),
+    aiProfiles: () => call('aiProfiles'),
+    aiSaveProfile: (input) => call('aiSaveProfile', input),
+    aiSetDefaultProfile: (id) => call('aiSetDefaultProfile', { id }),
+    aiRemoveProfile: (id) => call('aiRemoveProfile', { id }),
+    aiTestProfile: (id) => call('aiTestProfile', { id }),
+    aiTestDraft: (input) => call('aiTestDraft', input),
+    aiModelsDraft: (input) => call('aiModelsDraft', input),
+    aiModels: (id) => call('aiModels', { id }),
+    aiSessions: () => call('aiSessions'),
+    aiSession: (id) => call('aiSession', { id }),
+    aiDeleteSession: (id) => call('aiDeleteSession', { id }),
+    uiPrefs: () => call('uiPrefs'),
+    uiUpdatePrefs: (patch) => call('uiUpdatePrefs', patch),
+    uiSetVaultMode: (vaultId, mode) => call('uiSetVaultMode', { vaultId, mode }),
+    uiMarkOpened: (vaultId, mode) => call('uiMarkOpened', { vaultId, mode }),
     doctor: () => call('doctor'),
   };
 }
@@ -196,4 +278,9 @@ export function createBaseApi(): BaseApi {
     return createIpcApi(window.kboBase);
   }
   return createBaseHttpApi();
+}
+
+/** Only the Electron shell can ask the OS credential store to remember the passphrase. */
+export function canRememberSecrets(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.kboBase);
 }

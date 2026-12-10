@@ -1,11 +1,21 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
+import {
+  Dialog,
+  DialogPanel,
+  DialogTitle,
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from '@headlessui/react';
 import type { AddDeviceInput, AddReplicaInput, AddVaultInput, BaseSnapshot } from '../service';
 import type { SecretStatus } from '../../secrets/session';
 import type { SecretMetadata } from '../../secrets/store';
 import type { BaseSnapshotOutcome } from '../snapshot';
 import type { BaseSyncOutcome } from '../sync';
 import type { SnapshotArtifact } from '../../vault/snapshot';
-import type { BaseApi } from './api';
+import { useTheme } from '../../web/use-theme';
+import { canRememberSecrets, type BaseApi } from './api';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;
@@ -16,26 +26,40 @@ const styles: Record<string, CSSProperties> = {
   page: {
     minHeight: '100vh',
     padding: 24,
-    background: '#f4f6f8',
-    color: '#17202a',
+    background: 'var(--kbo-app-bg)',
+    color: 'var(--kbo-app-fg)',
     fontFamily: 'Inter, Segoe UI, system-ui, sans-serif',
     boxSizing: 'border-box',
   },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16 },
+  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, flexWrap: 'wrap' },
   title: { margin: 0, fontSize: 28 },
-  muted: { color: '#5d6d7e', fontSize: 13 },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 16 },
-  card: { background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,.08)' },
+  muted: { color: 'var(--kbo-app-muted)', fontSize: 13 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 16, alignItems: 'start' },
+  card: { background: 'var(--kbo-app-card)', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,.08)' },
   cardTitle: { margin: 0, fontSize: 16 },
   row: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
-  input: { padding: '8px 10px', border: '1px solid #cdd6df', borderRadius: 8, minWidth: 0, flex: 1 },
-  select: { padding: '8px 10px', border: '1px solid #cdd6df', borderRadius: 8, background: '#fff' },
-  button: { padding: '8px 12px', border: 0, borderRadius: 8, background: '#1f6feb', color: '#fff', cursor: 'pointer' },
-  buttonMuted: { padding: '8px 12px', border: 0, borderRadius: 8, background: '#e8eef5', color: '#17202a', cursor: 'pointer' },
-  error: { marginTop: 12, padding: 10, borderRadius: 8, background: '#ffe9e9', color: '#a61b1b' },
+  input: {
+    padding: '8px 10px',
+    border: '1px solid var(--kbo-app-border)',
+    borderRadius: 8,
+    minWidth: 0,
+    flex: 1,
+    background: 'var(--kbo-app-card)',
+    color: 'var(--kbo-app-fg)',
+  },
+  select: {
+    padding: '8px 10px',
+    border: '1px solid var(--kbo-app-border)',
+    borderRadius: 8,
+    background: 'var(--kbo-app-card)',
+    color: 'var(--kbo-app-fg)',
+  },
+  button: { padding: '8px 12px', border: 0, borderRadius: 8, background: 'var(--kbo-app-brand)', color: 'var(--kbo-app-on-brand)', cursor: 'pointer' },
+  buttonMuted: { padding: '8px 12px', border: 0, borderRadius: 8, background: 'var(--kbo-app-border)', color: 'var(--kbo-app-fg)', cursor: 'pointer' },
+  error: { marginTop: 12, padding: 10, borderRadius: 8, background: 'var(--kbo-app-danger-bg)', color: 'var(--kbo-app-danger-fg)' },
   list: { margin: '10px 0 0', padding: 0, listStyle: 'none' },
-  listItem: { padding: '10px 0', borderTop: '1px solid #eef2f6' },
-  badge: { display: 'inline-block', padding: '2px 8px', borderRadius: 999, background: '#eef4fb', color: '#1a5276', fontSize: 12 },
+  listItem: { padding: '10px 0', borderTop: '1px solid var(--kbo-app-border)' },
+  badge: { display: 'inline-block', padding: '2px 8px', borderRadius: 999, background: 'color-mix(in srgb, var(--kbo-app-brand) 15%, transparent)', color: 'var(--kbo-app-brand)', fontSize: 12 },
   form: { display: 'grid', gap: 8, marginTop: 12 },
 };
 
@@ -66,6 +90,38 @@ function describeSnapshot(outcome: BaseSnapshotOutcome): string {
     return `${prefix} · ${outcome.error.code}: ${outcome.error.message}`;
   }
   return outcome.artifact ? `${prefix} · ${outcome.artifact.name}` : prefix;
+}
+
+type VaultPickerProps = {
+  value: string;
+  options: Array<{ id: string; name: string }>;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+};
+
+function VaultPicker({ value, options, onChange, disabled }: VaultPickerProps): ReactElement {
+  const selected = options.find((option) => option.id === value);
+
+  return (
+    <Listbox value={value} onChange={onChange} disabled={disabled}>
+      <div className="relative">
+        <ListboxButton className="w-full rounded-md border border-line bg-card px-3 py-2 text-left text-sm text-ink disabled:opacity-50">
+          {selected?.name ?? 'Select vault'}
+        </ListboxButton>
+        <ListboxOptions className="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-md border border-line bg-card p-1 shadow-xl focus:outline-none">
+          {options.map((option) => (
+            <ListboxOption
+              key={option.id}
+              value={option.id}
+              className="cursor-pointer rounded px-2 py-1.5 text-sm text-ink data-[focus]:bg-app"
+            >
+              {option.name}
+            </ListboxOption>
+          ))}
+        </ListboxOptions>
+      </div>
+    </Listbox>
+  );
 }
 
 export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
@@ -115,6 +171,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
   const [secrets, setSecrets] = useState<SecretMetadata[]>([]);
   const [secretPassphrase, setSecretPassphrase] = useState('');
   const [secretPassphraseConfirm, setSecretPassphraseConfirm] = useState('');
+  const [rememberPassword, setRememberPassword] = useState(false);
   const [secretId, setSecretId] = useState('');
   const [secretName, setSecretName] = useState('');
   const [secretScope, setSecretScope] = useState('global');
@@ -124,6 +181,8 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
   const [revealed, setRevealed] = useState<{ id: string; fields: Record<string, string> } | null>(
     null,
   );
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const { theme, cycleTheme } = useTheme();
 
   useEffect(() => {
     if (!api) return;
@@ -224,7 +283,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
     setBusy(true);
     setError(null);
     try {
-      setSecretStatus(await api.secretInit(secretPassphrase));
+      setSecretStatus(await api.secretInit(secretPassphrase, rememberPassword));
       setSecretPassphrase('');
       setSecretPassphraseConfirm('');
     } catch (caught) {
@@ -241,7 +300,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
     setBusy(true);
     setError(null);
     try {
-      setSecretStatus(await api.secretUnlock(secretPassphrase));
+      setSecretStatus(await api.secretUnlock(secretPassphrase, rememberPassword));
       setSecretPassphrase('');
     } catch (caught) {
       setError(showError(caught));
@@ -258,6 +317,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
       setSecretStatus(await api.secretLock());
       setSecrets([]);
       setRevealed(null);
+      setRememberPassword(false);
     } catch (caught) {
       setError(showError(caught));
     } finally {
@@ -307,9 +367,14 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
     }
   };
 
-  const removeSecret = async (id: string): Promise<void> => {
-    if (!api || busy) return;
-    if (!window.confirm(`Delete secret ${id}?`)) return;
+  const requestRemoveSecret = (id: string): void => {
+    setPendingDelete(id);
+  };
+
+  const confirmRemoveSecret = async (): Promise<void> => {
+    const id = pendingDelete;
+    if (!id || !api || busy) return;
+    setPendingDelete(null);
 
     setBusy(true);
     setError(null);
@@ -450,6 +515,19 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
           >
             Reader
           </a>
+          <a
+            href="/assistant.html"
+            style={{ ...styles.badge, textDecoration: 'none' }}
+          >
+            Assistant
+          </a>
+          <button
+            type="button"
+            className="rounded-md border border-line bg-card px-3 py-1.5 text-xs text-ink"
+            onClick={cycleTheme}
+          >
+            Theme: {theme}
+          </button>
           <span style={styles.badge}>{snapshot.status.revision.slice(0, 15)}</span>
           <span style={styles.badge}>{snapshot.doctor.ok ? 'doctor ok' : 'doctor issues'}</span>
           <button
@@ -504,6 +582,16 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
                 onChange={(event) => setSecretPassphraseConfirm(event.target.value)}
                 placeholder="confirm device password"
               />
+              {canRememberSecrets() ? (
+                <label style={styles.muted}>
+                  <input
+                    type="checkbox"
+                    checked={rememberPassword}
+                    onChange={(event) => setRememberPassword(event.target.checked)}
+                  />{' '}
+                  Remember on this device (OS credential store; Lock forgets it)
+                </label>
+              ) : null}
               <button type="submit" style={styles.button} disabled={!api || busy}>
                 Set password
               </button>
@@ -518,6 +606,16 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
                 onChange={(event) => setSecretPassphrase(event.target.value)}
                 placeholder="device password"
               />
+              {canRememberSecrets() ? (
+                <label style={styles.muted}>
+                  <input
+                    type="checkbox"
+                    checked={rememberPassword}
+                    onChange={(event) => setRememberPassword(event.target.checked)}
+                  />{' '}
+                  Remember on this device (OS credential store; Lock forgets it)
+                </label>
+              ) : null}
               <button type="submit" style={styles.button} disabled={!api || busy}>
                 Unlock
               </button>
@@ -556,7 +654,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
                         type="button"
                         style={styles.buttonMuted}
                         disabled={!api || busy}
-                        onClick={() => void removeSecret(item.id)}
+                        onClick={() => requestRemoveSecret(item.id)}
                       >
                         Delete
                       </button>
@@ -645,6 +743,40 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
                   </button>
                 </div>
               </form>
+
+              <Dialog
+                open={pendingDelete !== null}
+                onClose={() => setPendingDelete(null)}
+                className="relative z-50"
+              >
+                <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
+                <div className="fixed inset-0 flex items-center justify-center p-4">
+                  <DialogPanel className="w-full max-w-sm rounded-xl border border-line bg-card p-5 text-ink shadow-2xl">
+                    <DialogTitle className="text-base font-semibold">
+                      Delete secret
+                    </DialogTitle>
+                    <p className="mt-2 text-sm text-muted">
+                      Delete {pendingDelete}? This cannot be undone.
+                    </p>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        className="rounded-md border border-line bg-app px-3 py-1.5 text-sm text-ink"
+                        onClick={() => setPendingDelete(null)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white"
+                        onClick={() => void confirmRemoveSecret()}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </DialogPanel>
+                </div>
+              </Dialog>
             </>
           )}
         </article>
@@ -845,11 +977,12 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
           <h2 style={styles.cardTitle}>Backup</h2>
           <form style={styles.form} onSubmit={submitBackup}>
             <fieldset style={fieldset}>
-              <select style={styles.select} value={backupVault} onChange={(event) => setBackupVault(event.target.value)}>
-                {snapshot.base.vaults.map((vault) => (
-                  <option key={vault.id} value={vault.id}>{vault.id}</option>
-                ))}
-              </select>
+              <VaultPicker
+                value={backupVault}
+                options={snapshot.base.vaults.map((vault) => ({ id: vault.id, name: vault.name }))}
+                onChange={setBackupVault}
+                disabled={!api || busy}
+              />
               <label style={styles.muted}>
                 <input type="checkbox" checked={backupEnabled} onChange={(event) => setBackupEnabled(event.target.checked)} /> enabled
               </label>

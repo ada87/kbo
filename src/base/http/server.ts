@@ -5,7 +5,14 @@ import { createServer, type Server } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { BaseDocumentStore } from '../../vault/base-document-store';
 import { DocumentStoreError } from '../../vault/document-store';
+import { Assistant } from '../../ai/assistant';
+import { AiModelCache } from '../../ai/model-cache';
+import { sessionAiKeyStoreFromEnv } from '../../ai/key-store';
+import { AiProfileStore } from '../../ai/profile-store';
+import { AiSessionStore } from '../../ai/session-store';
+import type { AiChatRequest } from '../../ai/types';
 import { SecretSession } from '../../secrets/session';
+import { UiPrefsStore } from '../../ui/prefs';
 import { dispatchBaseAction } from '../dispatch';
 import { BaseService } from '../service';
 import { FileBaseStore } from '../store/file/store';
@@ -18,6 +25,10 @@ export type BaseHttpServerOptions = {
   /** 设置后，/api/* 需要 cookie 或 Bearer token。 */
   token?: string;
   now?: () => number;
+  aiFile?: string;
+  aiSessionsDir?: string;
+  aiModelsFile?: string;
+  uiFile?: string;
 };
 
 export type BaseHttpServer = {
@@ -168,6 +179,16 @@ export async function createBaseHttpServer(
 
   const docs = new BaseDocumentStore({ baseRoot: options.root });
   const secrets = new SecretSession();
+  const prefs = new UiPrefsStore(options.uiFile ? { path: options.uiFile } : {});
+  const assistant = new Assistant({
+    docs,
+    keyStore: sessionAiKeyStoreFromEnv(),
+    profileStore: new AiProfileStore(options.aiFile ? { path: options.aiFile } : {}),
+    sessionStore: new AiSessionStore(
+      options.aiSessionsDir ? { dir: options.aiSessionsDir } : {},
+    ),
+    modelCache: new AiModelCache(options.aiModelsFile ? { path: options.aiModelsFile } : {}),
+  });
 
   const server = createServer((req, res) => {
     void (async () => {
@@ -223,7 +244,47 @@ export async function createBaseHttpServer(
             payload?: unknown;
           };
           const action = typeof body.action === 'string' ? body.action : '';
-          sendJson(res, 200, await dispatchBaseAction(service, action, body.payload, secrets, docs));
+          sendJson(
+            res,
+            200,
+            await dispatchBaseAction(service, action, body.payload, secrets, docs, assistant, prefs),
+          );
+          return;
+        }
+
+        if (req.method === 'POST' && pathname === '/api/ai/chat') {
+          if (!sameOrigin(req)) {
+            sendJson(res, 403, { error: 'Origin not allowed' });
+            return;
+          }
+          const body = JSON.parse(await readBody(req)) as AiChatRequest;
+          res.writeHead(200, {
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-store',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no',
+          });
+          const controller = new AbortController();
+          req.on('close', () => controller.abort());
+          try {
+            await assistant.streamChat(
+              body,
+              (event) => {
+                if (!res.destroyed && !res.writableEnded) {
+                  res.write(`data: ${JSON.stringify(event)}\n\n`);
+                }
+              },
+              controller.signal,
+            );
+          } catch (error) {
+            if (!res.destroyed && !res.writableEnded) {
+              res.write(
+                `data: ${JSON.stringify({ type: 'error', message: error instanceof Error ? error.message : String(error) })}\n\n`,
+              );
+            }
+          } finally {
+            if (!res.destroyed) res.end();
+          }
           return;
         }
 
@@ -254,7 +315,7 @@ export async function createBaseHttpServer(
           return;
         }
 
-        if (pathname === '/api/base' || pathname.startsWith('/api/docs/')) {
+        if (pathname === '/api/base' || pathname.startsWith('/api/docs/') || pathname === '/api/ai/chat') {
           sendJson(res, 405, { error: 'Method not allowed' });
           return;
         }

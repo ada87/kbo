@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import {
   BrowserWindow,
@@ -8,12 +9,21 @@ import {
   protocol,
   shell,
 } from 'electron';
+import { Assistant } from '../../src/ai/assistant';
+import type { AiChatRequest } from '../../src/ai/types';
+import { ElectronAiKeyStore } from './ai-key-store';
 import { dispatchBaseAction } from '../../src/base/dispatch';
 import { BaseSyncScheduler } from '../../src/base/scheduler';
 import { BaseService } from '../../src/base/service';
 import { FileBaseStore } from '../../src/base/store/file/store';
 import { SecretSession } from '../../src/secrets/session';
 import { BaseDocumentStore } from '../../src/vault/base-document-store';
+import { UiPrefsStore } from '../../src/ui/prefs';
+import {
+  forgetPassphrase,
+  recallPassphrase,
+  rememberPassphrase,
+} from './remember';
 
 const squirrelStartup = require('electron-squirrel-startup') as boolean;
 if (squirrelStartup) app.quit();
@@ -30,8 +40,10 @@ app.setAppUserModelId('com.xdnote.kbo');
 let service: BaseService | undefined;
 let scheduler: BaseSyncScheduler | undefined;
 let secrets: SecretSession | undefined;
+let assistant: Assistant | undefined;
 let mainWindow: BrowserWindow | undefined;
 let quitting = false;
+const activeChats = new Map<string, AbortController>();
 
 const smoke = process.env.KBO_DESKTOP_SMOKE === '1';
 
@@ -101,6 +113,34 @@ async function openWindow(): Promise<void> {
     if (!url.startsWith('app://')) event.preventDefault();
   });
 
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const modifier = input.control || input.meta;
+    const key = input.key.toLowerCase();
+    const reserved =
+      (modifier &&
+        ['r', 'p', ',', 'w', 't', 's', 'l'].includes(key)) ||
+      (modifier && input.shift && ['p', 'f'].includes(key)) ||
+      input.key === 'F1';
+
+    if (!reserved) return;
+
+    const parts: string[] = [];
+    if (modifier) parts.push('Ctrl');
+    if (input.alt) parts.push('Alt');
+    if (input.shift) parts.push('Shift');
+    parts.push(
+      input.key === ' '
+        ? 'Space'
+        : input.key.length === 1
+          ? input.key.toUpperCase()
+          : input.key,
+    );
+
+    event.preventDefault();
+    mainWindow?.webContents.send('shell:key', parts.join('+'));
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = undefined;
   });
@@ -158,6 +198,164 @@ async function openWindow(): Promise<void> {
       );
     }
 
+    const aiBridge = (await mainWindow.webContents.executeJavaScript(
+      'typeof window.kboAi',
+    )) as string;
+    if (aiBridge !== 'object') {
+      throw new Error('Desktop smoke failed: AI preload bridge is missing');
+    }
+
+    await mainWindow.loadURL('app://kbo/assistant.html');
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const assistantBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!assistantBody.includes('KBO') || !assistantBody.includes('Assistant')) {
+      throw new Error(
+        `Desktop smoke failed: assistant page did not render (${assistantBody.slice(0, 160)})`,
+      );
+    }
+
+    const shellBridge = (await mainWindow.webContents.executeJavaScript(
+      'typeof window.kboShell',
+    )) as string;
+    if (shellBridge !== 'object') {
+      throw new Error('Desktop smoke failed: shell preload bridge is missing');
+    }
+
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'L',
+      modifiers: ['control'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const activeTag = (await mainWindow.webContents.executeJavaScript(
+      'document.activeElement?.tagName',
+    )) as string;
+    if (activeTag !== 'TEXTAREA') {
+      throw new Error(`Desktop smoke failed: Ctrl+L did not focus the composer (${activeTag})`);
+    }
+
+    await mainWindow.webContents.executeJavaScript(`(() => {
+      const textarea = document.querySelector('textarea');
+      if (!textarea) return;
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      setter.call(textarea, 'smoke draft');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'N',
+      modifiers: ['control', 'alt'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const draftValue = (await mainWindow.webContents.executeJavaScript(
+      'document.querySelector("textarea")?.value',
+    )) as string;
+    if (draftValue !== '') {
+      throw new Error('Desktop smoke failed: Ctrl+Alt+N did not start a new chat');
+    }
+
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'R',
+      modifiers: ['control'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const switcherBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!switcherBody.includes('Switch Vault')) {
+      throw new Error('Desktop smoke failed: Ctrl+R did not open the vault switcher');
+    }
+
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'Escape',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: ',',
+      modifiers: ['control'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const settingsBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!settingsBody.includes('Vault 打开方式')) {
+      throw new Error('Desktop smoke failed: Ctrl+, did not open settings');
+    }
+
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'Escape',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'P',
+      modifiers: ['control', 'shift'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const paletteBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!paletteBody.includes('Command Palette')) {
+      throw new Error('Desktop smoke failed: Ctrl+Shift+P did not open the palette');
+    }
+
+    mainWindow.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'P',
+      modifiers: ['control'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const quickBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!quickBody.includes('Quick Open')) {
+      throw new Error('Desktop smoke failed: Ctrl+P did not open Quick Open');
+    }
+
+    mainWindow.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'F',
+      modifiers: ['control', 'shift'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const searchBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!searchBody.includes('Search All Vaults')) {
+      throw new Error('Desktop smoke failed: Ctrl+Shift+F did not open global search');
+    }
+
+    mainWindow.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'K',
+      modifiers: ['control'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    mainWindow.webContents.sendInputEvent({
+      type: 'keyDown',
+      keyCode: 'S',
+      modifiers: ['control'],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const shortcutsBody = (await mainWindow.webContents.executeJavaScript(
+      'document.body.innerText',
+    )) as string;
+    if (!shortcutsBody.includes('Keyboard Shortcuts')) {
+      throw new Error('Desktop smoke failed: Ctrl+K Ctrl+S did not open shortcut settings');
+    }
+
     console.log('[kbo] desktop smoke: ok');
     app.quit();
   }
@@ -171,7 +369,18 @@ async function start(): Promise<void> {
   const store = new FileBaseStore({ root });
   service = new BaseService({ store });
   secrets = new SecretSession();
+  const remembered = await recallPassphrase();
+  if (remembered) {
+    try {
+      await secrets.unlock(remembered);
+      console.log('[kbo] secrets: unlocked from OS credential store');
+    } catch {
+      await forgetPassphrase();
+    }
+  }
   const docs = new BaseDocumentStore({ baseRoot: root });
+  const prefs = new UiPrefsStore();
+  assistant = new Assistant({ docs, keyStore: new ElectronAiKeyStore() });
   await service.ensureInitialized();
 
   scheduler = new BaseSyncScheduler({
@@ -181,11 +390,76 @@ async function start(): Promise<void> {
   });
   await scheduler.start();
 
-  ipcMain.handle('base:call', (_event, action: unknown, payload: unknown) => {
+  ipcMain.handle('base:call', async (_event, action: unknown, payload: unknown) => {
     if (typeof action !== 'string') {
       throw new Error('Invalid Base action');
     }
-    return dispatchBaseAction(service!, action, payload, secrets, docs);
+    const result = await dispatchBaseAction(
+      service!,
+      action,
+      payload,
+      secrets,
+      docs,
+      assistant,
+      prefs,
+    );
+
+    if (action === 'secretInit' || action === 'secretUnlock') {
+      const body = payload as { passphrase?: unknown; remember?: unknown };
+      if (typeof body?.passphrase === 'string' && body.remember === true) {
+        await rememberPassphrase(body.passphrase).catch((error: unknown) => {
+          console.error(
+            `[kbo] failed to remember device password: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        });
+      }
+    }
+    if (action === 'secretLock') {
+      await forgetPassphrase().catch((error: unknown) => {
+        console.error(
+          `[kbo] failed to forget device password: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    }
+    return result;
+  });
+
+  ipcMain.handle('ai:start', (event, request: unknown) => {
+    if (!assistant) throw new Error('AI assistant is not ready');
+    const requestId = randomUUID();
+    const controller = new AbortController();
+    activeChats.set(requestId, controller);
+    void assistant
+      .streamChat(
+        request as AiChatRequest,
+        (aiEvent) => {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send('ai:event', { requestId, event: aiEvent });
+          }
+        },
+        controller.signal,
+      )
+      .catch((error: unknown) => {
+        if (!event.sender.isDestroyed()) {
+          event.sender.send('ai:event', {
+            requestId,
+            event: {
+              type: 'error',
+              message: error instanceof Error ? error.message : String(error),
+            },
+          });
+        }
+      })
+      .finally(() => {
+        activeChats.delete(requestId);
+      });
+    return { requestId };
+  });
+
+  ipcMain.handle('ai:stop', (_event, requestId: unknown) => {
+    if (typeof requestId !== 'string') return false;
+    activeChats.get(requestId)?.abort();
+    return true;
   });
 
   protocol.handle('app', (request) => serveAsset(staticDir, request));
@@ -199,9 +473,14 @@ async function start(): Promise<void> {
 async function shutdown(): Promise<void> {
   scheduler?.stop();
   scheduler = undefined;
+  for (const controller of activeChats.values()) controller.abort();
+  activeChats.clear();
   ipcMain.removeHandler('base:call');
+  ipcMain.removeHandler('ai:start');
+  ipcMain.removeHandler('ai:stop');
   service = undefined;
   secrets = undefined;
+  assistant = undefined;
 }
 
 const hasLock = app.requestSingleInstanceLock();

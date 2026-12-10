@@ -41,6 +41,9 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 | M7 | `kbo` CLI + stdio MCP | 已完成 |
 | M8 | PC GUI（Base 管理） | 已完成 |
 | M9 | Android AppFunctions（只读文档工具） | 已完成 |
+| M10 | Integration（npm 打包、安装包、端到端接线） | 进行中 |
+| M11 | 内置 AI 助理（BYOK） | M11.1–M11.3 已完成，写入未实现 |
+| M12 | App shell / 命令系统 / Vault 模式 | C0–C3（快捷键部分）已完成，后续见 [commands.md](commands.md) |
 
 ## 4. 一步一步
 
@@ -433,6 +436,53 @@ cargo build -p snapshot-crypto --release
 - 真实 Base E2E：`302` 换 cookie、`/api/docs/vaults` 200、`/reader.html` 200。
 - 打包后的 `dist-cli/kbo.mjs web` 同样可启动。
 
+### Step 16：内置 AI 助理（M11，只读 MVP 已完成）
+
+详细设计：[ai-assistant.md](ai-assistant.md)。
+
+交付拆分：
+
+- M11.1 Provider profile + OS Key 存储（Electron `safeStorage`）+ 测试连接 + 模型列表。已完成。
+- M11.2 聊天核心：流式、只读工具、会话文件、停止/恢复。已完成。
+- M11.3 `assistant.html`：会话列表、消息流、引用跳转、模型设置。已完成。
+- M11.4 写提案：`createDocument` / `updateDocument` + diff + 批准/冲突。未开始。
+- M11.5 整理提案：移动/改名/标签/删除到 `.trash` + 批量批准。未开始。
+- M11.6 LLM Wiki 流程、导出对话到 Vault、空态快捷动作。未开始。
+
+硬约束：
+
+- 现状：Key 存 OS 凭据（Electron `safeStorage`）；`kbo web` 用 `KBO_AI_KEY` / 会话 Key；与设备密码解耦。
+- 写操作只产生提案，应用前重新校验 hash。
+- 不做 Base 管理、secrets 工具、shell、任意文件。
+- 会话存 `~/.kbo/ai/`，不进 Base、不进 Git。
+
+### Step 17：App shell / 命令系统（M12，C0–C3 快捷键部分已完成）
+
+详细设计：[commands.md](commands.md)。
+
+范围：
+
+- 统一命令注册表：命令面板、快捷键、右键菜单、设置页共用。
+- `Ctrl+R` Vault 切换器；首次引导；最近 Vault。
+- `Ctrl+,` 设置与管理。
+- Vault 打开方式：reader / agent / workspace；按设备保存在本机，不写 `base.json`。
+- `Ctrl+W` 关闭标签（Electron）；`Ctrl+O` 预留给 Open Folder as Vault，当前不实现。
+- 普通材料 / 加密材料 / BYOK 的概念拆分；Base 只作为 data 区，不作为 Vault 打开。
+- BYOK 从 `secrets.enc` 解耦，使用 OS 凭据存储；Secure Materials 保持可选。（已实现）
+- 快捷键分层：全局、Vault、文档、Agent、Workspace；浏览器保留键在 `kbo web` 中降级。
+
+C0 证据：
+
+- `tests/ui-prefs.test.ts` 通过。
+- Web E2E：首次引导 → 选择 Vault → `assistant.html?vault=vault-a`；重启后按最近 Vault 自动进入。
+- `Ctrl+Shift+P` 打开命令面板；`Ctrl+,` 打开设置；`Ctrl+R` 打开 Vault 切换器。
+- Electron smoke：`Ctrl+R` / `Ctrl+,` 通过 preload bridge 打开对应覆盖层。
+- C1 证据：`Ctrl+P` Quick Open 默认最近文档并支持搜索；`Ctrl+Shift+F` 全库搜索；Workspace preview 可打开。
+- `workspace.html`：Workspace preview（文档列表 + 只读 Markdown），文件树/编辑器/终端后续。
+- C2 证据：`Keyboard Shortcuts` 录制/恢复默认/单命令重置/全局冲突检测；默认组合键 `Ctrl+K Ctrl+S`、`Ctrl+K Ctrl+T`；keymap 存 `~/.kbo/ui.json`。
+- C3 证据：`Ctrl+L` 聚焦 Assistant 输入框，`Esc` 停止生成，`Ctrl+Alt+N` 新会话；Electron smoke 验证 `Ctrl+L` 后焦点在 textarea。
+
+
 ## 5. v1 不做
 
 - 手机 Base。
@@ -507,6 +557,7 @@ M0–M9 是能力切片，不是完整产品闭环。下一步不是继续加模
 | P3 | `kbo web` MVP | 已完成 | token 本地服务、阅读页、只读 docs API；npm 发布未做 |
 | P3 | CLI 打包 | 未开始 | esbuild 产出 `kbo.mjs`，安装器写 PATH |
 | P4 | Electron 壳 | 已完成 | main 持有 service + scheduler，preload IPC，`app://` 提供 dist，不开 HTTP 端口；安装包未做 |
+| P2 | 内置 AI 助理（M11） | 进行中 | M11.1–M11.3 已完成：BYOK、只读问答、工具调用、会话；写入提案未开始。详见 [ai-assistant.md](ai-assistant.md) |
 
 当前最该做的是 **npm 打包**：把 `dist-cli/kbo.mjs`、`dist/`、`snapshot-crypto` 预编译二进制带进 `kbo` 包，先解决 tar/zstd 依赖。之后再做 Electron 安装包与移动端。
 
