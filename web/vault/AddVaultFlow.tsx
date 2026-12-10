@@ -1,12 +1,11 @@
+import { API } from '../../src/base/ui/api';
 import { useState, type FormEvent, type ReactElement } from 'react';
-import type { BaseApi } from '../../src/base/ui/api';
 import type { DirectoryInfo } from '../../src/vault/detect';
 import { Button, Callout, Steps } from '../ui/kit';
 
 type Source = 'local' | 'git' | 'webdav' | 's3';
 
 type AddVaultFlowProps = {
-  api: BaseApi;
   deviceId: string;
   existingIds: string[];
   onCreated: (vaultId: string) => void;
@@ -75,7 +74,6 @@ function gitPolicy(url: string, branch: string) {
 }
 
 export function AddVaultFlow({
-  api,
   deviceId,
   existingIds,
   onCreated,
@@ -123,7 +121,7 @@ export function AddVaultFlow({
     setDetecting(true);
     setError(null);
     try {
-      const info = await api.detectVault(path.trim());
+      const info = await API.detectVault(path.trim());
       setDetection(info);
       if (!info.exists) {
         setError('目录不存在，请检查路径');
@@ -222,7 +220,7 @@ export function AddVaultFlow({
 
     setBusy(true);
     try {
-      await api.addVault({
+      await API.addVault({
         id,
         name: name.trim(),
         description: description.trim(),

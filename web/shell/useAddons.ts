@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import type { AddonId, Addons } from '../../src/addons/types';
 
 const INITIAL: Addons = {
@@ -11,7 +11,7 @@ const INITIAL: Addons = {
  * Device-local add-on activation. Defaults to everything off until the host
  * answers, so a slow or failed read never exposes an add-on.
  */
-export function useAddons(api: BaseApi): {
+export function useAddons(): {
   addons: Addons;
   toggle: (id: AddonId) => Promise<void>;
   refresh: () => Promise<void>;
@@ -20,7 +20,7 @@ export function useAddons(api: BaseApi): {
 
   useEffect(() => {
     let cancelled = false;
-    void api
+    void API
       .addons()
       .then((next) => {
         if (!cancelled) setAddons(next);
@@ -29,18 +29,18 @@ export function useAddons(api: BaseApi): {
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, []);
 
   const refresh = useCallback(async (): Promise<void> => {
-    setAddons(await api.addons());
-  }, [api]);
+    setAddons(await API.addons());
+  }, []);
 
   const toggle = useCallback(
     async (id: AddonId): Promise<void> => {
-      const next = await api.setAddons({ [id]: !addons.enabled[id] });
+      const next = await API.setAddons({ [id]: !addons.enabled[id] });
       setAddons(next);
     },
-    [api, addons],
+    [API, addons],
   );
 
   return { addons, toggle, refresh };

@@ -141,9 +141,9 @@ type Action =
   | { action: 'docsVaults'; payload?: undefined }
   | { action: 'docsRecent'; payload: { limit?: number; vaultId?: string } }
   | {
-      action: 'docsSearch';
-      payload: { query: string; limit?: number; vaultId?: string };
-    }
+    action: 'docsSearch';
+    payload: { query: string; limit?: number; vaultId?: string };
+  }
   | { action: 'docsRead'; payload: { id: string; vaultId?: string } }
   | { action: 'aiStatus'; payload?: undefined }
   | { action: 'aiProfiles'; payload?: undefined }
@@ -184,7 +184,7 @@ async function readJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
+function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
   const send = async <T>(body: Action): Promise<T> =>
     readJson<T>(
       await fetch(baseUrl, {
@@ -336,13 +336,14 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
 /**
  * Electron ??? preload IPC;???????? HTTP API?
  */
-export function createBaseApi(): BaseApi {
+function createBaseApi(): BaseApi {
   if (typeof window !== 'undefined' && window.kboBase) {
     return createIpcApi(window.kboBase);
   }
   return createBaseHttpApi();
 }
 
+export const API = createBaseApi();
 /** Only the Electron shell can ask the OS credential store to remember the passphrase. */
 export function canRememberSecrets(): boolean {
   return typeof window !== 'undefined' && Boolean(window.kboBase);

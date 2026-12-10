@@ -5,6 +5,7 @@ import {
   DialogTitle,
   Switch,
 } from '@headlessui/react';
+import { API } from '../../src/base/ui/api';
 import type {
   AiMode,
   AiProfileInput,
@@ -13,7 +14,6 @@ import type {
   AiTestResult,
 } from '../../src/ai/types';
 import { AI_PRESETS, findPreset } from '../../src/ai/types';
-import type { BaseApi } from '../../src/base/ui/api';
 import { AddProfileWizard } from './AddProfileWizard';
 
 type ProfileDraft = {
@@ -40,7 +40,6 @@ const smallButtonClass = 'text-xs text-muted underline underline-offset-2 hover:
 
 type Props = {
   open: boolean;
-  api: BaseApi;
   status: AiStatus | null;
   profiles: AiProfileSummary[];
   onClose: () => void;
@@ -49,7 +48,6 @@ type Props = {
 
 export function ProfileDialog({
   open,
-  api,
   status,
   profiles,
   onClose,
@@ -160,7 +158,7 @@ export function ProfileDialog({
         tools: draft.tools,
         ...(draft.apiKey.trim() ? { apiKey: draft.apiKey.trim() } : {}),
       };
-      const saved = await api.aiSaveProfile(input);
+      const saved = await API.aiSaveProfile(input);
       await onChanged();
       setDraft((current) =>
         current ? { ...current, id: saved.id, apiKey: '' } : current,
@@ -180,7 +178,7 @@ export function ProfileDialog({
     setError(null);
     setTestResult(null);
     try {
-      setTestResult(await api.aiTestProfile(id));
+      setTestResult(await API.aiTestProfile(id));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -193,7 +191,7 @@ export function ProfileDialog({
     setBusy(true);
     setError(null);
     try {
-      const result = await api.aiModels(id);
+      const result = await API.aiModels(id);
       setModelOptions(result.ids);
       setNotice(`已拉取 ${result.ids.length} 个模型${result.cached ? '（缓存）' : ''}`);
     } catch (caught) {
@@ -208,7 +206,7 @@ export function ProfileDialog({
     setBusy(true);
     setError(null);
     try {
-      await api.aiRemoveProfile(id);
+      await API.aiRemoveProfile(id);
       setPendingDelete(null);
       if (draft?.id === id) setDraft(null);
       await onChanged();
@@ -224,7 +222,7 @@ export function ProfileDialog({
     setBusy(true);
     setError(null);
     try {
-      await api.aiSetDefaultProfile(id);
+      await API.aiSetDefaultProfile(id);
       await onChanged();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -310,9 +308,8 @@ export function ProfileDialog({
               ) : null}
               {testResult ? (
                 <div
-                  className={`mt-3 rounded-md px-3 py-2 text-sm ${
-                    testResult.ok ? 'ai-success' : 'ai-error'
-                  }`}
+                  className={`mt-3 rounded-md px-3 py-2 text-sm ${testResult.ok ? 'ai-success' : 'ai-error'
+                    }`}
                 >
                   {testResult.ok
                     ? `连接成功 · ${testResult.latencyMs}ms · ${testResult.message || 'OK'}`
@@ -322,7 +319,6 @@ export function ProfileDialog({
 
               {adding ? (
                 <AddProfileWizard
-                  api={api}
                   onCancel={() => setAdding(false)}
                   onSaved={handleWizardSaved}
                 />
@@ -372,7 +368,7 @@ export function ProfileDialog({
                         className={`${inputClass} mt-1`}
                         value={draft.baseUrl}
                         onChange={(event) => update({ baseUrl: event.target.value })}
-                        placeholder="https://api.example.com/v1"
+                        placeholder="https://API.example.com/v1"
                       />
                     </label>
                   </div>
@@ -410,14 +406,12 @@ export function ProfileDialog({
                     <Switch
                       checked={draft.tools}
                       onChange={(value) => update({ tools: value })}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
-                        draft.tools ? 'bg-brand' : 'bg-line'
-                      }`}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${draft.tools ? 'bg-brand' : 'bg-line'
+                        }`}
                     >
                       <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${
-                          draft.tools ? 'translate-x-4' : 'translate-x-1'
-                        }`}
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${draft.tools ? 'translate-x-4' : 'translate-x-1'
+                          }`}
                       />
                     </Switch>
                     <span>允许读取文档（工具调用）</span>

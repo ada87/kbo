@@ -1,9 +1,8 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import type { BaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import { Button, Callout, Card, Field, TextInput } from '../ui/kit';
 
 type BaseLinkFormProps = {
-  api: BaseApi;
   remote?: string;
   onLinked: (remote: string) => void;
 };
@@ -24,7 +23,7 @@ function messageOf(error: unknown): string {
  * User-facing name: 同步空间. It holds the library settings and lives on a
  * remote the user already owns.
  */
-export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): ReactElement {
+export function BaseLinkForm({ remote, onLinked }: BaseLinkFormProps): ReactElement {
   const [firstUse, setFirstUse] = useState(true);
   const [source, setSource] = useState<Source>('git');
   const [url, setUrl] = useState('');
@@ -43,7 +42,7 @@ export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): Reac
     }
     setBusy(true);
     try {
-      const result = await api.linkBase(
+      const result = await API.linkBase(
         url.trim(),
         branch.trim() || 'main',
         firstUse ? 'create' : 'restore',
@@ -116,11 +115,10 @@ export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): Reac
                 key={item.id}
                 type="button"
                 disabled={!item.ready}
-                className={`rounded-lg border p-3 text-left text-sm transition ${
-                  source === item.id && item.ready
+                className={`rounded-lg border p-3 text-left text-sm transition ${source === item.id && item.ready
                     ? 'border-brand bg-brand/5'
                     : 'border-line'
-                } ${item.ready ? 'hover:border-brand' : 'cursor-not-allowed opacity-50'}`}
+                  } ${item.ready ? 'hover:border-brand' : 'cursor-not-allowed opacity-50'}`}
                 onClick={() => setSource(item.id)}
               >
                 <div className="flex items-center justify-between">

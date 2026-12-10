@@ -1,9 +1,8 @@
 import { useState, type ReactElement } from 'react';
-import type { BaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import type { AddonId, Addons } from '../../src/addons/types';
 
 type AddonsPanelProps = {
-  api: BaseApi;
   addons: Addons;
   onToggle: (id: AddonId) => Promise<void>;
   onRefresh: () => Promise<void>;
@@ -49,7 +48,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function AddonsPanel({ api, addons, onToggle, onRefresh }: AddonsPanelProps): ReactElement {
+export function AddonsPanel({ addons, onToggle, onRefresh }: AddonsPanelProps): ReactElement {
   const [secureMode, setSecureMode] = useState<SecureMode>('none');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -75,7 +74,7 @@ export function AddonsPanel({ api, addons, onToggle, onRefresh }: AddonsPanelPro
     }
     setBusy(true);
     try {
-      await api.secureEnable(password);
+      await API.secureEnable(password);
       await onRefresh();
       resetSecure();
     } catch (caught) {
@@ -89,7 +88,7 @@ export function AddonsPanel({ api, addons, onToggle, onRefresh }: AddonsPanelPro
     setError(null);
     setBusy(true);
     try {
-      await api.secureDisable();
+      await API.secureDisable();
       await onRefresh();
       resetSecure();
     } catch (caught) {

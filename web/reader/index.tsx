@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { createBaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import { useTheme } from '../common/useTheme';
 import { AppShell } from '../shell/AppShell';
 import '../reader.css';
@@ -41,7 +41,6 @@ function formatTime(value: number): string {
 }
 
 function Reader(): ReactElement {
-  const api = useMemo(() => createBaseApi(), []);
   const deepLink = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     return { vault: params.get('vault'), path: params.get('path') };
@@ -59,7 +58,7 @@ function Reader(): ReactElement {
   useEffect(() => {
     void (async () => {
       try {
-        const listing = await api.listVaults();
+        const listing = await API.listVaults();
         const available = listing.vaults.filter((vault) => vault.available);
         setVaults(available);
         const preferred =
@@ -71,7 +70,7 @@ function Reader(): ReactElement {
         setError(caught instanceof Error ? caught.message : String(caught));
       }
     })();
-  }, [api]);
+  }, []);
 
   useEffect(() => {
     if (!vaultId && vaults.length === 0) return;
@@ -80,7 +79,7 @@ function Reader(): ReactElement {
       setBusy(true);
       setError(null);
       try {
-        setDocs(await api.listRecentDocuments(50, vaultId || undefined));
+        setDocs(await API.listRecentDocuments(50, vaultId || undefined));
         if (deepLink.path && !deepLinkOpened.current) {
           deepLinkOpened.current = true;
           await openDocument(deepLink.path, vaultId || undefined);
@@ -91,13 +90,13 @@ function Reader(): ReactElement {
         setBusy(false);
       }
     })();
-  }, [api, vaultId, vaults.length]);
+  }, [vaultId, vaults.length]);
 
   const openDocument = async (id: string, vaultOverride?: string): Promise<void> => {
     setBusy(true);
     setError(null);
     try {
-      const document = await api.readDocument(id, vaultOverride ?? vaultId ?? undefined);
+      const document = await API.readDocument(id, vaultOverride ?? vaultId ?? undefined);
       setSelected(document);
       window.document.title = `${document.title} · KBO`;
     } catch (caught) {
@@ -115,7 +114,7 @@ function Reader(): ReactElement {
     setBusy(true);
     setError(null);
     try {
-      setDocs(await api.searchDocuments(text, 30, vaultId || undefined));
+      setDocs(await API.searchDocuments(text, 30, vaultId || undefined));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -127,7 +126,7 @@ function Reader(): ReactElement {
     setQuery('');
     setBusy(true);
     try {
-      setDocs(await api.listRecentDocuments(50, vaultId || undefined));
+      setDocs(await API.listRecentDocuments(50, vaultId || undefined));
     } finally {
       setBusy(false);
     }

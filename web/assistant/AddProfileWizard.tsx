@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { Switch } from '@headlessui/react';
+import { API } from '../../src/base/ui/api';
 import type { AiMode, AiTestResult } from '../../src/ai/types';
 import { AI_PRESETS } from '../../src/ai/types';
-import type { BaseApi } from '../../src/base/ui/api';
 
 type Stage = 1 | 2 | 3;
 
@@ -26,12 +26,11 @@ function hostOf(value: string): string {
 }
 
 type Props = {
-  api: BaseApi;
   onCancel: () => void;
   onSaved: () => Promise<void>;
 };
 
-export function AddProfileWizard({ api, onCancel, onSaved }: Props): ReactElement {
+export function AddProfileWizard({ onCancel, onSaved }: Props): ReactElement {
   const [stage, setStage] = useState<Stage>(1);
   const [presetId, setPresetId] = useState('');
   const [mode, setMode] = useState<AiMode>('openai');
@@ -96,7 +95,7 @@ export function AddProfileWizard({ api, onCancel, onSaved }: Props): ReactElemen
     setError(null);
     setTestResult(null);
     try {
-      const result = await api.aiModelsDraft(draftInput());
+      const result = await API.aiModelsDraft(draftInput());
       setModels(result.ids);
       if (!model.trim() && result.ids[0]) setModel(result.ids[0]);
       if (result.ids.length === 0) {
@@ -121,7 +120,7 @@ export function AddProfileWizard({ api, onCancel, onSaved }: Props): ReactElemen
     setError(null);
     setTestResult(null);
     try {
-      setTestResult(await api.aiTestDraft(draftInput()));
+      setTestResult(await API.aiTestDraft(draftInput()));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -139,7 +138,7 @@ export function AddProfileWizard({ api, onCancel, onSaved }: Props): ReactElemen
     setBusy(true);
     setError(null);
     try {
-      await api.aiSaveProfile({
+      await API.aiSaveProfile({
         label: displayLabel,
         preset: presetId || 'custom',
         mode,
@@ -187,11 +186,10 @@ export function AddProfileWizard({ api, onCancel, onSaved }: Props): ReactElemen
             <button
               key={item.id}
               type="button"
-              className={`rounded-lg border px-3 py-3 text-left transition ${
-                presetId === item.id
-                  ? 'border-brand bg-brand/5'
-                  : 'border-line bg-card hover:border-brand'
-              }`}
+              className={`rounded-lg border px-3 py-3 text-left transition ${presetId === item.id
+                ? 'border-brand bg-brand/5'
+                : 'border-line bg-card hover:border-brand'
+                }`}
               onClick={() => pickPreset(item.id)}
             >
               <div className="text-sm font-medium">{item.label}</div>
@@ -260,7 +258,7 @@ export function AddProfileWizard({ api, onCancel, onSaved }: Props): ReactElemen
                     setBaseUrl(event.target.value);
                     setTestResult(null);
                   }}
-                  placeholder="https://api.example.com/v1"
+                  placeholder="https://API.example.com/v1"
                 />
               </label>
               <label className="text-xs text-muted">
@@ -288,14 +286,12 @@ export function AddProfileWizard({ api, onCancel, onSaved }: Props): ReactElemen
             <Switch
               checked={tools}
               onChange={setTools}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
-                tools ? 'bg-brand' : 'bg-line'
-              }`}
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${tools ? 'bg-brand' : 'bg-line'
+                }`}
             >
               <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${
-                  tools ? 'translate-x-4' : 'translate-x-1'
-                }`}
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${tools ? 'translate-x-4' : 'translate-x-1'
+                  }`}
               />
             </Switch>
             <span>允许读取文档（工具调用）</span>

@@ -1,5 +1,5 @@
 import { useState, type FC, type FormEvent } from 'react';
-import type { BaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import { Button, Callout, Field, TextInput } from '../ui/kit';
 
 type Method = 'git' | 'webdav' | 's3';
@@ -12,12 +12,11 @@ const METHODS: Array<{ id: Method; name: string; ready: boolean }> = [
 ];
 
 type SyncModeProps = {
-  api: BaseApi;
   onBack: () => void;
   onDone: (remote: string) => void;
 };
 
-export const SyncMode: FC<SyncModeProps> = ({ api, onBack, onDone }) => {
+export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
   const [method, setMethod] = useState<Method>('git');
   const [url, setUrl] = useState('');
   const [branch, setBranch] = useState('main');
@@ -37,7 +36,7 @@ export const SyncMode: FC<SyncModeProps> = ({ api, onBack, onDone }) => {
     setBusy(true);
     try {
       const mode = choice === 'remote' ? 'restore' : (choice ?? 'auto');
-      const result = await api.linkBase(url.trim(), branch.trim() || 'main', mode);
+      const result = await API.linkBase(url.trim(), branch.trim() || 'main', mode);
       if (result.needsChoice) {
         setConflict({ local: result.localVaults ?? 0, remote: result.remoteVaults ?? 0 });
         return;
@@ -74,9 +73,8 @@ export const SyncMode: FC<SyncModeProps> = ({ api, onBack, onDone }) => {
               type="button"
               disabled={!item.ready}
               onClick={() => setMethod(item.id)}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 text-[13px] ${
-                method === item.id ? 'bg-brand text-on-brand' : 'bg-well text-muted'
-              } ${item.ready ? '' : 'cursor-not-allowed opacity-40'}`}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-[13px] ${method === item.id ? 'bg-brand text-on-brand' : 'bg-well text-muted'
+                } ${item.ready ? '' : 'cursor-not-allowed opacity-40'}`}
             >
               {item.name}
             </button>

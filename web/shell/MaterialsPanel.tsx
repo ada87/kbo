@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import type { BaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import type {
   MaterialInput,
   MaterialKind,
   MaterialSummary,
   MaterialVariable,
 } from '../../src/materials/types';
-
-type MaterialsPanelProps = {
-  api: BaseApi;
-};
 
 type MaterialFormProps = {
   onAdd: (input: MaterialInput) => Promise<void>;
@@ -170,31 +166,31 @@ function MaterialForm({ onAdd }: MaterialFormProps): ReactElement {
   );
 }
 
-export function MaterialsPanel({ api }: MaterialsPanelProps): ReactElement {
+export function MaterialsPanel(): ReactElement {
   const [entries, setEntries] = useState<MaterialSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
-      setEntries(await api.listMaterials());
+      setEntries(await API.listMaterials());
       setError(null);
     } catch (caught) {
       setError(formatError(caught));
     }
-  }, [api]);
+  }, []);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   const handleAdd = async (input: MaterialInput): Promise<void> => {
-    await api.addMaterial(input);
+    await API.addMaterial(input);
     await refresh();
   };
 
   const handleToggle = async (entry: MaterialSummary): Promise<void> => {
     try {
-      await api.updateMaterial(entry.id, { enabled: !entry.enabled });
+      await API.updateMaterial(entry.id, { enabled: !entry.enabled });
       await refresh();
     } catch (caught) {
       setError(formatError(caught));
@@ -203,7 +199,7 @@ export function MaterialsPanel({ api }: MaterialsPanelProps): ReactElement {
 
   const handleRemove = async (id: string): Promise<void> => {
     try {
-      await api.removeMaterial(id);
+      await API.removeMaterial(id);
       await refresh();
     } catch (caught) {
       setError(formatError(caught));
@@ -230,10 +226,10 @@ export function MaterialsPanel({ api }: MaterialsPanelProps): ReactElement {
               <div className="kbo-shell-item-sub">
                 {entry.kind === 'env'
                   ? (entry.variables ?? [])
-                      .map((variable) =>
-                        variable.purpose ? `${variable.name}（${variable.purpose}）` : variable.name,
-                      )
-                      .join('、') || '未登记变量'
+                    .map((variable) =>
+                      variable.purpose ? `${variable.name}（${variable.purpose}）` : variable.name,
+                    )
+                    .join('、') || '未登记变量'
                   : entry.path}
                 {entry.kind !== 'env'
                   ? ` · ${entry.available ? `${entry.fileCount}${entry.truncated ? '+' : ''} 个文件` : '路径不可用'}`

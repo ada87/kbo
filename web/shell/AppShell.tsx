@@ -12,7 +12,7 @@ import type {
   VaultSummary,
 } from '../../src/vault/baseDocumentStore';
 import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
-import { createBaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import { useTheme } from '../common/useTheme';
 import type { ShellCommandId } from './commands';
 import {
@@ -58,8 +58,7 @@ export function AppShell({
   autoRouteLastVault = false,
   showOnboarding = false,
 }: Props): ReactElement {
-  const api = useMemo(() => createBaseApi(), []);
-  const { addons, toggle: toggleAddon, refresh: refreshAddons } = useAddons(api);
+  const { addons, toggle: toggleAddon, refresh: refreshAddons } = useAddons();
   const [vaults, setVaults] = useState<VaultSummary[]>([]);
   const [prefs, setPrefs] = useState<UiPrefs | null>(null);
   const [overlay, setOverlay] = useState<Overlay>('none');
@@ -100,8 +99,8 @@ export function AppShell({
     void (async () => {
       try {
         const [nextPrefs, listing] = await Promise.all([
-          api.uiPrefs(),
-          api.listVaults(),
+          API.uiPrefs(),
+          API.listVaults(),
         ]);
         if (cancelled) return;
         const available = listing.vaults.filter((vault) => vault.available);
@@ -111,7 +110,7 @@ export function AppShell({
         const urlVault = currentVaultFromUrl();
         if (urlVault) {
           setCurrentVaultId(urlVault);
-          void api
+          void API
             .uiMarkOpened(urlVault)
             .then(setPrefs)
             .catch(() => undefined);
@@ -149,12 +148,12 @@ export function AppShell({
     return () => {
       cancelled = true;
     };
-  }, [api, autoRouteLastVault, mobile, page, showOnboarding]);
+  }, [autoRouteLastVault, mobile, page, showOnboarding]);
 
   const openVault = useCallback(
     async (vaultId: string, mode: OpenMode): Promise<void> => {
       try {
-        const next = await api.uiMarkOpened(vaultId, mode);
+        const next = await API.uiMarkOpened(vaultId, mode);
         setPrefs(next);
         setCurrentVaultId(vaultId);
       } catch {
@@ -162,7 +161,7 @@ export function AppShell({
       }
       window.location.assign(routeForVault(vaultId, mode));
     },
-    [api],
+    [],
   );
 
   const currentId = currentVaultId ?? prefs?.lastVaultId;
@@ -178,7 +177,7 @@ export function AppShell({
   const openDocument = useCallback(
     async (document: BaseDocumentSummary): Promise<void> => {
       try {
-        const next = await api.uiMarkOpened(document.vaultId);
+        const next = await API.uiMarkOpened(document.vaultId);
         setPrefs(next);
         setCurrentVaultId(document.vaultId);
       } catch {
@@ -188,7 +187,7 @@ export function AppShell({
         `/reader.html?vault=${encodeURIComponent(document.vaultId)}&path=${encodeURIComponent(document.path)}`,
       );
     },
-    [api],
+    [],
   );
 
   const handleCommand = useCallback(
@@ -277,8 +276,8 @@ export function AppShell({
         try {
           const query = searchQuery.trim();
           const results = query
-            ? await api.searchDocuments(query, 30)
-            : await api.listRecentDocuments(30);
+            ? await API.searchDocuments(query, 30)
+            : await API.listRecentDocuments(30);
           if (!cancelled) {
             setSearchResults(results);
             setSearchIndex(0);
@@ -297,7 +296,7 @@ export function AppShell({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [api, overlay, searchMode, searchQuery]);
+  }, [overlay, searchMode, searchQuery]);
 
   const clearChordTimer = useCallback((): void => {
     if (!chordTimer.current) return;
@@ -307,10 +306,10 @@ export function AppShell({
 
   const saveKeybindings = useCallback(
     async (next: Record<string, string[]>): Promise<void> => {
-      const updated = await api.uiUpdatePrefs({ keybindings: next });
+      const updated = await API.uiUpdatePrefs({ keybindings: next });
       setPrefs(updated);
     },
-    [api],
+    [],
   );
 
   const applyCapturedChord = useCallback(
@@ -463,7 +462,7 @@ export function AppShell({
 
   const skipOnboarding = async (): Promise<void> => {
     try {
-      const next = await api.uiUpdatePrefs({ firstRunDone: true });
+      const next = await API.uiUpdatePrefs({ firstRunDone: true });
       setPrefs(next);
     } catch {
       // Dismissing the guide is more important than persisting the flag.
@@ -473,7 +472,7 @@ export function AppShell({
 
   const changeMode = async (vaultId: string, mode: OpenMode): Promise<void> => {
     try {
-      const next = await api.uiSetVaultMode(vaultId, mode);
+      const next = await API.uiSetVaultMode(vaultId, mode);
       setPrefs(next);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -746,9 +745,8 @@ export function AppShell({
                   <button
                     key={`${document.vaultId}:${document.path}`}
                     type="button"
-                    className={`kbo-shell-item ${
-                      index === searchIndex ? 'kbo-shell-item--active' : ''
-                    }`}
+                    className={`kbo-shell-item ${index === searchIndex ? 'kbo-shell-item--active' : ''
+                      }`}
                     onMouseEnter={() => setSearchIndex(index)}
                     onClick={() => void openDocument(document)}
                   >
@@ -776,7 +774,6 @@ export function AppShell({
 
       {overlay === 'settings' ? (
         <SettingsDialog
-          api={api}
           vaults={vaults}
           prefs={prefs}
           mobile={mobile}

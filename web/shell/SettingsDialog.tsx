@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import type { BaseApi } from '../../src/base/ui/api';
 import type { AddonId, Addons } from '../../src/addons/types';
 import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
 import type { VaultSummary } from '../../src/vault/baseDocumentStore';
@@ -10,7 +9,6 @@ import { AddonsPanel } from './AddonsPanel';
 import { MaterialsPanel } from './MaterialsPanel';
 
 type SettingsDialogProps = {
-  api: BaseApi;
   vaults: VaultSummary[];
   prefs: UiPrefs | null;
   mobile: boolean;
@@ -30,7 +28,6 @@ type SettingsDialogProps = {
 };
 
 export function SettingsDialog({
-  api,
   vaults,
   prefs,
   mobile,
@@ -182,12 +179,11 @@ export function SettingsDialog({
           </section>
 
           <AddonsPanel
-            api={api}
             addons={addons}
             onToggle={onToggleAddon}
             onRefresh={onRefreshAddons}
           />
-          {addons.enabled.materials ? <MaterialsPanel api={api} /> : null}
+          {addons.enabled.materials ? <MaterialsPanel /> : null}
 
           <section className="kbo-shell-section">
             <h3 className="kbo-shell-section-title">Management</h3>

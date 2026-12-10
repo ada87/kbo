@@ -4,7 +4,7 @@ import type {
   BaseDocumentContent,
   BaseDocumentSummary,
 } from '../../src/vault/baseDocumentStore';
-import { createBaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import { AssistantMarkdown } from '../assistant/Markdown';
 import { AppShell } from '../shell/AppShell';
 import '../app.css';
@@ -20,7 +20,6 @@ function formatTime(value: number): string {
 }
 
 function WorkspacePage(): ReactElement {
-  const api = useMemo(() => createBaseApi(), []);
   const vaultId = useMemo(
     () => new URLSearchParams(window.location.search).get('vault') ?? '',
     [],
@@ -35,22 +34,22 @@ function WorkspacePage(): ReactElement {
     if (!vaultId) return;
     void (async () => {
       try {
-        const listing = await api.listVaults();
+        const listing = await API.listVaults();
         setVaultName(
           listing.vaults.find((vault) => vault.id === vaultId)?.name ?? vaultId,
         );
-        setDocuments(await api.listRecentDocuments(100, vaultId));
+        setDocuments(await API.listRecentDocuments(100, vaultId));
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught));
       }
     })();
-  }, [api, vaultId]);
+  }, [vaultId]);
 
   const openDocument = async (document: BaseDocumentSummary): Promise<void> => {
     setBusy(true);
     setError(null);
     try {
-      setSelected(await api.readDocument(document.id, vaultId));
+      setSelected(await API.readDocument(document.id, vaultId));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -94,9 +93,8 @@ function WorkspacePage(): ReactElement {
                 <li key={document.id}>
                   <button
                     type="button"
-                    className={`w-full rounded-md px-2 py-2 text-left hover:bg-card ${
-                      selected?.id === document.id ? 'bg-card' : ''
-                    }`}
+                    className={`w-full rounded-md px-2 py-2 text-left hover:bg-card ${selected?.id === document.id ? 'bg-card' : ''
+                      }`}
                     onClick={() => void openDocument(document)}
                   >
                     <div className="truncate text-sm font-medium">{document.title}</div>

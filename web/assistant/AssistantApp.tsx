@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
-import { createBaseApi } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui/api';
 import type { VaultSummary } from '../../src/vault/baseDocumentStore';
 import type {
   AiChatMessage,
@@ -187,7 +187,6 @@ function StreamingView({
 }
 
 export function AssistantApp(): ReactElement {
-  const api = useMemo(() => createBaseApi(), []);
   const chat = useMemo(() => createAiChatClient(), []);
   const { theme, cycleTheme } = useTheme();
 
@@ -215,10 +214,10 @@ export function AssistantApp(): ReactElement {
 
   const refreshAll = async (): Promise<void> => {
     const [nextStatus, nextProfiles, nextSessions, listing] = await Promise.all([
-      api.aiStatus(),
-      api.aiProfiles(),
-      api.aiSessions(),
-      api.listVaults(),
+      API.aiStatus(),
+      API.aiProfiles(),
+      API.aiSessions(),
+      API.listVaults(),
     ]);
     setStatus(nextStatus);
     setProfiles(nextProfiles);
@@ -243,7 +242,7 @@ export function AssistantApp(): ReactElement {
         setError(caught instanceof Error ? caught.message : String(caught));
       }
     })();
-  }, [api]);
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' });
@@ -301,7 +300,7 @@ export function AssistantApp(): ReactElement {
     setBusy(true);
     setError(null);
     try {
-      const session = await api.aiSession(id);
+      const session = await API.aiSession(id);
       setActive(session);
       sessionIdRef.current = session.id;
       setProfileId(session.profileId);
@@ -317,7 +316,7 @@ export function AssistantApp(): ReactElement {
   const deleteSession = async (id: string): Promise<void> => {
     if (!window.confirm('删除这个会话？')) return;
     try {
-      await api.aiDeleteSession(id);
+      await API.aiDeleteSession(id);
       if (active?.id === id) startNewChat();
       setSessions((current) => current.filter((session) => session.id !== id));
     } catch (caught) {
@@ -331,12 +330,12 @@ export function AssistantApp(): ReactElement {
       setActive((current) =>
         current
           ? {
-              ...current,
-              id: event.session.id,
-              title: event.session.title,
-              scope: event.session.scope,
-              profileId: event.session.profileId,
-            }
+            ...current,
+            id: event.session.id,
+            title: event.session.title,
+            scope: event.session.scope,
+            profileId: event.session.profileId,
+          }
           : current,
       );
       return;
@@ -380,7 +379,7 @@ export function AssistantApp(): ReactElement {
       setError(event.message);
       const id = sessionIdRef.current;
       if (id) {
-        void api
+        void API
           .aiSession(id)
           .then((session) => setActive(session))
           .catch(() => undefined);
@@ -472,13 +471,13 @@ export function AssistantApp(): ReactElement {
       setBusy(false);
       if (controller.signal.aborted && sessionIdRef.current) {
         try {
-          setActive(await api.aiSession(sessionIdRef.current));
+          setActive(await API.aiSession(sessionIdRef.current));
         } catch {
           // Keep the partial local stream when the server has not saved yet.
         }
       }
       try {
-        setSessions(await api.aiSessions());
+        setSessions(await API.aiSessions());
       } catch {
         // Session list refresh is best-effort.
       }
@@ -543,9 +542,8 @@ export function AssistantApp(): ReactElement {
               {sessions.map((session) => (
                 <li key={session.id}>
                   <div
-                    className={`group flex items-start gap-1 rounded-md px-2 py-2 ${
-                      session.id === active?.id ? 'bg-card' : 'hover:bg-card'
-                    }`}
+                    className={`group flex items-start gap-1 rounded-md px-2 py-2 ${session.id === active?.id ? 'bg-card' : 'hover:bg-card'
+                      }`}
                   >
                     <button
                       type="button"
@@ -765,7 +763,6 @@ export function AssistantApp(): ReactElement {
 
       <ProfileDialog
         open={settingsOpen}
-        api={api}
         status={status}
         profiles={profiles}
         onClose={() => setSettingsOpen(false)}
