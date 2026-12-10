@@ -60,7 +60,7 @@ export function AppShell({
   showOnboarding = false,
 }: Props): ReactElement {
   const api = useMemo(() => createBaseApi(), []);
-  const { addons, toggle: toggleAddon } = useAddons(api);
+  const { addons, toggle: toggleAddon, refresh: refreshAddons } = useAddons(api);
   const [vaults, setVaults] = useState<VaultSummary[]>([]);
   const [prefs, setPrefs] = useState<UiPrefs | null>(null);
   const [overlay, setOverlay] = useState<Overlay>('none');
@@ -911,7 +911,12 @@ export function AppShell({
                 </p>
               </section>
 
-              <AddonsPanel addons={addons} onToggle={toggleAddon} />
+              <AddonsPanel
+                api={api}
+                addons={addons}
+                onToggle={toggleAddon}
+                onRefresh={refreshAddons}
+              />
               {addons.enabled.materials ? <MaterialsPanel api={api} /> : null}
 
               <section className="kbo-shell-section">

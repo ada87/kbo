@@ -277,6 +277,15 @@
   gap: 8px;
 }
 
+.kbo-shell-form--inset {
+  padding: 0 0 12px;
+}
+
+.kbo-shell-button--danger {
+  border-color: var(--kbo-shell-danger);
+  color: var(--kbo-shell-danger);
+}
+
 .kbo-shell-row-main {
   min-width: 0;
   flex: 1;

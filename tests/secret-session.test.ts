@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     const revealed = await session.reveal('apple-asc');
     assert.equal(revealed.fields.keyId, 'key');
 
-    const locked = session.lock();
+    const locked = await session.lock();
     assert.equal(locked.unlocked, false);
     await assert.rejects(
       () => session.reveal('apple-asc'),
@@ -53,8 +53,33 @@ async function main(): Promise<void> {
     assert.equal(unlocked.unlocked, true);
     assert.equal((await session.list()).length, 1);
 
-    await session.remove('apple-asc');
-    assert.equal((await session.list()).length, 0);
+    const changed = await session.changePassphrase('device-password', 'new-device-password');
+    assert.equal(changed.unlocked, true);
+    await session.lock();
+    await assert.rejects(
+      () => session.unlock('device-password'),
+      (error: unknown) => error instanceof SecretStoreError && error.code === 'INVALID_PASSPHRASE',
+    );
+    await session.unlock('new-device-password');
+    assert.equal((await session.list()).length, 1);
+
+    await assert.rejects(
+      () => session.changePassphrase('wrong-password', 'another-password'),
+      (error: unknown) => error instanceof SecretStoreError && error.code === 'INVALID_PASSPHRASE',
+    );
+    await assert.rejects(
+      () => session.changePassphrase('new-device-password', 'short'),
+      (error: unknown) => error instanceof SecretStoreError && error.code === 'INVALID_INPUT',
+    );
+
+    await session.disable();
+    const disabled = await session.status();
+    assert.equal(disabled.initialized, false);
+    assert.equal(disabled.unlocked, false);
+    await assert.rejects(
+      () => session.list(),
+      (error: unknown) => error instanceof SecretStoreError && error.code === 'LOCKED',
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -14,6 +14,7 @@ const INITIAL: Addons = {
 export function useAddons(api: BaseApi): {
   addons: Addons;
   toggle: (id: AddonId) => Promise<void>;
+  refresh: () => Promise<void>;
 } {
   const [addons, setAddons] = useState<Addons>(INITIAL);
 
@@ -30,6 +31,10 @@ export function useAddons(api: BaseApi): {
     };
   }, [api]);
 
+  const refresh = useCallback(async (): Promise<void> => {
+    setAddons(await api.addons());
+  }, [api]);
+
   const toggle = useCallback(
     async (id: AddonId): Promise<void> => {
       const next = await api.setAddons({ [id]: !addons.enabled[id] });
@@ -38,5 +43,5 @@ export function useAddons(api: BaseApi): {
     [api, addons],
   );
 
-  return { addons, toggle };
+  return { addons, toggle, refresh };
 }

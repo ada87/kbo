@@ -433,6 +433,13 @@ async function start(): Promise<void> {
         );
       });
     }
+    if (action === 'secureDisable' || action === 'secureChangePassphrase') {
+      await forgetPassphrase().catch((error: unknown) => {
+        console.error(
+          `[kbo] failed to forget device password: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    }
     return result;
   });
 

@@ -107,6 +107,9 @@ export interface BaseApi {
   removeMaterial(id: string): Promise<void>;
   addons(): Promise<Addons>;
   setAddons(patch: AddonsPatch): Promise<Addons>;
+  secureEnable(passphrase: string): Promise<SecretStatus>;
+  secureDisable(): Promise<void>;
+  secureChangePassphrase(current: string, next: string): Promise<SecretStatus>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -157,6 +160,9 @@ type Action =
   | { action: 'materialsRemove'; payload: { id: string } }
   | { action: 'addons'; payload?: undefined }
   | { action: 'addonsSet'; payload: AddonsPatch }
+  | { action: 'secureEnable'; payload: { passphrase: string } }
+  | { action: 'secureDisable'; payload?: undefined }
+  | { action: 'secureChangePassphrase'; payload: { current: string; next: string } }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -240,6 +246,10 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     removeMaterial: (id) => send({ action: 'materialsRemove', payload: { id } }),
     addons: () => send({ action: 'addons' }),
     setAddons: (patch) => send({ action: 'addonsSet', payload: patch }),
+    secureEnable: (passphrase) => send({ action: 'secureEnable', payload: { passphrase } }),
+    secureDisable: () => send({ action: 'secureDisable' }),
+    secureChangePassphrase: (current, next) =>
+      send({ action: 'secureChangePassphrase', payload: { current, next } }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -296,6 +306,9 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     removeMaterial: (id) => call('materialsRemove', { id }),
     addons: () => call('addons'),
     setAddons: (patch) => call('addonsSet', patch),
+    secureEnable: (passphrase) => call('secureEnable', { passphrase }),
+    secureDisable: () => call('secureDisable'),
+    secureChangePassphrase: (current, next) => call('secureChangePassphrase', { current, next }),
     doctor: () => call('doctor'),
   };
 }

@@ -109,6 +109,33 @@ export async function dispatchBaseAction(
       );
     case 'secretLock':
       return requireSecrets(secrets).lock();
+    case 'secureEnable': {
+      const passphrase =
+        typeof (payload as { passphrase?: unknown })?.passphrase === 'string'
+          ? (payload as { passphrase: string }).passphrase
+          : '';
+      if (!passphrase) throw new Error('Device password is required');
+      const store = requireAddons(addons);
+      if (await store.isEnabled('secure')) throw new Error('Secure is already enabled');
+      const session = requireSecrets(secrets);
+      const status = await session.status();
+      const next = status.initialized
+        ? await session.unlock(passphrase)
+        : await session.init(passphrase);
+      await store.set({ secure: true });
+      return next;
+    }
+    case 'secureDisable':
+      await requireSecrets(secrets).disable();
+      await requireAddons(addons).set({ secure: false });
+      return null;
+    case 'secureChangePassphrase': {
+      const body = payload as { current?: unknown; next?: unknown };
+      const current = typeof body?.current === 'string' ? body.current : '';
+      const next = typeof body?.next === 'string' ? body.next : '';
+      if (!current || !next) throw new Error('Current and new passwords are required');
+      return requireSecrets(secrets).changePassphrase(current, next);
+    }
     case 'listSecrets':
       return requireSecrets(secrets).list();
     case 'saveSecret':
@@ -209,8 +236,13 @@ export async function dispatchBaseAction(
       );
     case 'addons':
       return requireAddons(addons).load();
-    case 'addonsSet':
-      return requireAddons(addons).set(payload as AddonsPatch);
+    case 'addonsSet': {
+      const patch = payload as AddonsPatch;
+      if (Object.prototype.hasOwnProperty.call(patch, 'secure')) {
+        throw new Error('Secure must be enabled or disabled with a device password');
+      }
+      return requireAddons(addons).set(patch);
+    }
     default:
       throw new Error(`Unknown action: ${action}`);
   }

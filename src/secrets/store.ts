@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { defaultSecretsFile } from '../paths';
@@ -156,6 +156,24 @@ export class SecretStore {
     }
     file.items = next;
     await this.save(passphrase, file);
+  }
+
+  /** Re-encrypt with a new passphrase; the old file is only replaced on success. */
+  async changePassphrase(current: string, next: string): Promise<void> {
+    const value = next.trim();
+    if (value.length < 8) {
+      throw new SecretStoreError('INVALID_INPUT', 'Passphrase must be at least 8 characters');
+    }
+    if (value === current) {
+      throw new SecretStoreError('INVALID_INPUT', 'New passphrase must differ from the current one');
+    }
+    const file = await this.load(current);
+    await this.save(value, file);
+  }
+
+  /** Destructive: remove the encrypted file. Used when the Secure add-on is disabled. */
+  async wipe(): Promise<void> {
+    await rm(this.path, { force: true });
   }
 
   async load(passphrase: string): Promise<SecretsFile> {

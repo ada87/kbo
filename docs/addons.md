@@ -47,9 +47,17 @@ Add-ons（默认关闭，用户显式开启）
 | 附功能 | 开启后 | 关闭时 |
 |---|---|---|
 | `materials` | 设置页出现「普通材料」，Agent 注册 `listMaterials` / `searchMaterials` / `readMaterial` | 设置页不出现材料区，Agent 工具消失 |
-| `secure` | Base 页出现 Secrets 卡片，可设置设备密码并管理凭据 | Base 页不显示 Secrets |
+| `secure` | 开启时先设置设备密码（已有资料则输入原密码解锁）；开启后 Base 页出现 Secrets 卡片，可管理凭据与修改密码 | 关闭前必须确认，确认后删除 `secrets.enc`，所有安全资料清空 |
 | `clipboard` | 未实现，开关显示「即将支持」 | — |
 | `inbox` | 未实现，开关显示「即将支持」 | — |
+
+安全资料的开启/关闭不是普通开关：
+
+```text
+关闭 -> 开启：必须输入设备密码（首次创建，已有资料则解锁）
+已开启      ：Base 页可修改密码（需要原密码）
+开启 -> 关闭：提示将清空所有安全资料，确认后删除 secrets.enc
+```
 
 ## 4. 与密码的关系
 
@@ -78,4 +86,6 @@ pnpm test   # tests/addons.test.ts
 1. 删除或清空 `~/.kbo/addons.json`，重启后 Settings 里所有附功能是关闭状态。
 2. 关闭普通资料：设置页没有「普通材料」。
 3. 开启普通资料：出现材料区，添加目录可见文件数。
-4. 关闭安全资料：Base 页没有 Secrets 卡片。
+4. 开启安全资料：必须先输入设备密码，确认后 Base 页出现 Secrets 卡片。
+5. 在 Base 页修改设备密码：需要原密码；修改后旧密码失效，资料仍在。
+6. 关闭安全资料：必须确认「所有安全资料会被清空」，确认后 `secrets.enc` 被删除，Base 页不再显示 Secrets。

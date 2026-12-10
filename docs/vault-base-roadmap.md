@@ -514,9 +514,10 @@ C0 证据：
 - `src/addons/store.ts`：`KBO_HOME/addons.json`，设备级开关，默认全关，损坏文件视为全关。
 - `secure` / `materials` / `clipboard` / `inbox` 四个内置 id。
 - Settings 新增「附功能」：开关与说明；未实现的项显示「即将支持」。
+- 安全资料开启必须输入设备密码（已有资料则解锁）；关闭必须确认并清空 `secrets.enc`；Base 页支持修改密码（需要原密码）。
 - `materials` 关闭时：设置页不出现材料区，Assistant 不注册材料工具。
 - `secure` 关闭时：Base 页不出现 Secrets 卡片。
-- dispatch / HTTP / IPC 新增 `addons`、`addonsSet`。
+- dispatch / HTTP / IPC 新增 `addons`、`addonsSet`、`secureEnable`、`secureDisable`、`secureChangePassphrase`。
 
 边界：
 

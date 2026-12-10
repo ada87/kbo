@@ -185,6 +185,10 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
     null,
   );
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [nextPassword, setNextPassword] = useState('');
+  const [nextConfirm, setNextConfirm] = useState('');
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const { theme, cycleTheme } = useTheme();
 
   useEffect(() => {
@@ -339,6 +343,32 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
   const refreshSecrets = async (): Promise<void> => {
     if (!api) return;
     setSecrets(await api.listSecrets());
+  };
+
+  const changePassword = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!api || busy) return;
+    setPasswordMessage(null);
+    if (nextPassword.length < 8) {
+      setPasswordMessage('新密码至少 8 个字符');
+      return;
+    }
+    if (nextPassword !== nextConfirm) {
+      setPasswordMessage('两次输入的新密码不一致');
+      return;
+    }
+    setBusy(true);
+    try {
+      setSecretStatus(await api.secureChangePassphrase(currentPassword, nextPassword));
+      setPasswordMessage('密码已更新');
+      setCurrentPassword('');
+      setNextPassword('');
+      setNextConfirm('');
+    } catch (caught) {
+      setPasswordMessage(showError(caught));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submitSecret = async (event: FormEvent): Promise<void> => {
@@ -645,6 +675,37 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
                   Lock
                 </button>
               </div>
+
+              <form style={styles.form} onSubmit={(event) => void changePassword(event)}>
+                <p style={styles.muted}>Change device password</p>
+                <input
+                  style={styles.input}
+                  type="password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  placeholder="current password"
+                />
+                <div style={styles.row}>
+                  <input
+                    style={styles.input}
+                    type="password"
+                    value={nextPassword}
+                    onChange={(event) => setNextPassword(event.target.value)}
+                    placeholder="new password (min 8 chars)"
+                  />
+                  <input
+                    style={styles.input}
+                    type="password"
+                    value={nextConfirm}
+                    onChange={(event) => setNextConfirm(event.target.value)}
+                    placeholder="confirm new password"
+                  />
+                </div>
+                {passwordMessage ? <div style={styles.muted}>{passwordMessage}</div> : null}
+                <button type="submit" style={styles.buttonMuted} disabled={!api || busy}>
+                  Change password
+                </button>
+              </form>
 
               <ul style={styles.list}>
                 {secrets.map((item) => (

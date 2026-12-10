@@ -62,13 +62,21 @@ export class SecretSession {
     return this.status();
   }
 
-  lock(): SecretStatus {
+  async lock(): Promise<SecretStatus> {
     this.passphrase = undefined;
-    return {
-      initialized: true,
-      unlocked: false,
-      path: this.store.path,
-    };
+    return this.status();
+  }
+
+  async changePassphrase(current: string, next: string): Promise<SecretStatus> {
+    await this.store.changePassphrase(current, next);
+    this.passphrase = next.trim();
+    return this.status();
+  }
+
+  /** Destructive: removes the encrypted store. Caller disables the add-on. */
+  async disable(): Promise<void> {
+    this.passphrase = undefined;
+    await this.store.wipe();
   }
 
   async list(): Promise<SecretMetadata[]> {
