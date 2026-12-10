@@ -21,7 +21,7 @@ import type {
 } from '../../src/ai/types';
 import { createAiChatClient } from '../../src/ai/ui/chat-client';
 import { describeToolInput, describeToolResult } from '../../src/ai/tool-preview';
-import { useTheme } from '../use-theme';
+import { useTheme } from '../common/use-theme';
 import { AssistantMarkdown } from './Markdown';
 import { ProfileDialog } from './ProfileDialog';
 

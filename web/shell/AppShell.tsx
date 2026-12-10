@@ -13,7 +13,7 @@ import type {
 } from '../../src/vault/base-document-store';
 import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
 import { createBaseApi } from '../../src/base/ui/api';
-import { useTheme } from '../use-theme';
+import { useTheme } from '../common/use-theme';
 import type { ShellCommandId } from './commands';
 import {
   SHELL_COMMANDS,
