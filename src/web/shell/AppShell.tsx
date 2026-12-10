@@ -23,8 +23,7 @@ import {
   resolveBindings,
 } from './commands';
 import { subscribeShellBridge } from './bridge';
-import { AddonsPanel } from './AddonsPanel';
-import { MaterialsPanel } from './MaterialsPanel';
+import { SettingsDialog } from './SettingsDialog';
 import { useAddons } from './use-addons';
 import {
   isMobileUserAgent,
@@ -76,10 +75,8 @@ export function AppShell({
   );
   const [captureCommand, setCaptureCommand] = useState<ShellCommandId | null>(null);
   const [captureError, setCaptureError] = useState<string | null>(null);
-  const [shortcutQuery, setShortcutQuery] = useState('');
   const paletteInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const shortcutsRef = useRef<HTMLElement | null>(null);
   const pendingChord = useRef<
     Array<{ id: ShellCommandId; sequence: string[] }>
   >([]);
@@ -434,11 +431,6 @@ export function AppShell({
   }, [applyCapturedChord, captureCommand]);
 
   useEffect(() => {
-    if (overlay !== 'settings' || settingsSection !== 'shortcuts') return;
-    shortcutsRef.current?.scrollIntoView({ block: 'start' });
-  }, [overlay, settingsSection]);
-
-  useEffect(() => {
     if (overlay === 'none') return;
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') setOverlay('none');
@@ -529,12 +521,6 @@ export function AppShell({
       setCaptureError(caught instanceof Error ? caught.message : String(caught));
     }
   };
-
-  const filteredShortcutCommands = SHELL_COMMANDS.filter((command) => {
-    const needle = shortcutQuery.trim().toLowerCase();
-    if (!needle) return true;
-    return `${command.title} ${command.category}`.toLowerCase().includes(needle);
-  });
 
   const renderVaultList = (onboarding: boolean): ReactElement => (
     <>
@@ -788,171 +774,28 @@ export function AppShell({
       ) : null}
 
       {overlay === 'settings' ? (
-        <div className="kbo-shell-overlay" onMouseDown={closeOverlay}>
-          <div
-            className="kbo-shell-dialog kbo-shell-dialog--wide"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="kbo-shell-head">
-              <div>
-                <h2 className="kbo-shell-title">Settings</h2>
-                <p className="kbo-shell-subtitle">
-                  Vault 打开方式、快捷键、普通材料和管理入口
-                </p>
-              </div>
-              <button type="button" className="kbo-shell-close" onClick={closeOverlay}>
-                Esc
-              </button>
-            </div>
-            <div className="kbo-shell-body">
-              <section className="kbo-shell-section">
-                <h3 className="kbo-shell-section-title">Vaults</h3>
-                {vaults.length === 0 ? (
-                  <div className="kbo-shell-empty">还没有可用的 Vault。</div>
-                ) : (
-                  vaults.map((vault) => {
-                    const mode = openModeFor(vault.id, prefs ?? undefined, mobile);
-                    return (
-                      <div key={vault.id} className="kbo-shell-row">
-                        <div className="kbo-shell-row-main">
-                          <div className="kbo-shell-item-title">{vault.name}</div>
-                          <div className="kbo-shell-item-sub">{vault.id}</div>
-                        </div>
-                        <select
-                          className="kbo-shell-select"
-                          value={mode}
-                          onChange={(event) =>
-                            void changeMode(vault.id, event.target.value as OpenMode)
-                          }
-                          aria-label={`${vault.name} open mode`}
-                        >
-                          <option value="reader">Reader</option>
-                          <option value="agent">Agent</option>
-                          <option value="workspace">Workspace (preview)</option>
-                        </select>
-                        <button
-                          type="button"
-                          className="kbo-shell-button"
-                          onClick={() => void openVault(vault.id, mode)}
-                        >
-                          打开
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-              </section>
-
-              <section className="kbo-shell-section" ref={shortcutsRef}>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="kbo-shell-section-title">Keyboard Shortcuts</h3>
-                  <button
-                    type="button"
-                    className="kbo-shell-button"
-                    onClick={() => void resetAllBindings()}
-                  >
-                    全部恢复默认
-                  </button>
-                </div>
-                <input
-                  className="kbo-shell-input"
-                  value={shortcutQuery}
-                  onChange={(event) => setShortcutQuery(event.target.value)}
-                  placeholder="搜索命令…"
-                />
-                {captureError ? (
-                  <div className="kbo-shell-hint" style={{ color: 'var(--kbo-shell-danger)' }}>
-                    {captureError}
-                  </div>
-                ) : null}
-                {filteredShortcutCommands.map((command) => {
-                  const keys = keysForCommand(command.id);
-                  const capturing = captureCommand === command.id;
-                  const overridden =
-                    prefs?.keybindings !== undefined &&
-                    Object.prototype.hasOwnProperty.call(prefs.keybindings, command.id);
-                  return (
-                    <div key={command.id} className="kbo-shell-row">
-                      <div className="kbo-shell-row-main">
-                        <div className="kbo-shell-item-title">{command.title}</div>
-                        {command.hint ? (
-                          <div className="kbo-shell-item-sub">{command.hint}</div>
-                        ) : null}
-                      </div>
-                      <span className="kbo-shell-keys">
-                        {capturing
-                          ? '按下快捷键…'
-                          : formatShortcut(keys) || '未绑定'}
-                      </span>
-                      <button
-                        type="button"
-                        className="kbo-shell-button"
-                        onClick={() => {
-                          setCaptureCommand(capturing ? null : command.id);
-                          setCaptureError(null);
-                        }}
-                      >
-                        {capturing ? '取消' : '录制'}
-                      </button>
-                      {overridden ? (
-                        <button
-                          type="button"
-                          className="kbo-shell-button"
-                          onClick={() => void resetBinding(command.id)}
-                        >
-                          默认
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-                <p className="kbo-shell-hint">
-                  支持 VSCode 式组合键（例如默认 Ctrl+K Ctrl+S）；录制时按一次键，Esc 取消。
-                </p>
-              </section>
-
-              <AddonsPanel
-                api={api}
-                addons={addons}
-                onToggle={toggleAddon}
-                onRefresh={refreshAddons}
-              />
-              {addons.enabled.materials ? <MaterialsPanel api={api} /> : null}
-
-              <section className="kbo-shell-section">
-                <h3 className="kbo-shell-section-title">Management</h3>
-                <div className="kbo-shell-row">
-                  <div className="kbo-shell-row-main">
-                    <div className="kbo-shell-item-title">Base</div>
-                    <div className="kbo-shell-item-sub">
-                      Vault、设备、同步、备份、资料管理
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="kbo-shell-button"
-                    onClick={() => window.location.assign('/base.html')}
-                  >
-                    打开 Base
-                  </button>
-                </div>
-                <div className="kbo-shell-row">
-                  <div className="kbo-shell-row-main">
-                    <div className="kbo-shell-item-title">AI Assistant</div>
-                    <div className="kbo-shell-item-sub">BYOK 模型与聊天</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="kbo-shell-button"
-                    onClick={() => window.location.assign('/assistant.html')}
-                  >
-                    打开 Assistant
-                  </button>
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
+        <SettingsDialog
+          api={api}
+          vaults={vaults}
+          prefs={prefs}
+          mobile={mobile}
+          addons={addons}
+          section={settingsSection}
+          captureCommand={captureCommand}
+          captureError={captureError}
+          keysForCommand={keysForCommand}
+          onCapture={(id) => {
+            setCaptureCommand(id);
+            setCaptureError(null);
+          }}
+          onResetBinding={resetBinding}
+          onResetAllBindings={resetAllBindings}
+          onChangeMode={changeMode}
+          onOpenVault={openVault}
+          onToggleAddon={toggleAddon}
+          onRefreshAddons={refreshAddons}
+          onClose={closeOverlay}
+        />
       ) : null}
     </>
   );
