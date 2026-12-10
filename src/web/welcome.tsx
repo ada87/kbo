@@ -102,7 +102,7 @@ function Welcome(): ReactElement {
       </button>
 
       <div className="flex flex-1">
-        <aside className="w-64 shrink-0 overflow-auto border-r border-line/40 p-4">
+        {/* <aside className="w-64 shrink-0 overflow-auto border-r border-line/40 p-4">
           <div className="mb-2 px-2 text-[11px] tracking-[0.08em] text-muted">知识库</div>
           {vaults.length === 0 ? (
             <p className="px-2 text-[12px] text-muted">还没有知识库</p>
@@ -119,7 +119,7 @@ function Welcome(): ReactElement {
               </button>
             ))
           )}
-        </aside>
+        </aside> */}
 
         <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
         <div className="flex items-center gap-5">
@@ -127,7 +127,7 @@ function Welcome(): ReactElement {
           <h1 className="text-[34px] font-semibold leading-tight">Knowledge Base Organizer</h1>
         </div>
         {connected || localMode || syncMode ? null : (
-          <p className="mt-5 text-[13px] text-muted">首次使用，请选择同步方式</p>
+          <p className="mt-5 text-[15px] text-muted">首次使用，请选择同步方式</p>
         )}
 
         {!startup ? (

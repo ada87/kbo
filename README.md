@@ -2,8 +2,6 @@
 
 <img src="public/logo.svg" width="96" alt="KBO logo" align="right" />
 
-[![CI](https://github.com/ada87/kbo/actions/workflows/ci.yml/badge.svg)](https://github.com/ada87/kbo/actions/workflows/ci.yml)
-
 Knowledge Base Organizer. Own your knowledge base.
 
 KBO is a local-first knowledge base for AI-generated and agent-maintained notes:
