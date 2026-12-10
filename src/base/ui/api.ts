@@ -116,7 +116,7 @@ export interface BaseApi {
   startup(): Promise<StartupState>;
   detectVault(path: string): Promise<DirectoryInfo>;
   baseGit(): Promise<BaseGitInfo>;
-  linkBase(url: string, branch?: string): Promise<BaseLinkResult>;
+  linkBase(url: string, branch?: string, mode?: 'create' | 'restore'): Promise<BaseLinkResult>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -264,8 +264,8 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     startup: () => send({ action: 'startup' }),
     detectVault: (path) => send({ action: 'vaultDetect', payload: { path } }),
     baseGit: () => send({ action: 'baseGit' }),
-    linkBase: (url, branch) =>
-      send({ action: 'baseLink', payload: { url, ...(branch ? { branch } : {}) } }),
+    linkBase: (url, branch, mode) =>
+      send({ action: 'baseLink', payload: { url, ...(branch ? { branch } : {}), ...(mode ? { mode } : {}) } }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -328,7 +328,7 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     startup: () => call('startup'),
     detectVault: (path) => call('vaultDetect', { path }),
     baseGit: () => call('baseGit'),
-    linkBase: (url, branch) => call('baseLink', { url, branch }),
+    linkBase: (url, branch, mode) => call('baseLink', { url, branch, mode }),
     doctor: () => call('doctor'),
   };
 }

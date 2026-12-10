@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SystemGitRunner } from '../sync/git/system-runner';
 import type { GitCommandRunner } from '../sync/git/types';
@@ -12,8 +12,11 @@ export type BaseGitInfo = {
 
 export type BaseLinkResult = BaseGitInfo & {
   pushed: boolean;
+  restored: boolean;
   error?: string;
 };
+
+export type BaseLinkMode = 'create' | 'restore';
 
 export async function readBaseGit(root: string): Promise<BaseGitInfo> {
   try {
@@ -43,6 +46,7 @@ export async function linkBase(
   root: string,
   url: string,
   branch = 'main',
+  mode: BaseLinkMode = 'create',
   runner: GitCommandRunner = new SystemGitRunner(),
 ): Promise<BaseLinkResult> {
   const target = url.trim();
@@ -64,6 +68,26 @@ export async function linkBase(
   if (!current.isGitRepo) {
     await run(['init', '-b', branch]);
   }
+  if (!current.remote) {
+    await run(['remote', 'add', 'origin', target]);
+  }
+
+  if (mode === 'restore') {
+    try {
+      await run(['fetch', 'origin', branch], 120_000);
+    } catch {
+      throw new Error('这个地址里没有找到之前的知识库设置');
+    }
+    try {
+      await run(['show', `FETCH_HEAD:base.json`]);
+    } catch {
+      throw new Error('这个地址里没有找到之前的知识库设置');
+    }
+    // The freshly created local base.json would block the checkout.
+    await rm(join(root, 'base.json'), { force: true });
+    await run(['checkout', '-B', branch, 'FETCH_HEAD']);
+    return { isGitRepo: true, remote: target, branch, pushed: false, restored: true };
+  }
 
   await run(['add', 'base.json']);
   const status = await run(['status', '--porcelain']);
@@ -79,16 +103,13 @@ export async function linkBase(
     ]);
   }
 
-  if (!current.remote) {
-    await run(['remote', 'add', 'origin', target]);
-  }
-
   const push = await runner.run({ args: ['push', '-u', 'origin', branch], cwd: root, timeoutMs: 120_000 });
   return {
     isGitRepo: true,
     remote: target,
     branch,
     pushed: push.exitCode === 0,
+    restored: false,
     ...(push.exitCode === 0 ? {} : { error: push.stderr.trim() || 'git push failed' }),
   };
 }

@@ -43,8 +43,17 @@ export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): Reac
     }
     setBusy(true);
     try {
-      const result = await api.linkBase(url.trim(), branch.trim() || 'main');
+      const result = await api.linkBase(
+        url.trim(),
+        branch.trim() || 'main',
+        firstUse ? 'create' : 'restore',
+      );
       onLinked(result.remote ?? url.trim());
+      if (result.restored) {
+        setNotice('已恢复，正在打开管理页…');
+        window.location.assign('/base.html');
+        return;
+      }
       if (result.pushed) {
         setNotice('已连接，可以继续');
       } else {
@@ -152,9 +161,11 @@ export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): Reac
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? '连接中…' : '连接'}
+            {busy ? '连接中…' : firstUse ? '连接' : '恢复'}
           </Button>
-          <span className="text-xs text-muted">第一次连接会自动准备好这个空间。</span>
+          <span className="text-xs text-muted">
+            {firstUse ? '第一次连接会自动准备好这个空间。' : '会读取这个空间里已有的设置。'}
+          </span>
         </div>
       </form>
     </Card>
