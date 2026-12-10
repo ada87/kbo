@@ -26,6 +26,7 @@ function Welcome(): ReactElement {
   const [startup, setStartup] = useState<StartupState | null>(null);
   const [vaults, setVaults] = useState<VaultSummary[]>([]);
   const [localMode, setLocalMode] = useState(false);
+  const [syncMode, setSyncMode] = useState(false);
   const [conflict, setConflict] = useState<{ local: number; remote: number } | null>(null);
   const [method, setMethod] = useState<Method>('git');
   const [url, setUrl] = useState('');
@@ -92,11 +93,13 @@ function Welcome(): ReactElement {
   return (
     <div className="flex min-h-screen flex-col bg-app text-ink">
       <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
-        <img src="/logo.svg" alt="" className="h-24 w-24" />
-        <h1 className="mt-6 text-center text-[34px] font-semibold leading-tight">
-          Knowledge Base Organizer
-        </h1>
-        <p className="mt-2 text-[13px] text-muted">0.1</p>
+        <div className="flex items-center gap-5">
+          <img src="/logo.svg" alt="" className="h-14 w-14" />
+          <h1 className="text-[34px] font-semibold leading-tight">Knowledge Base Organizer</h1>
+        </div>
+        {connected || localMode || syncMode ? null : (
+          <p className="mt-5 text-[13px] text-muted">首次使用，请选择同步方式</p>
+        )}
 
         {!startup ? (
           <p className="mt-10 text-sm text-muted">{error ? `加载失败：${error}` : '加载中'}</p>
@@ -164,8 +167,41 @@ function Welcome(): ReactElement {
             ) : null}
           </section>
         ) : (
-          <section className="mt-10 w-full max-w-2xl overflow-hidden rounded-xl bg-card">
-            <div className="flex items-center justify-between gap-4 px-6 py-4">
+          <>
+            {!syncMode ? (
+              <div className="mt-10 grid w-full max-w-2xl grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  className="rounded-xl bg-card p-8 text-left transition hover:bg-well"
+                  onClick={() => setLocalMode(true)}
+                >
+                  <div className="text-[17px] font-medium">不同步</div>
+                  <div className="mt-2 text-[13px] text-muted">只在本机上使用</div>
+                </button>
+                <button
+                  type="button"
+                  className="rounded-xl bg-card p-8 text-left transition hover:bg-well"
+                  onClick={() => setSyncMode(true)}
+                >
+                  <div className="text-[17px] font-medium">使用个人仓库同步</div>
+                  <div className="mt-2 text-[13px] text-muted">
+                    支持 git / webdav / 各种云存储 / 网盘等
+                  </div>
+                </button>
+              </div>
+            ) : null}
+
+            <section
+              className={`mt-10 w-full max-w-2xl overflow-hidden rounded-xl bg-card ${syncMode ? '' : 'hidden'}`}
+            >
+              <div className="flex items-center justify-between px-6 py-4">
+                <span className="text-[15px] font-medium">使用个人仓库同步</span>
+                <Button className="text-xs" type="button" onClick={() => setSyncMode(false)}>
+                  返回
+                </Button>
+              </div>
+              <div className="border-t border-line/60" />
+              <div className="flex items-center justify-between gap-4 px-6 py-4">
               <span className="text-[13px] text-muted">连接方式</span>
               <div className="flex gap-2">
                 {METHODS.map((item) => (
@@ -227,24 +263,16 @@ function Welcome(): ReactElement {
               {notice ? <Callout tone="warning">{notice}</Callout> : null}
               {error ? <Callout tone="danger">{error}</Callout> : null}
             </form>
-            <div className="border-t border-line/60" />
-            <div className="flex items-center justify-between gap-6 px-6 py-4">
-              <div>
-                <div className="text-[13px] font-medium">仅本机使用</div>
-                <div className="mt-1 text-[12px] text-muted">先不同步，之后可以再连接</div>
-              </div>
-              <Button className="text-xs" onClick={() => setLocalMode(true)}>
-                开始
-              </Button>
-            </div>
           </section>
+          </>
         )}
       </main>
 
       <footer className="border-t border-line/40">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-8 py-2 font-mono text-[11px] text-muted">
+        <div className="mx-auto grid max-w-5xl grid-cols-3 items-center px-8 py-2 font-mono text-[11px] text-muted">
           <span>{connected ? '已连接' : localMode ? '仅本机' : '未连接'}</span>
-          <span>{vaults.length} 个知识库</span>
+          <span className="text-center">0.1</span>
+          <span className="text-right">{vaults.length} 个知识库</span>
         </div>
       </footer>
     </div>

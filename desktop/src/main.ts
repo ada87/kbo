@@ -207,7 +207,7 @@ async function openWindow(): Promise<void> {
     const welcomeBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
     )) as string;
-    if (!welcomeBody.includes('仅本机使用')) {
+    if (!welcomeBody.includes('使用个人仓库同步')) {
       throw new Error(
         `Desktop smoke failed: welcome page did not render (${welcomeBody.slice(0, 160)})`,
       );
