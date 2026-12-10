@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import type { BaseApi } from '../../base/ui/api';
+import type { BaseApi } from '../../src/base/ui/api';
 import type {
   MaterialInput,
   MaterialKind,
   MaterialSummary,
   MaterialVariable,
-} from '../../materials/types';
+} from '../../src/materials/types';
 
 type MaterialsPanelProps = {
   api: BaseApi;

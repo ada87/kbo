@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
-import type { BaseApi } from '../../base/ui/api';
-import type { AddonId, Addons } from '../../addons/types';
+import type { BaseApi } from '../../src/base/ui/api';
+import type { AddonId, Addons } from '../../src/addons/types';
 
 type AddonsPanelProps = {
   api: BaseApi;

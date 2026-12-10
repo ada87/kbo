@@ -8,12 +8,12 @@ import {
   isMobileUserAgent,
   openModeFor,
   routeForVault,
-} from '../src/web/shell/routing';
+} from '../web/shell/routing';
 import {
   chordFromKeyboard,
   findBindingConflict,
   resolveBindings,
-} from '../src/web/shell/commands';
+} from '../web/shell/commands';
 
 function key(
   value: string,

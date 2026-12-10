@@ -11,9 +11,9 @@ import type {
   AiProfileSummary,
   AiStatus,
   AiTestResult,
-} from '../../ai/types';
-import { AI_PRESETS, findPreset } from '../../ai/types';
-import type { BaseApi } from '../../base/ui/api';
+} from '../../src/ai/types';
+import { AI_PRESETS, findPreset } from '../../src/ai/types';
+import type { BaseApi } from '../../src/base/ui/api';
 import { AddProfileWizard } from './AddProfileWizard';
 
 type ProfileDraft = {

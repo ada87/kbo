@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import type {
   BaseDocumentContent,
   BaseDocumentSummary,
-} from '../../vault/base-document-store';
-import { createBaseApi } from '../../base/ui/api';
+} from '../../src/vault/base-document-store';
+import { createBaseApi } from '../../src/base/ui/api';
 import { AssistantMarkdown } from '../assistant/Markdown';
 import { AppShell } from '../shell/AppShell';
 import '../app.css';

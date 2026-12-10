@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { BaseService, BaseSnapshot } from '../src/base/service';
 import { dispatchBaseAction, type StartupState } from '../src/base/dispatch';
 import { UiPrefsStore } from '../src/ui/prefs';
-import { startupTarget } from '../src/web/shell/routing';
+import { startupTarget } from '../web/shell/routing';
 
 function baseWith(vaultIds: string[]): BaseSnapshot {
   return {

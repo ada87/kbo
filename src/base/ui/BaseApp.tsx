@@ -14,11 +14,11 @@ import type { SecretMetadata } from '../../secrets/store';
 import type { BaseSnapshotOutcome } from '../snapshot';
 import type { BaseSyncOutcome } from '../sync';
 import type { SnapshotArtifact } from '../../vault/snapshot';
-import { useTheme } from '../../web/use-theme';
+import { useTheme } from '../../../web/use-theme';
 import { canRememberSecrets, type BaseApi } from './api';
 import type { Addons } from '../../addons/types';
-import { AddVaultFlow } from '../../web/vault/AddVaultFlow';
-import { BaseLinkForm } from '../../web/vault/BaseLinkForm';
+import { AddVaultFlow } from '../../../web/vault/AddVaultFlow';
+import { BaseLinkForm } from '../../../web/vault/BaseLinkForm';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;
