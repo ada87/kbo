@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-contextBridge.exposeInMainWorld('kboBase', {
+contextBridge.exposeInMainWorld('KBO', {
   call: (action: string, payload?: unknown): Promise<unknown> =>
     ipcRenderer.invoke('base:call', action, payload),
 });

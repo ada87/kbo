@@ -57,7 +57,7 @@ export type BaseBridge = {
 
 declare global {
   interface Window {
-    kboBase?: BaseBridge;
+    KBO?: BaseBridge;
   }
 }
 
@@ -337,8 +337,8 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
  * Electron ??? preload IPC;???????? HTTP API?
  */
 function createBaseApi(): BaseApi {
-  if (typeof window !== 'undefined' && window.kboBase) {
-    return createIpcApi(window.kboBase);
+  if (typeof window !== 'undefined' && window.KBO) {
+    return createIpcApi(window.KBO);
   }
   return createBaseHttpApi();
 }
@@ -346,5 +346,5 @@ function createBaseApi(): BaseApi {
 export const API = createBaseApi();
 /** Only the Electron shell can ask the OS credential store to remember the passphrase. */
 export function canRememberSecrets(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.kboBase);
+  return typeof window !== 'undefined' && Boolean(window.KBO);
 }

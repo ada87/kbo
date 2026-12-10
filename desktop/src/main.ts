@@ -176,7 +176,7 @@ async function openWindow(): Promise<void> {
     }
 
     const bridge = (await mainWindow.webContents.executeJavaScript(
-      'typeof window.kboBase',
+      'typeof window.KBO',
     )) as string;
     console.log(`[kbo] bridge: ${bridge}`);
     if (bridge !== 'object') {
