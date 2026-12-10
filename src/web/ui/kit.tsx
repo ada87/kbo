@@ -17,7 +17,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const BUTTON: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary:
     'bg-brand text-on-brand shadow-[0_1px_1px_rgba(11,17,23,.18)] hover:brightness-105 active:translate-y-px active:shadow-none',
-  secondary: 'bg-card text-ink hover:bg-app active:translate-y-px',
+  secondary: 'bg-well text-ink hover:bg-app active:translate-y-px',
   ghost: 'text-muted hover:text-ink',
   danger: 'bg-card text-danger hover:bg-danger/10',
 };
