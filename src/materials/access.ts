@@ -75,7 +75,6 @@ const TEXT_EXTENSIONS = new Set([
   '.toml',
   '.ini',
   '.conf',
-  '.env',
   '.css',
   '.scss',
   '.html',
@@ -100,7 +99,6 @@ const TEXT_EXTENSIONS = new Set([
   '.hpp',
   '.vue',
   '.svelte',
-  '.dockerfile',
 ]);
 
 type WalkedFile = {
@@ -122,14 +120,12 @@ function isHidden(name: string): boolean {
 }
 
 function matchesExclude(relative: string, excludes: string[]): boolean {
+  const segments = relative.split('/');
   return excludes.some((pattern) => {
     const trimmed = pattern.replace(/^\/+|\/+$/g, '');
     if (!trimmed) return false;
-    return (
-      relative === trimmed ||
-      relative.startsWith(`${trimmed}/`) ||
-      relative.endsWith(trimmed)
-    );
+    if (trimmed.startsWith('.')) return relative.endsWith(trimmed);
+    return relative === trimmed || segments.includes(trimmed);
   });
 }
 
@@ -142,7 +138,7 @@ function isTextFile(file: string): boolean {
   return TEXT_EXTENSIONS.has(extname(file).toLowerCase());
 }
 
-export async function resolveMaterialRoot(path: string): Promise<string> {
+async function resolveRoot(path: string): Promise<string> {
   try {
     const root = await realpath(path);
     const info = await stat(root);
@@ -204,8 +200,12 @@ async function resolveInside(root: string, relative: string): Promise<string> {
   if (isAbsolute(value)) {
     throw new MaterialAccessError('OUTSIDE_ROOT', 'Material path must be relative to its root');
   }
-  if (value.split(/[\\/]/).includes('..')) {
+  const segments = value.split(/[\\/]/);
+  if (segments.includes('..')) {
     throw new MaterialAccessError('OUTSIDE_ROOT', 'Material path must not contain ".."');
+  }
+  if (segments.some((segment) => isHidden(segment) || SKIP_DIRS.has(segment.toLowerCase()))) {
+    throw new MaterialAccessError('NOT_FOUND', `Material path is not readable: ${value}`);
   }
 
   let target: string;
@@ -220,14 +220,14 @@ async function resolveInside(root: string, relative: string): Promise<string> {
   return target;
 }
 
-export async function countMaterialFiles(entry: MaterialEntry): Promise<{
+export async function countFiles(entry: MaterialEntry): Promise<{
   available: boolean;
   fileCount: number;
   truncated: boolean;
 }> {
   if (!entry.path) return { available: false, fileCount: 0, truncated: false };
   try {
-    const root = await resolveMaterialRoot(entry.path);
+    const root = await resolveRoot(entry.path);
     const walked = await walk(root, entry.exclude);
     return { available: true, fileCount: walked.files.length, truncated: walked.truncated };
   } catch {
@@ -235,13 +235,13 @@ export async function countMaterialFiles(entry: MaterialEntry): Promise<{
   }
 }
 
-export async function searchMaterialRoot(
+export async function search(
   entry: MaterialEntry,
   query: string,
   limit: number,
 ): Promise<MaterialSearchResult> {
   if (!entry.path) return { hits: [], truncated: false };
-  const root = await resolveMaterialRoot(entry.path);
+  const root = await resolveRoot(entry.path);
   const walked = await walk(root, entry.exclude);
   const needle = query.toLowerCase();
   const hits: MaterialSearchHit[] = [];
@@ -289,12 +289,12 @@ export async function searchMaterialRoot(
   };
 }
 
-export async function readMaterialFile(
+export async function read(
   entry: MaterialEntry,
   relative: string,
 ): Promise<{ path: string; content: string; truncated: boolean }> {
   if (!entry.path) throw new MaterialAccessError('UNAVAILABLE', 'Material has no filesystem path');
-  const root = await resolveMaterialRoot(entry.path);
+  const root = await resolveRoot(entry.path);
   const relativePath = toRelative(relative);
   if (matchesExclude(relativePath, entry.exclude)) {
     throw new MaterialAccessError('NOT_FOUND', `Material path is excluded: ${relative}`);

@@ -8,7 +8,7 @@ import { join } from 'node:path';
  * Layout contract: docs/storage-layout.md
  */
 
-export type PathEnv = Record<string, string | undefined>;
+type PathEnv = Record<string, string | undefined>;
 
 function override(env: PathEnv, name: string): string | undefined {
   const value = env[name]?.trim();

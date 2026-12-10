@@ -181,6 +181,16 @@
   white-space: nowrap;
 }
 
+.kbo-shell-badge--inline {
+  margin-left: 8px;
+}
+
+.kbo-shell-error {
+  margin: 0;
+  color: var(--kbo-shell-danger);
+  font-size: 12px;
+}
+
 .kbo-shell-keys {
   flex: none;
   color: var(--kbo-shell-muted);
@@ -208,6 +218,10 @@
 .kbo-shell-button--primary:hover {
   background: var(--kbo-shell-accent);
   opacity: 0.9;
+}
+
+.kbo-shell-button--start {
+  align-self: flex-start;
 }
 
 .kbo-shell-section {
@@ -239,6 +253,30 @@
   border-top: 0;
 }
 
+.kbo-shell-row--form {
+  align-items: flex-start;
+}
+
+.kbo-shell-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kbo-shell-form-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kbo-shell-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .kbo-shell-row-main {
   min-width: 0;
   flex: 1;
@@ -257,6 +295,10 @@
   margin: 10px 0 0;
   font-size: 12px;
   color: var(--kbo-shell-muted);
+}
+
+.kbo-shell-hint--top {
+  margin: 0 0 8px;
 }
 
 .kbo-shell-empty {

@@ -100,10 +100,10 @@ export interface BaseApi {
   uiUpdatePrefs(patch: UiPrefsPatch): Promise<UiPrefs>;
   uiSetVaultMode(vaultId: string, mode: OpenMode): Promise<UiPrefs>;
   uiMarkOpened(vaultId: string, mode?: OpenMode): Promise<UiPrefs>;
-  materials(): Promise<MaterialSummary[]>;
-  materialAdd(input: MaterialInput): Promise<MaterialSummary>;
-  materialUpdate(id: string, patch: MaterialPatch): Promise<MaterialSummary>;
-  materialRemove(id: string): Promise<void>;
+  listMaterials(): Promise<MaterialSummary[]>;
+  addMaterial(input: MaterialInput): Promise<MaterialSummary>;
+  updateMaterial(id: string, patch: MaterialPatch): Promise<MaterialSummary>;
+  removeMaterial(id: string): Promise<void>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -229,11 +229,10 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
       send({ action: 'uiSetVaultMode', payload: { vaultId, mode } }),
     uiMarkOpened: (vaultId, mode) =>
       send({ action: 'uiMarkOpened', payload: { vaultId, ...(mode ? { mode } : {}) } }),
-    materials: () => send({ action: 'materials' }),
-    materialAdd: (input) => send({ action: 'materialsAdd', payload: input }),
-    materialUpdate: (id, patch) =>
-      send({ action: 'materialsUpdate', payload: { ...patch, id } }),
-    materialRemove: (id) => send({ action: 'materialsRemove', payload: { id } }),
+    listMaterials: () => send({ action: 'materials' }),
+    addMaterial: (input) => send({ action: 'materialsAdd', payload: input }),
+    updateMaterial: (id, patch) => send({ action: 'materialsUpdate', payload: { ...patch, id } }),
+    removeMaterial: (id) => send({ action: 'materialsRemove', payload: { id } }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -284,10 +283,10 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     uiUpdatePrefs: (patch) => call('uiUpdatePrefs', patch),
     uiSetVaultMode: (vaultId, mode) => call('uiSetVaultMode', { vaultId, mode }),
     uiMarkOpened: (vaultId, mode) => call('uiMarkOpened', { vaultId, mode }),
-    materials: () => call('materials'),
-    materialAdd: (input) => call('materialsAdd', input),
-    materialUpdate: (id, patch) => call('materialsUpdate', { ...patch, id }),
-    materialRemove: (id) => call('materialsRemove', { id }),
+    listMaterials: () => call('materials'),
+    addMaterial: (input) => call('materialsAdd', input),
+    updateMaterial: (id, patch) => call('materialsUpdate', { ...patch, id }),
+    removeMaterial: (id) => call('materialsRemove', { id }),
     doctor: () => call('doctor'),
   };
 }

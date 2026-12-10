@@ -18,6 +18,8 @@ async function main(): Promise<void> {
   try {
     write(join(home, 'notes', 'a.md'), '# Notes\n\nThe needle is here.\n');
     write(join(home, 'src', 'b.ts'), 'export const needle = 1;\n');
+    write(join(home, 'src', 'app.min.js'), 'const needle=1;\n');
+    write(join(home, 'mysrc', 'x.md'), 'needle in mysrc\n');
     write(join(home, 'node_modules', 'pkg', 'c.js'), 'needle inside deps\n');
     write(join(home, '.hidden', 'd.md'), 'needle inside hidden\n');
     write(join(home, 'assets', 'logo.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00]));
@@ -29,11 +31,11 @@ async function main(): Promise<void> {
 
     const code = await service.add({ name: '源码', kind: 'code', path: home });
     assert.equal(code.available, true);
-    assert.equal(code.fileCount, 4, 'skips node_modules, hidden files and counts text+assets');
+    assert.equal(code.fileCount, 6, 'skips node_modules and hidden files');
 
     const found = await service.search({ query: 'needle' });
     const paths = found.hits.map((hit) => hit.path).sort();
-    assert.deepEqual(paths, ['notes/a.md', 'src/b.ts']);
+    assert.deepEqual(paths, ['mysrc/x.md', 'notes/a.md', 'src/app.min.js', 'src/b.ts']);
     assert.equal(found.hits.find((hit) => hit.path === 'notes/a.md')?.line, 3);
 
     const filenameMatch = await service.search({ query: 'logo' });
@@ -64,6 +66,14 @@ async function main(): Promise<void> {
       () => service.read({ entryId: code.id, path: 'missing.md' }),
       (error: unknown) => error instanceof MaterialAccessError && error.code === 'NOT_FOUND',
     );
+    await assert.rejects(
+      () => service.read({ entryId: code.id, path: 'node_modules/pkg/c.js' }),
+      (error: unknown) => error instanceof MaterialAccessError && error.code === 'NOT_FOUND',
+    );
+    await assert.rejects(
+      () => service.read({ entryId: code.id, path: '.hidden/d.md' }),
+      (error: unknown) => error instanceof MaterialAccessError && error.code === 'NOT_FOUND',
+    );
 
     const excluded = await service.add({
       name: '仅文档',
@@ -73,8 +83,21 @@ async function main(): Promise<void> {
     });
     const excludedSearch = await service.search({ entryId: excluded.id, query: 'needle' });
     assert.deepEqual(
-      excludedSearch.hits.map((hit) => hit.path),
-      ['notes/a.md'],
+      excludedSearch.hits.map((hit) => hit.path).sort(),
+      ['mysrc/x.md', 'notes/a.md'],
+      'excluding src must not exclude mysrc',
+    );
+
+    const suffix = await service.add({
+      name: '忽略压缩文件',
+      kind: 'folder',
+      path: home,
+      exclude: ['.min.js'],
+    });
+    const suffixSearch = await service.search({ entryId: suffix.id, query: 'needle' });
+    assert.deepEqual(
+      suffixSearch.hits.map((hit) => hit.path).sort(),
+      ['mysrc/x.md', 'notes/a.md', 'src/b.ts'],
     );
 
     const env = await service.add({
@@ -93,10 +116,9 @@ async function main(): Promise<void> {
 
     await service.remove(excluded.id);
     const remaining = await service.list();
-    assert.deepEqual(
-      remaining.map((entry) => entry.name).sort(),
-      ['源码', '环境'],
-    );
+    const names = remaining.map((entry) => entry.name);
+    assert.equal(names.length, 3);
+    assert.ok(names.includes('源码') && names.includes('环境') && names.includes('忽略压缩文件'));
 
     const unavailable = await service.add({
       name: '不存在',

@@ -15,7 +15,7 @@ type MaterialsFile = {
   entries: MaterialEntry[];
 };
 
-export type MaterialsStoreOptions = {
+type MaterialsStoreOptions = {
   path?: string;
   now?: () => number;
 };

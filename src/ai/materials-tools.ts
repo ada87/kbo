@@ -8,14 +8,6 @@ import type { MaterialsService } from '../materials/service';
  * purposes only.
  */
 
-export const MATERIAL_TOOL_NAMES = [
-  'listMaterials',
-  'searchMaterials',
-  'readMaterial',
-] as const;
-
-export type MaterialToolName = (typeof MATERIAL_TOOL_NAMES)[number];
-
 export function createMaterialTools(materials: MaterialsService) {
   return {
     listMaterials: tool({

@@ -1,8 +1,8 @@
 import {
-  countMaterialFiles,
+  countFiles,
   MaterialAccessError,
-  readMaterialFile,
-  searchMaterialRoot,
+  read,
+  search,
 } from './access';
 import { MaterialsStore } from './store';
 import type {
@@ -14,11 +14,11 @@ import type {
   MaterialSummary,
 } from './types';
 
-export type MaterialsServiceOptions = {
+type MaterialsServiceOptions = {
   store?: MaterialsStore;
 };
 
-export type MaterialSearchInput = {
+type SearchInput = {
   entryId?: string;
   query: string;
   limit?: number;
@@ -51,7 +51,7 @@ export class MaterialsService {
     await this.store.remove(id);
   }
 
-  async search(input: MaterialSearchInput): Promise<MaterialSearchResult> {
+  async search(input: SearchInput): Promise<MaterialSearchResult> {
     const query = input.query.trim();
     if (!query) throw new Error('Material search query is empty');
     const limit = Math.min(Math.max(input.limit ?? DEFAULT_SEARCH_LIMIT, 1), MAX_SEARCH_LIMIT);
@@ -78,7 +78,7 @@ export class MaterialsService {
         break;
       }
       try {
-        const result = await searchMaterialRoot(entry, query, limit - hits.length);
+        const result = await search(entry, query, limit - hits.length);
         hits.push(...result.hits);
         truncated = truncated || result.truncated;
       } catch (error) {
@@ -96,7 +96,7 @@ export class MaterialsService {
     if (entry.kind === 'env') {
       throw new Error(`Environment materials have no files: ${entry.name}`);
     }
-    const file = await readMaterialFile(entry, input.path);
+    const file = await read(entry, input.path);
     return {
       entryId: entry.id,
       entryName: entry.name,
@@ -110,7 +110,7 @@ export class MaterialsService {
     const scan =
       entry.kind === 'env'
         ? { available: true, fileCount: 0, truncated: false }
-        : await countMaterialFiles(entry);
+        : await countFiles(entry);
     return {
       id: entry.id,
       name: entry.name,
