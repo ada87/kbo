@@ -533,7 +533,7 @@ C0 证据：
 
 - `startup` action：`lastVaultId`、`vaultCount`、`deviceId`；失效的 lastVault 不返回。
 - `startupTarget()`：`vault → base → welcome`。
-- `welcome.html` + `welcome.tsx`：继续上次 Vault、列出已有 Vault、添加第一个 Vault（可带 Git 远程）。
+- `welcome.html` + `welcome.tsx`：Base 必须先连接同步远程；支持继续上次 Vault、列出已有 Vault，并通过共用流程添加 Vault。
 - reader / workspace / assistant 在没有 Vault 且没有 lastVault 时跳到 Welcome；Base 页不跳。
 - 品牌：`public/logo.svg` 作为 favicon，`desktop/assets/icon.png` / `icon.ico` 作为应用图标。
 
@@ -541,6 +541,7 @@ C0 证据：
 
 - 自动 clone、`.db` 初始化、`settings.json` 拆分未接入。
 - Base 的 Global / Device / User 三层设置仍是设计稿。
+- 添加 Vault 的来源选择与目录检测见 [add-vault.md](add-vault.md)；Welcome 与 Base 共用。
 
 
 ## 5. v1 不做

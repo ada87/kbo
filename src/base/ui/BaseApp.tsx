@@ -8,7 +8,7 @@ import {
   ListboxOption,
   ListboxOptions,
 } from '@headlessui/react';
-import type { AddDeviceInput, AddReplicaInput, AddVaultInput, BaseSnapshot } from '../service';
+import type { AddDeviceInput, AddReplicaInput, BaseSnapshot } from '../service';
 import type { SecretStatus } from '../../secrets/session';
 import type { SecretMetadata } from '../../secrets/store';
 import type { BaseSnapshotOutcome } from '../snapshot';
@@ -17,6 +17,8 @@ import type { SnapshotArtifact } from '../../vault/snapshot';
 import { useTheme } from '../../web/use-theme';
 import { canRememberSecrets, type BaseApi } from './api';
 import type { Addons } from '../../addons/types';
+import { AddVaultFlow } from '../../web/vault/AddVaultFlow';
+import { BaseLinkForm } from '../../web/vault/BaseLinkForm';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;
@@ -136,11 +138,6 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
   const [devicePlatform, setDevicePlatform] = useState<AddDeviceInput['platform']>('windows');
 
   const firstDevice = snapshot.base.devices[0]?.id ?? '';
-  const [vaultId, setVaultId] = useState('personal');
-  const [vaultName, setVaultName] = useState('Personal');
-  const [vaultDescription, setVaultDescription] = useState('');
-  const [vaultPath, setVaultPath] = useState('D:\\Vaults\\personal');
-  const [vaultDevice, setVaultDevice] = useState(firstDevice);
 
   const [replicaVault, setReplicaVault] = useState(snapshot.base.vaults[0]?.id ?? '');
   const [replicaDevice, setReplicaDevice] = useState(firstDevice);
@@ -170,6 +167,7 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
 
   const [secretStatus, setSecretStatus] = useState<SecretStatus | null>(null);
   const [addons, setAddons] = useState<Addons | null>(null);
+  const [baseRemote, setBaseRemote] = useState<string | undefined>(undefined);
   const secureEnabled = addons?.enabled.secure === true;
   const [secrets, setSecrets] = useState<SecretMetadata[]>([]);
   const [secretPassphrase, setSecretPassphrase] = useState('');
@@ -196,6 +194,10 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
     void api
       .addons()
       .then(setAddons)
+      .catch(() => undefined);
+    void api
+      .baseGit()
+      .then((info) => setBaseRemote(info.remote))
       .catch(() => undefined);
   }, [api]);
 
@@ -457,18 +459,6 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
         platform: devicePlatform,
       }),
     );
-  };
-
-  const submitVault = (event: FormEvent): void => {
-    event.preventDefault();
-    const input: AddVaultInput = {
-      id: vaultId,
-      name: vaultName,
-      description: vaultDescription,
-      path: vaultPath,
-      deviceId: vaultDevice,
-    };
-    void run(() => api!.addVault(input));
   };
 
   const submitReplica = (event: FormEvent): void => {
@@ -927,24 +917,19 @@ export function BaseApp({ initial, api }: BaseAppProps): ReactElement {
               </li>
             ))}
           </ul>
-          <form style={styles.form} onSubmit={submitVault}>
-            <fieldset style={fieldset}>
-              <div style={styles.row}>
-                <input style={styles.input} value={vaultId} onChange={(event) => setVaultId(event.target.value)} placeholder="vault id" />
-                <input style={styles.input} value={vaultName} onChange={(event) => setVaultName(event.target.value)} placeholder="vault name" />
-              </div>
-              <input style={styles.input} value={vaultDescription} onChange={(event) => setVaultDescription(event.target.value)} placeholder="one-line description for agents" />
-              <input style={styles.input} value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} placeholder="D:\\Vaults\\personal" />
-              <div style={styles.row}>
-                <select style={styles.select} value={vaultDevice} onChange={(event) => setVaultDevice(event.target.value)}>
-                  {snapshot.base.devices.map((device) => (
-                    <option key={device.id} value={device.id}>{device.name}</option>
-                  ))}
-                </select>
-                <button type="submit" style={styles.button} disabled={!api || busy}>Add vault</button>
-              </div>
-            </fieldset>
-          </form>
+          <BaseLinkForm
+            api={api!}
+            remote={baseRemote}
+            onLinked={setBaseRemote}
+          />
+          {baseRemote && api ? (
+            <AddVaultFlow
+              api={api}
+              deviceId={firstDevice}
+              existingIds={snapshot.base.vaults.map((vault) => vault.id)}
+              onCreated={() => void run(() => api.load())}
+            />
+          ) : null}
         </article>
 
         <article style={styles.card}>

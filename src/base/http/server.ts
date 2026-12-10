@@ -266,6 +266,7 @@ export async function createBaseHttpServer(
             prefs,
             materials,
             addons,
+            options.root,
           );
           sendJson(res, 200, result === undefined ? null : result);
           return;

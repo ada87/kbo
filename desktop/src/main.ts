@@ -207,7 +207,7 @@ async function openWindow(): Promise<void> {
     const welcomeBody = (await mainWindow.webContents.executeJavaScript(
       'document.body.innerText',
     )) as string;
-    if (!welcomeBody.includes('添加第一个 Vault')) {
+    if (!welcomeBody.includes('Base 必须同步')) {
       throw new Error(
         `Desktop smoke failed: welcome page did not render (${welcomeBody.slice(0, 160)})`,
       );
@@ -428,6 +428,7 @@ async function start(): Promise<void> {
       prefs,
       materials,
       addons,
+      root,
     );
 
     if (action === 'secretInit' || action === 'secretUnlock') {

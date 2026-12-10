@@ -13,6 +13,8 @@ import type {
   UpdateSyncInput,
 } from '../service';
 import type { VaultSnapshotList } from '../snapshot';
+import type { BaseGitInfo, BaseLinkResult } from '../git';
+import type { DirectoryInfo } from '../../vault/detect';
 import type { BaseSyncOutcome } from '../sync';
 import type {
   RevealedSecret,
@@ -112,6 +114,9 @@ export interface BaseApi {
   secureDisable(): Promise<void>;
   secureChangePassphrase(current: string, next: string): Promise<SecretStatus>;
   startup(): Promise<StartupState>;
+  detectVault(path: string): Promise<DirectoryInfo>;
+  baseGit(): Promise<BaseGitInfo>;
+  linkBase(url: string, branch?: string): Promise<BaseLinkResult>;
   doctor(): Promise<BaseSnapshot>;
 }
 
@@ -166,6 +171,9 @@ type Action =
   | { action: 'secureDisable'; payload?: undefined }
   | { action: 'secureChangePassphrase'; payload: { current: string; next: string } }
   | { action: 'startup'; payload?: undefined }
+  | { action: 'vaultDetect'; payload: { path: string } }
+  | { action: 'baseGit'; payload?: undefined }
+  | { action: 'baseLink'; payload: { url: string; branch?: string } }
   | { action: 'doctor'; payload?: undefined };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -254,6 +262,10 @@ export function createBaseHttpApi(baseUrl = '/api/base'): BaseApi {
     secureChangePassphrase: (current, next) =>
       send({ action: 'secureChangePassphrase', payload: { current, next } }),
     startup: () => send({ action: 'startup' }),
+    detectVault: (path) => send({ action: 'vaultDetect', payload: { path } }),
+    baseGit: () => send({ action: 'baseGit' }),
+    linkBase: (url, branch) =>
+      send({ action: 'baseLink', payload: { url, ...(branch ? { branch } : {}) } }),
     doctor: () => send({ action: 'doctor' }),
   };
 }
@@ -314,6 +326,9 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
     secureDisable: () => call('secureDisable'),
     secureChangePassphrase: (current, next) => call('secureChangePassphrase', { current, next }),
     startup: () => call('startup'),
+    detectVault: (path) => call('vaultDetect', { path }),
+    baseGit: () => call('baseGit'),
+    linkBase: (url, branch) => call('baseLink', { url, branch }),
     doctor: () => call('doctor'),
   };
 }

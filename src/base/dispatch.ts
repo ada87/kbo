@@ -6,6 +6,8 @@ import type { AddonsPatch } from '../addons/types';
 import type { MaterialInput, MaterialPatch } from '../materials/types';
 import type { MaterialsService } from '../materials/service';
 import type { OpenMode, UiPrefsPatch, UiPrefsStore } from '../ui/prefs';
+import { detectDirectory } from '../vault/detect';
+import { linkBase, readBaseGit } from './git';
 import type { SecretSession, SaveSecretInput } from '../secrets/session';
 import {
   type AddDeviceInput,
@@ -50,6 +52,11 @@ function requireAddons(addons: AddonsStore | undefined): AddonsStore {
   return addons;
 }
 
+function requireBaseRoot(root: string | undefined): string {
+  if (!root) throw new Error('Base root is not available in this host');
+  return root;
+}
+
 function stringValue(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
@@ -79,6 +86,7 @@ export type StartupState = {
   lastVaultId?: string;
   vaultCount: number;
   deviceId?: string;
+  baseRemote?: string;
 };
 
 export async function dispatchBaseAction(
@@ -91,6 +99,7 @@ export async function dispatchBaseAction(
   prefs?: UiPrefsStore,
   materials?: MaterialsService,
   addons?: AddonsStore,
+  baseRoot?: string,
 ): Promise<unknown> {
   switch (action) {
     case 'snapshot':
@@ -101,12 +110,14 @@ export async function dispatchBaseAction(
       const vaults = current.base.vaults.filter((vault) => vault.enabled);
       const ids = new Set(vaults.map((vault) => vault.id));
       const device = current.base.devices[0];
+      const git = baseRoot ? await readBaseGit(baseRoot) : undefined;
       return {
         ...(prefsFile.lastVaultId && ids.has(prefsFile.lastVaultId)
           ? { lastVaultId: prefsFile.lastVaultId }
           : {}),
         vaultCount: vaults.length,
         ...(device ? { deviceId: device.id } : {}),
+        ...(git?.remote ? { baseRemote: git.remote } : {}),
       } satisfies StartupState;
     }
     case 'docsVaults':
@@ -268,9 +279,22 @@ export async function dispatchBaseAction(
       return requireMaterials(materials).remove(
         stringValue((payload as { id?: unknown })?.id) ?? '',
       );
+    case 'vaultDetect':
+      return detectDirectory(stringValue((payload as { path?: unknown })?.path) ?? '');
+    case 'baseGit':
+      return readBaseGit(requireBaseRoot(baseRoot));
+    case 'baseLink': {
+      const body = payload as { url?: unknown; branch?: unknown };
+      const url = stringValue(body?.url) ?? '';
+      if (!url) throw new Error('Git remote is required');
+      return linkBase(
+        requireBaseRoot(baseRoot),
+        url,
+        stringValue(body?.branch) ?? 'main',
+      );
+    }
     case 'addons':
-      return requireAddons(addons).load();
-    case 'addonsSet': {
+      return requireAddons(addons).load();    case 'addonsSet': {
       const patch = payload as AddonsPatch;
       if (Object.prototype.hasOwnProperty.call(patch, 'secure')) {
         throw new Error('Secure must be enabled or disabled with a device password');

@@ -33,16 +33,16 @@
 
 内容：
 
+- **Base 必须同步**：没有 Git 远程时，先显示 `BaseLinkForm`，必须连接并推送 Base 后才能继续。
 - 如果有 lastVault：显示“继续使用”和打开按钮。
 - 如果已有 Vault：列出可打开的 Vault 和“进入 Base”。
-- 始终显示“添加第一个 Vault”表单：名称、目录路径、可选 Git 远程。
-  - 提交后 `addVault` 登记到 Base；填了 Git 远程会同时写入同步策略（manual、不自动 push）。
-  - 成功后进入 Base。
+- “添加 Vault”使用与 Base 页共用的 `AddVaultFlow`：先选数据来源（本地 / Git / WebDAV / S3），再填对应字段。
 
 当前边界：
 
 - 自动 clone 尚未接入 Welcome；需要先把目录准备好。Git 认证沿用系统 git。
 - `.db` 初始化、settings 文件拆分、同步票据校验尚未接入。
+- 详见 [add-vault.md](add-vault.md)。
 
 ## 3. Base 模式（下一步）
 
