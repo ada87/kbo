@@ -137,9 +137,9 @@ function Welcome(): ReactElement {
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-stretch gap-10 px-8 py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section className="flex flex-col rounded-lg border border-edge bg-card p-8 shadow-[inset_0_1px_0_rgba(255,255,255,.7)]">
-          <h1 className="text-3xl font-semibold leading-tight">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-16 px-8 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <section className="flex flex-col py-2">
+          <h1 className="text-[40px] font-semibold leading-[1.18]">
             先把设备与知识库的清单
             <br />
             放到你自己的地方
@@ -153,7 +153,7 @@ function Welcome(): ReactElement {
           </p>
 
           <div className="mt-auto pt-10">
-            <div className="rounded-md border border-edge bg-well p-4 shadow-[inset_0_1px_2px_rgba(11,17,23,.08)]">
+            <div className="rounded-lg bg-well p-5">
               <div className="mb-3 text-[11px] tracking-[0.04em] text-muted">数据留在哪</div>
               <ul className="flex flex-col gap-3 text-xs">
                 <li className="flex gap-3">
@@ -199,7 +199,7 @@ function Welcome(): ReactElement {
               <form className="mt-6 flex flex-col gap-5" onSubmit={(event) => void connect(event)}>
                 <div>
                   <div className="mb-2 text-sm font-medium">使用情况</div>
-                  <div className="inline-flex rounded-lg border border-line p-1">
+                  <div className="inline-flex rounded-lg bg-well p-1">
                     {['第一次用', '之前用过'].map((label, index) => {
                       const active = (index === 0) === firstUse;
                       return (
@@ -224,9 +224,9 @@ function Welcome(): ReactElement {
                         key={item.id}
                         type="button"
                         disabled={!item.ready}
-                        className={`rounded-lg border p-3 text-left text-sm transition ${
-                          source === item.id && item.ready ? 'border-brand bg-brand/5' : 'border-line'
-                        } ${item.ready ? 'hover:border-brand' : 'cursor-not-allowed opacity-50'}`}
+                        className={`rounded-lg p-4 text-left text-sm transition ${
+                          source === item.id && item.ready ? 'bg-brand/10' : 'bg-well'
+                        } ${item.ready ? 'hover:bg-app' : 'cursor-not-allowed opacity-50'}`}
                         onClick={() => setSource(item.id)}
                       >
                         <div className="flex items-center justify-between gap-2">
