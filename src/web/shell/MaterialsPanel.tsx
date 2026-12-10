@@ -213,9 +213,7 @@ export function MaterialsPanel({ api }: MaterialsPanelProps): ReactElement {
   return (
     <section className="kbo-shell-section">
       <h3 className="kbo-shell-section-title">普通材料</h3>
-      <p className="kbo-shell-hint kbo-shell-hint--top">
-        本机目录、代码根和环境变量名。Agent 只能只读访问；存在本机，不进 Base，不需要设备密码。
-      </p>
+      <p className="kbo-shell-hint kbo-shell-hint--top">只读访问本机目录与环境变量名。</p>
 
       {entries.length === 0 ? (
         <div className="kbo-shell-empty">还没有登记普通材料</div>

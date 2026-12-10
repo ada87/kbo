@@ -102,9 +102,7 @@ export function AddonsPanel({ api, addons, onToggle, onRefresh }: AddonsPanelPro
   return (
     <section className="kbo-shell-section">
       <h3 className="kbo-shell-section-title">附功能</h3>
-      <p className="kbo-shell-hint kbo-shell-hint--top">
-        默认全部关闭。关闭时入口、设置项和 Agent 工具都不出现；关闭安全资料会清空全部安全资料。
-      </p>
+      <p className="kbo-shell-hint kbo-shell-hint--top">默认关闭。</p>
 
       {ADDON_ITEMS.map((item) => {
         const isOn = addons.enabled[item.id];

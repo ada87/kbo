@@ -75,7 +75,7 @@ export function SettingsDialog({
         <div className="kbo-shell-head">
           <div>
             <h2 className="kbo-shell-title">Settings</h2>
-            <p className="kbo-shell-subtitle">Vault 打开方式、快捷键、普通材料和管理入口</p>
+            <p className="kbo-shell-subtitle">打开方式、快捷键、附功能</p>
           </div>
           <button type="button" className="kbo-shell-close" onClick={onClose}>
             Esc

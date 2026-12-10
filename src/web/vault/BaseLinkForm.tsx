@@ -11,7 +11,7 @@ type BaseLinkFormProps = {
 type Source = 'git' | 'webdav' | 's3';
 
 const SOURCES: Array<{ id: Source; name: string; note: string; ready: boolean }> = [
-  { id: 'git', name: 'Git', note: 'GitHub、自建服务等，使用电脑上已有的登录状态', ready: true },
+  { id: 'git', name: 'Git', note: '使用本机登录', ready: true },
   { id: 'webdav', name: 'WebDAV', note: 'NAS、网盘等标准 WebDAV', ready: false },
   { id: 's3', name: 'S3', note: '对象存储，支持自定义地址', ready: false },
 ];
@@ -134,7 +134,7 @@ export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): Reac
         </div>
 
         {source === 'git' ? (
-          <Field label="地址" hint="使用电脑上已有的登录状态，不需要在这里填密码。">
+          <Field label="地址" hint="使用本机登录。">
             <TextInput
               value={url}
               onChange={(event) => setUrl(event.target.value)}
@@ -163,9 +163,6 @@ export function BaseLinkForm({ api, remote, onLinked }: BaseLinkFormProps): Reac
           <Button type="submit" variant="primary" disabled={busy}>
             {busy ? '连接中…' : firstUse ? '连接' : '恢复'}
           </Button>
-          <span className="text-xs text-muted">
-            {firstUse ? '第一次连接会自动准备好这个空间。' : '会读取这个空间里已有的设置。'}
-          </span>
         </div>
       </form>
     </Card>

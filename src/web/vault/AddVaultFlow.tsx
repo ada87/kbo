@@ -244,7 +244,6 @@ export function AddVaultFlow({
         <div className="flex flex-col gap-2">
           <Steps items={['选择来源', '填写信息', '完成']} current={0} />
           <h2 className="text-lg font-semibold">添加知识库</h2>
-          <p className="text-sm text-muted">先选择数据来源，下一步只显示这个来源需要的字段。</p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {SOURCES.map((item) => (
@@ -347,7 +346,7 @@ export function AddVaultFlow({
             </label>
           ) : null}
           {source === 'local' && !detection.gitRemote ? (
-            <p className="mt-2">本地目录不会同步；需要同步请选择 Git / WebDAV / S3。</p>
+            <p className="mt-2">不会同步。</p>
           ) : null}
         </Callout>
       ) : null}
@@ -373,7 +372,7 @@ export function AddVaultFlow({
             />
           </label>
           <p className="text-xs text-muted">
-            自动下载尚未开放：先准备好本机目录，保存后再同步。使用电脑上已有的登录状态。
+            先准备好本机目录。
           </p>
         </>
       ) : null}
@@ -398,7 +397,7 @@ export function AddVaultFlow({
               placeholder="/notes"
             />
           </label>
-          <p className="text-xs text-muted">账号由系统保存，不会写进配置；自动同步尚未开放。</p>
+          <p className="text-xs text-muted">暂不支持自动同步。</p>
         </>
       ) : null}
 
@@ -450,7 +449,7 @@ export function AddVaultFlow({
             />
             使用 path-style
           </label>
-          <p className="text-xs text-muted">密钥由系统保存，不会写进配置；自动同步尚未开放。</p>
+          <p className="text-xs text-muted">暂不支持自动同步。</p>
         </>
       ) : null}
 
@@ -469,7 +468,6 @@ export function AddVaultFlow({
           <Button type="submit" variant="primary" disabled={busy}>
             {busy ? '保存中…' : '保存知识库'}
           </Button>
-          <span className="text-xs text-muted">保存后进入管理页，可继续配置同步与备份。</span>
         </div>
         {error ? <Callout tone="danger">{error}</Callout> : null}
       </div>
