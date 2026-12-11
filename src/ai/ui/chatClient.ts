@@ -20,12 +20,6 @@ export type AiBridge = {
   onEvent(listener: (payload: AiBridgeEvent) => void): () => void;
 };
 
-declare global {
-  interface Window {
-    kboAi?: AiBridge;
-  }
-}
-
 function isTerminal(event: AiEvent): boolean {
   return event.type === 'done' || event.type === 'aborted' || event.type === 'error';
 }
@@ -136,8 +130,12 @@ export function createIpcAiChatClient(bridge: AiBridge): AiChatClient {
 }
 
 export function createAiChatClient(): AiChatClient {
-  if (typeof window !== 'undefined' && window.kboAi) {
-    return createIpcAiChatClient(window.kboAi);
+  const bridge =
+    typeof window === 'undefined'
+      ? undefined
+      : (window.KBO?.ai as AiBridge | undefined);
+  if (bridge) {
+    return createIpcAiChatClient(bridge);
   }
   return createHttpAiChatClient();
 }

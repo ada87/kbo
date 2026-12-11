@@ -1,11 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-contextBridge.exposeInMainWorld('KBO', {
+const base = {
   call: (action: string, payload?: unknown): Promise<unknown> =>
     ipcRenderer.invoke('base:call', action, payload),
-});
+};
 
-contextBridge.exposeInMainWorld('kboAi', {
+const ai = {
   start: (request: unknown): Promise<{ requestId: string }> =>
     ipcRenderer.invoke('ai:start', request),
   stop: (requestId: string): Promise<boolean> =>
@@ -15,9 +15,9 @@ contextBridge.exposeInMainWorld('kboAi', {
     ipcRenderer.on('ai:event', handler);
     return () => ipcRenderer.removeListener('ai:event', handler);
   },
-});
+};
 
-contextBridge.exposeInMainWorld('kboShell', {
+const shell = {
   onKey: (listener: (chord: string) => void): (() => void) => {
     const handler = (_event: unknown, chord: unknown): void => {
       if (typeof chord === 'string') listener(chord);
@@ -25,4 +25,6 @@ contextBridge.exposeInMainWorld('kboShell', {
     ipcRenderer.on('shell:key', handler);
     return () => ipcRenderer.removeListener('shell:key', handler);
   },
-});
+};
+
+contextBridge.exposeInMainWorld('KBO', { base, ai, shell });

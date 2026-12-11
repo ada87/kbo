@@ -216,7 +216,7 @@ async function openWindow(): Promise<void> {
     console.log('[kbo] welcome page: ok');
 
     const aiBridge = (await mainWindow.webContents.executeJavaScript(
-      'typeof window.kboAi',
+      'typeof window.KBO?.ai',
     )) as string;
     if (aiBridge !== 'object') {
       throw new Error('Desktop smoke failed: AI preload bridge is missing');
@@ -234,7 +234,7 @@ async function openWindow(): Promise<void> {
     }
 
     const shellBridge = (await mainWindow.webContents.executeJavaScript(
-      'typeof window.kboShell',
+      'typeof window.KBO?.shell',
     )) as string;
     if (shellBridge !== 'object') {
       throw new Error('Desktop smoke failed: shell preload bridge is missing');

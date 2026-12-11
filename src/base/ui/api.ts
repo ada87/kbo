@@ -55,10 +55,8 @@ export type BaseBridge = {
   call(action: string, payload?: unknown): Promise<unknown>;
 };
 
-declare global {
-  interface Window {
-    KBO?: BaseBridge;
-  }
+function baseBridge(): BaseBridge | undefined {
+  return typeof window === 'undefined' ? undefined : (window.KBO?.base as BaseBridge | undefined);
 }
 
 export interface BaseApi {
@@ -337,14 +335,13 @@ function createIpcApi(bridge: BaseBridge): BaseApi {
  * Electron ??? preload IPC;???????? HTTP API?
  */
 function createBaseApi(): BaseApi {
-  if (typeof window !== 'undefined' && window.KBO) {
-    return createIpcApi(window.KBO);
-  }
+  const bridge = baseBridge();
+  if (bridge) return createIpcApi(bridge);
   return createBaseHttpApi();
 }
 
 export const API = createBaseApi();
 /** Only the Electron shell can ask the OS credential store to remember the passphrase. */
 export function canRememberSecrets(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.KBO);
+  return Boolean(baseBridge());
 }
