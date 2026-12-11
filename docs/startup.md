@@ -1,7 +1,7 @@
 # 启动流程
 
 日期：2026-12-10
-状态：状态机与 Welcome 页面已实现；三种设置空间是下一步
+状态：启动状态机与 setup 页面已实现；三种设置空间是下一步
 
 ## 1. 决策树
 
@@ -13,7 +13,7 @@
   │    ├─ 已有 Vault（Base 里登记过）
   │    │    -> Base 模式
   │    └─ 没有任何 Vault
-  │         -> Welcome
+  │         -> Setup（首次运行）
   │              ├─ 输入同步地址 -> 自动判断：空仓库则初始化并推送，已有设置则恢复
   │              │      └─ 本地已有知识库时三选一：全部本地 / 全部远端 / 智能合并
   │              └─ 仅本机使用 -> 本地模式 setup（不连接同步，直接添加知识库）
@@ -35,16 +35,16 @@
 
 - `startup` action 返回 `{ lastVaultId?, vaultCount, deviceId? }`；找不到的 lastVault 不返回。
 - `startupTarget()` 是纯函数，规则固定为 `vault → base → welcome`。
-- reader / workspace / assistant 页面在没有 Vault 且没有 lastVault 时会跳到 `/welcome.html`。
+- reader / workspace / ai 页面在没有 Vault 且没有 lastVault 时会跳到 `/setup.html`。
 - Base 页面不做跳转，避免把用户从管理界面踢走。
 
 与最初设想的差异：
 
-- `base.json` 在宿主启动时自动创建，所以“没有 Base”与“Base 为空”在 UI 上无法区分；当前用“没有任何 Vault”触发 Welcome。等 Base 创建改为用户在 Welcome 里显式选择路径后，再按 `.kbo` / Base 是否存在判断。
+- `base.json` 在宿主启动时自动创建，所以“没有 Base”与“Base 为空”在 UI 上无法区分；当前用“没有任何 Vault”触发 Setup。等 Base 创建改为用户在 Setup 里显式选择路径后，再按 `.kbo` / Base 是否存在判断。
 
-## 2. Welcome 模式
+## 2. Setup（首次运行）
 
-页面：`/welcome.html`（`src/web/welcome.tsx`）
+页面：`/setup.html`（`web/setup/index.tsx`）
 
 内容：
 
@@ -55,7 +55,7 @@
 
 当前边界：
 
-- 自动 clone 尚未接入 Welcome；需要先把目录准备好。Git 认证沿用系统 git。
+- 自动 clone 尚未接入 Setup；需要先把目录准备好。Git 认证沿用系统 git。
 - `.db` 初始化、settings 文件拆分、同步票据校验尚未接入。
 - 详见 [add-vault.md](add-vault.md)。
 
@@ -82,13 +82,13 @@ Base 页面就是设置页的一部分，按 VSCode 的三层空间理解：
 
 ```powershell
 pnpm typecheck
-pnpm test        # tests/startup.test.ts
+pnpm test        # src/base/dispatch.test.ts
 pnpm web:build
 ```
 
 手工：
 
-1. 清空 `~/.kbo/ui.json` 的 `lastVaultId`，Base 里没有 Vault：打开 reader 应跳到 Welcome。
-2. Welcome 添加一个目录 → 进入 Base，能看到新 Vault。
+1. 清空 `~/.kbo/ui.json` 的 `lastVaultId`，Base 里没有 Vault：打开 reader 应跳到 Setup。
+2. Setup 添加一个目录 → 进入 Base，能看到新 Vault。
 3. 打开一次 Vault 后重启：直接进入该 Vault。
 4. 在 `ui.json` 写入一个不存在的 `lastVaultId`：应回退到 Base，而不是报错。

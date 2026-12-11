@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import { Button, Callout, Card, Field, TextInput } from '../ui/kit';
 
 type BaseLinkFormProps = {

@@ -15,6 +15,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         ai: path.resolve(__dirname, 'web/ai.html'),
+        base: path.resolve(__dirname, 'web/base.html'),
         reader: path.resolve(__dirname, 'web/reader.html'),
         setup: path.resolve(__dirname, 'web/setup.html'),
         workspace: path.resolve(__dirname, 'web/workspace.html'),

@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BaseService } from '../service';
-import { FileBaseStore } from '../store/file/store';
+import { BaseService } from '../../src/base/service';
+import { FileBaseStore } from '../../src/base/store/file/store';
 import { BaseApp } from './BaseApp';
 
 async function main(): Promise<void> {

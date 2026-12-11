@@ -66,7 +66,7 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 - 凭据字段被拒绝。
 - `base.json` 缺失返回 `base.missing`。
 
-证据：`tests/base-store.test.ts` 通过，输出 `base store: ok`。
+证据：`src/base/store/file/store.test.ts` 通过，输出 `base store: ok`。
 
 ### Step 2：BaseStore 文件 adapter + Doctor（已完成）
 
@@ -84,8 +84,8 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 
 已完成的证据：
 
-- `tests/base-store.test.ts` → `base store: ok`
-- `tests/base-doctor.test.ts` → `base doctor: ok`
+- `src/base/store/file/store.test.ts` → `base store: ok`
+- `src/base/doctor.test.ts` → `base doctor: ok`
 - 覆盖：roundtrip、revision/checksum、invalid JSON、凭据拒绝、模板警告。
 
 ### Step 3：Git SyncProvider（已完成）
@@ -109,8 +109,8 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 
 证据：
 
-- `tests/git-provider.test.ts` → `git provider: ok`
-- `tests/git-provider-integration.test.ts` → `git provider integration: ok`
+- `src/sync/git/provider.test.ts` → `git provider: ok`
+- `src/sync/git/gitProvider.test.ts` → `git provider integration: ok`
 
 ### Step 4：WebDAV / S3 CloudProvider（已完成）
 
@@ -133,8 +133,8 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 
 证据：
 
-- `tests/cloud-provider.test.ts` → `cloud provider: ok`
-- `tests/cloud-provider-integration.test.ts` → `cloud provider integration: ok`
+- `src/sync/cloud/provider.test.ts` → `cloud provider: ok`
+- `src/sync/cloud/cloudProvider.test.ts` → `cloud provider integration: ok`
 
 ### Step 5：Snapshot / Restore 执行层（已完成）
 
@@ -163,9 +163,9 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 
 证据：
 
-- `tests/snapshot-archive.test.ts` → `snapshot archive: ok`
-- `tests/snapshot-retention.test.ts` → `snapshot retention: ok`
-- `tests/snapshot-service.test.ts` → `snapshot service: ok`
+- `src/vault/snapshotArchive.test.ts` → `snapshot archive: ok`
+- `src/vault/snapshotRetention.test.ts` → `snapshot retention: ok`
+- `src/vault/snapshotService.test.ts` → `snapshot service: ok`
 
 构建：
 
@@ -196,7 +196,7 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/template-installer.test.ts` → `template installer: ok`
+- `src/base/templateInstaller.test.ts` → `template installer: ok`
 
 ### Step 7：CLI + stdio MCP（已完成）
 
@@ -227,17 +227,17 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/cli.test.ts` → `kbo cli: ok`
-- `tests/mcp.test.ts` → `kbo mcp: ok`
+- `src/cli/kbo.test.ts` → `kbo cli: ok`
+- `src/mcp/kboServer.test.ts` → `kbo mcp: ok`
 
 ### Step 8：PC GUI（已完成）
 
 交付：
 
 - `src/base/service.ts`：Base 管理服务，devices / vaults / replicas / sync / backup / doctor。
-- `src/base/ui/BaseApp.tsx`：PC GUI，展示并编辑设备、Vault、副本、同步、备份，运行 Doctor。
-- `src/base/ui/api.ts`：GUI -> `/api/base` 的 HTTP client。
-- `src/web/base.tsx` + `base.html`：Base 页面。
+- `web/base/BaseApp.tsx`：PC GUI，展示并编辑设备、Vault、副本、同步、备份，运行 Doctor。
+- `src/base/ui/http.ts`：GUI -> `/api/base` 的 HTTP client。
+- `web/base/index.tsx` + `web/base.html`：Base 页面。
 - `src/base/http/server.ts`：独立 Base dev server，接 `FileBaseStore`。
 - `scripts/base-dev-server.ts`：默认 `127.0.0.1:5191`；Base 目录默认 `KBO_HOME/base`，可用 `KBO_BASE_ROOT` 指定。
 - `vite.config.ts`：只做 `/api/base` proxy，不把 Node 塞进 Vite 中间件。
@@ -255,9 +255,9 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/base-service.test.ts` → `base service: ok`
-- `tests/base-ui.test.tsx` → `base ui: ok`
-- `tests/base-http.test.ts` → `base http: ok`
+- `src/base/baseService.test.ts` → `base service: ok`
+- `web/base/BaseApp.test.tsx` → `base ui: ok`
+- `src/base/http/baseHttp.test.ts` → `base http: ok`
 - 真实 E2E：独立 dev server `5191` + Vite proxy `5199`；GET `/api/base`、POST addVault、doctor 均返回 `base.json` 持久化后的 Base。
 - `vite build` 产出 `dist/base.html` 和 `base-*.js`。
 
@@ -312,8 +312,8 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/base-sync.test.ts` → `base sync: ok`
-- `tests/base-http.test.ts`、`tests/cli.test.ts` 覆盖 HTTP / CLI 接线。
+- `src/base/baseSync.test.ts` → `base sync: ok`
+- `src/base/http/baseHttp.test.ts`、`src/cli/kbo.test.ts` 覆盖 HTTP / CLI 接线。
 - 真实 Base `sync --plan`：`notes` 工作区 dirty，`upload 1`，无冲突。
 
 ### Step 11：快照接入 Base（已完成）
@@ -338,9 +338,9 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/base-snapshot.test.ts` → `base snapshot: ok`
-- `tests/base-sync.test.ts` 覆盖 pre-sync 快照和缺失 passphrase 拒绝。
-- `tests/cli.test.ts` 覆盖 `snapshot --list` 和空 passphrase。
+- `src/base/baseSnapshot.test.ts` → `base snapshot: ok`
+- `src/base/baseSync.test.ts` 覆盖 pre-sync 快照和缺失 passphrase 拒绝。
+- `src/cli/kbo.test.ts` 覆盖 `snapshot --list` 和空 passphrase。
 
 ### Step 12：Base 首开 / 加入（已完成）
 
@@ -361,8 +361,8 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/base-join.test.ts` → `base join: ok`
-- `tests/cli.test.ts` 覆盖 `init` / `join` / 重复 init / 缺 `--device`。
+- `src/base/service.test.ts` → `base join: ok`
+- `src/cli/kbo.test.ts` 覆盖 `init` / `join` / 重复 init / 缺 `--device`。
 - 真实远端：复制 `kbo-base` 的 `base.json`，`join --clone` 成功拉取 `notes`。
 
 ### Step 13：同步触发（已完成）
@@ -386,19 +386,19 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/base-scheduler.test.ts` → `base scheduler: ok`
+- `src/base/baseScheduler.test.ts` → `base scheduler: ok`
 - 真实 Base 启动日志：`[sync] notes onOpen: error Vault notes requires a pre-sync snapshot; passphrase is missing`，`kbo-base` 保持 clean。
 
 ### Step 14：Electron 壳（已完成）
 
 交付：
 
-- `src/base/electron/main.ts`：main process 直接创建 `FileBaseStore` + `BaseService`，启动 `BaseSyncScheduler`，注册 `base:call` IPC。
-- `src/base/electron/preload.ts`：`contextBridge` 暴露 `kboBase.call`。
+- `desktop/src/main.ts`：main process 直接创建 `FileBaseStore` + `BaseService`，启动 `BaseSyncScheduler`，注册 `base:call` IPC。
+- `desktop/src/preload.ts`：`contextBridge` 暴露 `window.KBO.base.call`。
 - `src/base/dispatch.ts`：HTTP 和 IPC 共用的 action 分发。
-- `src/base/ui/api.ts`：检测 preload bridge；Electron 走 IPC，浏览器走 HTTP。
+- `src/base/ui/bridge.ts` + `index.ts`：检测 preload bridge；Electron 走 IPC，浏览器走 HTTP。
 - `app://` 自定义协议提供 `dist/` 静态资源，不开 HTTP 端口。
-- esbuild 打包 main/preload 到 `dist-electron/*.cjs`；`pnpm electron:build` / `pnpm electron:start`。
+- esbuild 打包 main/preload 到 `dist-electron/*.cjs`；`pnpm --filter kbo-desktop build:main` / `start`。
 - 单实例锁、外链交给系统浏览器、禁止 `app://` 之外的导航。
 - `KBO_ELECTRON_SMOKE=1`：隐藏窗口，等 UI 出现 `Devices` / `Doctor` 后退出。
 
@@ -422,7 +422,7 @@ cargo build -p snapshot-crypto --release
 - `kbo web --base <path> [--port 0] [--no-open] [--no-sync]`。
 - 本地服务只绑定 `127.0.0.1`；一次性 token URL 换 HttpOnly cookie；`/api/*` 校验 cookie 或 Bearer；校验 Host / Origin。
 - `/api/docs/{vaults,recent,search,read}` 只读接口，复用 `BaseDocumentStore`。
-- `reader.html` + `src/web/reader.tsx`：Vault 切换、搜索、最近文档、Markdown 阅读、深浅色。
+- `reader.html` + `web/reader/index.tsx`：Vault 切换、搜索、最近文档、Markdown 阅读、深浅色。
 - `kbo:build` 产出 `dist-cli/kbo.mjs`。
 
 验收：
@@ -434,7 +434,7 @@ cargo build -p snapshot-crypto --release
 
 证据：
 
-- `tests/kbo-web.test.ts` → `kbo web: ok`
+- `src/base/http/kboWeb.test.ts` → `kbo web: ok`
 - `vite build` 产出 `dist/reader.html` 与 reader 资源。
 - 真实 Base E2E：`302` 换 cookie、`/api/docs/vaults` 200、`/reader.html` 200。
 - 打包后的 `dist-cli/kbo.mjs web` 同样可启动。
@@ -447,7 +447,7 @@ cargo build -p snapshot-crypto --release
 
 - M11.1 Provider profile + OS Key 存储（Electron `safeStorage`）+ 测试连接 + 模型列表。已完成。
 - M11.2 聊天核心：流式、只读工具、会话文件、停止/恢复。已完成。
-- M11.3 `assistant.html`：会话列表、消息流、引用跳转、模型设置。已完成。
+- M11.3 `ai.html`：会话列表、消息流、引用跳转、模型设置。已完成。
 - M11.4 写提案：`createDocument` / `updateDocument` + diff + 批准/冲突。未开始。
 - M11.5 整理提案：移动/改名/标签/删除到 `.trash` + 批量批准。未开始。
 - M11.6 LLM Wiki 流程、导出对话到 Vault、空态快捷动作。未开始。
@@ -476,8 +476,8 @@ cargo build -p snapshot-crypto --release
 
 C0 证据：
 
-- `tests/ui-prefs.test.ts` 通过。
-- Web E2E：首次引导 → 选择 Vault → `assistant.html?vault=vault-a`；重启后按最近 Vault 自动进入。
+- `src/ui/prefs.test.ts` 通过。
+- Web E2E：首次引导 → 选择 Vault → `ai.html?vault=vault-a`；重启后按最近 Vault 自动进入。
 - `Ctrl+Shift+P` 打开命令面板；`Ctrl+,` 打开设置；`Ctrl+R` 打开 Vault 切换器。
 - Electron smoke：`Ctrl+R` / `Ctrl+,` 通过 preload bridge 打开对应覆盖层。
 - C1 证据：`Ctrl+P` Quick Open 默认最近文档并支持搜索；`Ctrl+Shift+F` 全库搜索；Workspace preview 可打开。
@@ -495,7 +495,7 @@ C0 证据：
 - `src/materials/access.ts`：只读访问已登记根目录；realpath 前缀校验，拒绝 `..`、绝对路径和链接逃逸；跳过隐藏文件与依赖目录；扫描/搜索/读取上限。
 - `src/materials/service.ts`：列表、搜索、读取、启停；环境变量只返回名称与用途。
 - `src/ai/materials-tools.ts`：`listMaterials` / `searchMaterials` / `readMaterial`，接入 Assistant。
-- `src/base/dispatch.ts` + `src/base/ui/api.ts`：`materials*` action，HTTP 与 IPC 双传输。
+- `src/base/dispatch.ts` + `src/base/ui/http.ts` / `bridge.ts`：`materials*` action，HTTP 与 IPC 双传输。
 - Settings 新增「普通材料」：添加目录/代码根/环境变量、启停、删除、文件数。
 
 验收：
@@ -504,7 +504,7 @@ C0 证据：
 - `node_modules`、`dist`、隐藏文件不出现在搜索结果里。
 - 停用的材料不出现在搜索结果里，也不能读取。
 - 材料登记不进 Base、不进 Git、不需要设备密码。
-- `tests/materials-store.test.ts`、`tests/materials-access.test.ts` 通过。
+- `src/materials/store.test.ts`、`src/materials/access.test.ts` 通过。
 
 ### Step 19：附功能（M14，已完成）
 
@@ -525,7 +525,7 @@ C0 证据：
 - 锁定策略、剪贴板、收件箱、MCP 解锁流程未实现。
 - 加密快照已复用设备密码（会话解锁时自动取用），不再单独输入口令；CLI 仍可用 `KBO_SNAPSHOT_PASSPHRASE` 覆盖。
 
-### Step 20：启动流程 / Welcome（M15，已实现状态机）
+### Step 20：启动流程 / Setup（M15，已实现状态机）
 
 详细设计：[startup.md](startup.md)。
 
@@ -533,15 +533,15 @@ C0 证据：
 
 - `startup` action：`lastVaultId`、`vaultCount`、`deviceId`；失效的 lastVault 不返回。
 - `startupTarget()`：`vault → base → welcome`。
-- `welcome.html` + `welcome.tsx`：Base 必须先连接同步远程；支持继续上次 Vault、列出已有 Vault，并通过共用流程添加 Vault。
-- reader / workspace / assistant 在没有 Vault 且没有 lastVault 时跳到 Welcome；Base 页不跳。
+- `setup.html` + `web/setup/index.tsx`：Base 必须先连接同步远程；支持继续上次 Vault、列出已有 Vault，并通过共用流程添加 Vault。
+- reader / workspace / ai 在没有 Vault 且没有 lastVault 时跳到 Setup；Base 页不跳。
 - 品牌：`public/logo.svg` 作为 favicon，`desktop/assets/icon.png` / `icon.ico` 作为应用图标。
 
 边界：
 
 - 自动 clone、`.db` 初始化、`settings.json` 拆分未接入。
 - Base 的 Global / Device / User 三层设置仍是设计稿。
-- 添加 Vault 的来源选择与目录检测见 [add-vault.md](add-vault.md)；Welcome 与 Base 共用。
+- 添加 Vault 的来源选择与目录检测见 [add-vault.md](add-vault.md)；Setup 与 Base 共用。
 
 
 ## 5. v1 不做

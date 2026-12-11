@@ -17,7 +17,7 @@ KBO 需要一个内置的“图书管理员”对话，作为文档库的主要�
 | 写权限 | 默认只读；写操作“提案 → 用户确认 → 应用”（M11.4+） |
 | 运行位置 | Node 核心（Electron main / `kbo web` 服务），不跑在浏览器 |
 | 传输 | Electron IPC 事件流；Web 用 SSE |
-| 界面 | 独立 `assistant.html`，Tailwind + Headless UI |
+| 界面 | 独立 `ai.html`，Tailwind + Headless UI |
 | 会话 | 存 `~/.kbo/ai/`，本机私有；不进 Base、不进 Git、不同步 |
 | 模型 | OpenAI-compatible + Anthropic 两种模式，预设 + 自定义 |
 | 移动端 | v1 不做 |
@@ -49,8 +49,8 @@ KBO 需要一个内置的“图书管理员”对话，作为文档库的主要�
 ## 4. 架构
 
 ```text
-assistant.html（React + Tailwind + Headless UI）
-  └─ createBaseApi().ai
+ai.html（React + Tailwind + Headless UI）
+  └─ src/base/ui API + src/ai/ui/chatClient.ts
        ├─ Electron：preload IPC（start / stop / event）
        └─ Browser：POST /api/ai/chat（SSE）+ /api/ai/*
             ↓
@@ -65,7 +65,7 @@ assistant.html（React + Tailwind + Headless UI）
 
 - 模型请求、密钥、工具执行全部在 Node 进程内完成。
 - 渲染进程只发送“用户消息 + 会话 ID”，接收事件流，不接触 Key。
-- 与 `createBaseApi` 现有双传输保持一致：页面不关心 Electron 还是 HTTP。
+- 与 `src/base/ui` 的双传输保持一致：页面不关心 Electron 还是 HTTP。
 
 ## 5. 数据模型与存储
 
@@ -283,7 +283,7 @@ type AiEvent =
 
 ### 10.1 入口
 
-- 独立 `assistant.html`，Reader 左下角和 Base 顶栏都能进入。
+- 独立 `ai.html`，Reader 左下角和 Base 顶栏都能进入。
 - Reader 里“询问这篇文档”带 `scope=doc` 打开助理。
 - 以后可把同一个组件嵌进 Reader 右侧栏；v1 先做独立页，避免打散阅读排版。
 
@@ -346,7 +346,7 @@ M11.3 已实现两栏；右侧上下文面板未做。
 |---|---|---|---|
 | M11.1 | Profile + Secrets + 测试连接 + 模型列表 | 已完成 | 能保存 DeepSeek/OpenAI Key，重启后仍在；Key 不回显 |
 | M11.2 | 聊天核心 + 只读工具 + 会话存储 + 流式 | 已完成 | 跨 Vault 提问带引用；停止可用；刷新恢复会话 |
-| M11.3 | `assistant.html` + 会话列表 + 引用跳转 | 已完成 | Electron/Web 都能用；点击引用打开对应文档 |
+| M11.3 | `ai.html` + 会话列表 + 引用跳转 | 已完成 | Electron/Web 都能用；点击引用打开对应文档 |
 | M11.4 | `createDocument` / `updateDocument` 提案 + diff + 应用/冲突 | 未开始 | 提案不自动写；批准后文件正确；冲突不覆盖 |
 | M11.5 | 移动/改名/标签/删除到 `.trash` + 批量批准 | 未开始 | 批量应用有逐条状态；删除可从 `.trash` 恢复 |
 | M11.6 | LLM Wiki 流程 + 导出对话到 Vault + 空态/快捷动作 | 未开始 | `raw/` 消化到 `wiki/`，索引和日志更新；对话可导出 |
@@ -370,7 +370,7 @@ M11.1 可以与 npm 打包/发布并行，不冲突。
 1. **Key 存储**：OS 凭据（Electron `safeStorage`）；`kbo web` 使用会话 Key / `KBO_AI_KEY`。不再使用 `secrets.enc`。
 2. **写操作**：提案 + 审批。M11.4 起实现，模型仍然不能直接写文件。
 3. **首版范围**：只读聊天 MVP（M11.1–M11.3）。已完成。
-4. **入口**：先做独立 Assistant 页；Reader 的“问 AI”带上 `vault` / `path` 进入同一页。Reader 侧栏后续再做。
+4. **入口**：先做独立 AI 页；Reader 的“问 AI”带上 `vault` / `path` 进入同一页。Reader 侧栏后续再做。
 
 ## 16. 当前实现（2026-12-09）
 
@@ -382,9 +382,9 @@ M11.1 可以与 npm 打包/发布并行，不冲突。
 - 模型列表拉取 + 24h 缓存；测试连接；默认模型。
 - 聊天核心：`streamText`、工具调用（`listVaults`、`searchDocuments`、`listRecent`、`readDocument`）、停止、会话文件、token 用量。
 - 传输：Electron IPC 事件流；`kbo web` 的 `POST /api/ai/chat` SSE。
-- UI：`assistant.html`；会话列表、消息流、思考折叠、工具行、引用跳转、模型设置弹窗、主题切换。
+- UI：`ai.html`；会话列表、消息流、思考折叠、工具行、引用跳转、模型设置弹窗、主题切换。
 - Reader 深链：`/reader.html?vault=<id>&path=<path>`。
-- 测试：`tests/ai-store.test.ts`、`tests/ai-chat.test.ts`、`tests/ai-http.test.ts`。
+- 测试：`src/ai/*.test.ts`、`src/base/http/*.test.ts`。
 - CLI ESM 打包时把 `@vercel/oidc` 指向 `src/shims/vercel-oidc.ts`：KBO 不使用 Vercel AI Gateway，避免该包的动态 `require` 破坏 esbuild 的 ESM 输出。
 
 环境变量（测试/多实例）：

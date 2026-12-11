@@ -1,6 +1,6 @@
 import { useEffect, useState, type FC } from 'react';
 import { createRoot } from 'react-dom/client';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import { Welcome } from './Welcome';
 import { LocalMode } from './LocalMode';
 import { SyncMode } from './SyncMode';
@@ -10,7 +10,6 @@ import type { VaultSummary } from '../../src/vault/baseDocumentStore';
 import '../app.css';
 
 type Step = 'welcome' | 'local' | 'sync';
-
 
 const Setup: FC = () => {
   const [startup, setStartup] = useState<StartupState | null>(null);

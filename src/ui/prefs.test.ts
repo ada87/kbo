@@ -76,7 +76,7 @@ async function main(): Promise<void> {
     assert.equal(resetKeymap.keybindings, undefined);
 
     assert.equal(openModeFor('notes', undefined, true), 'reader');
-    assert.equal(routeForVault('notes', 'agent'), '/assistant.html?vault=notes');
+    assert.equal(routeForVault('notes', 'agent'), '/ai.html?vault=notes');
     assert.equal(routeForVault('notes', 'reader'), '/reader.html?vault=notes');
     assert.equal(routeForVault('notes', 'workspace'), '/workspace.html?vault=notes');
     assert.equal(chordFromKeyboard(key('r', { ctrl: true })), 'Ctrl+R');

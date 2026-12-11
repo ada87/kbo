@@ -204,16 +204,16 @@ Electron 统一在 `webContents.on('before-input-event')` 里拦截并转发 `ap
 
 已实现：
 
-- `src/web/shell/commands.ts`：命令元数据、快捷键匹配、显示格式。
-- `src/web/shell/AppShell.tsx`：命令面板、Vault 切换器、设置、首次引导、最近 Vault、按设备模式、Quick Open、全库搜索。
-- `src/web/workspace.tsx` + `workspace.html`：Workspace preview，文档列表 + 只读预览。
-- `src/web/shell/shell.css`：不依赖 Tailwind 的覆盖层样式，Reader / Base / Assistant / Workspace 共用。
+- `web/shell/commands.ts`：命令元数据、快捷键匹配、显示格式。
+- `web/shell/AppShell.tsx`：命令面板、Vault 切换器、设置、首次引导、最近 Vault、按设备模式、Quick Open、全库搜索。
+- `web/workspace/index.tsx` + `web/workspace.html`：Workspace preview，文档列表 + 只读预览。
+- `web/shell/shell.css`：不依赖 Tailwind 的覆盖层样式，Reader / Base / AI / Workspace 共用。
 - `src/ui/prefs.ts`：`~/.kbo/ui.json`，`lastVaultId`、`vaultModes`、`firstRunDone`、`keybindings`。
 - 设置 → Keyboard Shortcuts：录制、恢复默认、全部恢复默认、冲突检测。
 - 支持 VSCode 式组合键：默认 `Ctrl+K Ctrl+S` 快捷键页、`Ctrl+K Ctrl+T` 切换主题。
-- Agent 快捷键：`Ctrl+L` 聚焦输入框 / 打开 Assistant，`Esc` 停止生成，`Ctrl+Alt+N` 新会话。
+- Agent 快捷键：`Ctrl+L` 聚焦输入框 / 打开 AI 页，`Esc` 停止生成，`Ctrl+Alt+N` 新会话。
 - `Ctrl+K` / `Ctrl+I` 的 inline edit / composer 行为未实现，等写入与编辑能力。
-- Electron `before-input-event` 拦截 `Ctrl+R`、`Ctrl+,`、`Ctrl+Shift+P`、`Ctrl+P`、`Ctrl+Shift+F`、`F1`；preload 暴露 `window.kboShell`。
+- Electron `before-input-event` 拦截 `Ctrl+R`、`Ctrl+,`、`Ctrl+Shift+P`、`Ctrl+P`、`Ctrl+Shift+F`、`F1`；preload 暴露 `window.KBO.shell`。
 - Web 端 keydown 处理同样快捷键；`Ctrl+R` 在 Chromium 中已验证可拦截。
 - Quick Open 默认最近文档，输入后按标题/正文/路径搜索；全库搜索使用 `Ctrl+Shift+F`。
 - Workspace preview 已可路由：文档列表 + 只读 Markdown 预览；file tree/编辑器/终端未实现。

@@ -12,7 +12,7 @@ import type {
   VaultSummary,
 } from '../../src/vault/baseDocumentStore';
 import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import { useTheme } from '../common/useTheme';
 import type { ShellCommandId } from './commands';
 import {
@@ -217,7 +217,7 @@ export function AppShell({
           return;
         }
         window.location.assign(
-          `/assistant.html${currentId ? `?vault=${encodeURIComponent(currentId)}` : ''}`,
+          `/ai.html${currentId ? `?vault=${encodeURIComponent(currentId)}` : ''}`,
         );
         return;
       }
@@ -227,7 +227,7 @@ export function AppShell({
           window.dispatchEvent(new CustomEvent('kbo:agent-new'));
           return;
         }
-        window.location.assign('/assistant.html');
+        window.location.assign('/ai.html');
         return;
       }
       if (command === 'palette.open') {

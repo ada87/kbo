@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import type {
   MaterialInput,
   MaterialKind,

@@ -6,14 +6,14 @@
 ## 1. 原则
 
 - 用户面前不用内部术语：Base →「同步空间」，Vault →「知识库」；契约和代码里仍是 Base / Vault。
-- 一屏一件事：Welcome 只做引导，Base 只做管理，Reader 只做阅读。
+- 一屏一件事：Setup 只做引导，Base 只做管理，Reader 只做阅读。
 - 先说结论再给操作：被拦住时说明原因与后果，而不是只给一个禁用按钮。
 - 状态显性：可用 / 不可用 / 已同步 / 仅本机，都用文字标签而不是只靠颜色。
 - 移动端同构：顺序不变，只把多列变单列、把悬停态换成点按态。
 
 ## 2. Token
 
-`src/web/app.css` 的 `--kbo-app-*` 是唯一来源，Tailwind 通过 `@theme` 映射：
+`web/app.css` 的 `--kbo-app-*` 是唯一来源，Tailwind 通过 `@theme` 映射：
 
 | 语义 | 变量 | 用途 |
 |---|---|---|
@@ -27,7 +27,7 @@
 
 深浅色都由 `data-theme` 和系统偏好驱动，页面不写死颜色。
 
-## 3. 原语（`src/web/ui/kit.tsx`）
+## 3. 原语（`web/ui/kit.tsx`）
 
 | 原语 | 规则 |
 |---|---|
@@ -42,7 +42,7 @@
 
 ## 4. 页面模式
 
-### Welcome
+### Setup（首次运行）
 
 ```text
 Logo + 一句话目标
@@ -84,8 +84,8 @@ Base 未同步时只显示 BaseLinkForm（阻止后续步骤）
 ```powershell
 pnpm typecheck
 pnpm web:build
-# Electron smoke 会检查 Welcome、Base、Settings 的关键结构
+# Electron smoke 会检查 Setup、Base、Settings 的关键结构
 pnpm --filter kbo-desktop start
 ```
 
-人工检查：深浅色各看一遍；窗口宽度 375 / 768 / 1280 各看一遍；键盘 Tab 能走完 Welcome。
+人工检查：深浅色各看一遍；窗口宽度 375 / 768 / 1280 各看一遍；键盘 Tab 能走完 Setup。

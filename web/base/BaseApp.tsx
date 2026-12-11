@@ -8,17 +8,18 @@ import {
   ListboxOption,
   ListboxOptions,
 } from '@headlessui/react';
-import type { AddDeviceInput, AddReplicaInput, BaseSnapshot } from '../service';
-import type { SecretStatus } from '../../secrets/session';
-import type { SecretMetadata } from '../../secrets/store';
-import type { BaseSnapshotOutcome } from '../snapshot';
-import type { BaseSyncOutcome } from '../sync';
-import type { SnapshotArtifact } from '../../vault/snapshot';
-import { useTheme } from '../../../web/common/useTheme';
-import { canRememberSecrets, API } from './api';
-import type { Addons } from '../../addons/types';
-import { AddVaultFlow } from '../../../web/vault/AddVaultFlow';
-import { BaseLinkForm } from '../../../web/vault/BaseLinkForm';
+import type { AddDeviceInput, AddReplicaInput, BaseSnapshot } from '../../src/base/service';
+import type { SecretStatus } from '../../src/secrets/session';
+import type { SecretMetadata } from '../../src/secrets/store';
+import type { BaseSnapshotOutcome } from '../../src/base/snapshot';
+import type { BaseSyncOutcome } from '../../src/base/sync';
+import type { SnapshotArtifact } from '../../src/vault/snapshot';
+import { useTheme } from '../common/useTheme';
+
+import type { Addons } from '../../src/addons/types';
+import { AddVaultFlow } from '../vault/AddVaultFlow';
+import { BaseLinkForm } from '../vault/BaseLinkForm';
+import { API, canRememberSecrets } from '../../src/base/ui';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;
@@ -543,7 +544,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
             Reader
           </a>
           <a
-            href="/assistant.html"
+            href="/ai.html"
             style={{ ...styles.badge, textDecoration: 'none' }}
           >
             Assistant

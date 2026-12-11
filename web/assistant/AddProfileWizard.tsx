@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { Switch } from '@headlessui/react';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import type { AiMode, AiTestResult } from '../../src/ai/types';
 import { AI_PRESETS } from '../../src/ai/types';
 

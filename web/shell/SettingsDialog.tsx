@@ -208,7 +208,7 @@ export function SettingsDialog({
               <button
                 type="button"
                 className="kbo-shell-button"
-                onClick={() => window.location.assign('/assistant.html')}
+                onClick={() => window.location.assign('/ai.html')}
               >
                 打开 Assistant
               </button>

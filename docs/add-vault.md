@@ -1,11 +1,11 @@
 # 添加 Vault
 
 日期：2026-12-10
-状态：Welcome 与 Base 共用；Git 检测已接通，clone / 云同步执行未接入
+状态：Setup 与 Base 共用；Git 检测已接通，clone / 云同步执行未接入
 
 ## 1. 交互
 
-先选数据来源，再填这个来源需要的字段。Welcome 与 Base 页使用同一个组件 `src/web/vault/AddVaultFlow.tsx`。
+先选数据来源，再填这个来源需要的字段。Setup 与 Base 页使用同一个组件 `web/vault/AddVaultFlow.tsx`。
 
 ```text
 第 1 步：数据来源
@@ -38,7 +38,7 @@
 
 Base 保存设备、Vault、同步与备份策略，不允许只存在于本机。
 
-- Welcome 与 Base 页共用 `BaseLinkForm`：没有远程时，必须先填 Git 远程，执行 `baseLink`。
+- Setup 与 Base 页共用 `BaseLinkForm`：没有远程时，必须先填 Git 远程，执行 `baseLink`。
 - `baseLink`：`git init`（若是新目录）、提交 `base.json`、`git remote add origin`、`git push -u`。
 - 已有不同远程时拒绝覆盖，提示改用已有远程。
 - 推送失败会保留本地提交并返回错误，用户检查凭据或网络后可重试。
@@ -67,12 +67,12 @@ Base 保存设备、Vault、同步与备份策略，不允许只存在于本机�
 
 ```powershell
 pnpm typecheck
-pnpm test        # tests/vault-detect.test.ts / tests/base-git.test.ts
+pnpm test        # src/vault/detect.test.ts / src/base/git.test.ts
 ```
 
 手工：
 
-1. 打开 Welcome（空 Base）。
+1. 打开 Setup（空 Base）。
 2. 未配置 Base 远程时，只能看到“Base 必须同步”；填一个可推送的 Git 远程并确认。
 3. 选择“本地目录”，填一个普通目录：检测结果提示不会同步。
 4. 填一个 Git 仓库目录：检测到 origin，勾选后保存，Vault 卡片应显示 Git 同步。

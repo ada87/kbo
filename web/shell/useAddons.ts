@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import type { AddonId, Addons } from '../../src/addons/types';
 
 const INITIAL: Addons = {

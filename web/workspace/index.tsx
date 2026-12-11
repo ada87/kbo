@@ -4,7 +4,7 @@ import type {
   BaseDocumentContent,
   BaseDocumentSummary,
 } from '../../src/vault/baseDocumentStore';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import { AssistantMarkdown } from '../assistant/Markdown';
 import { AppShell } from '../shell/AppShell';
 import '../app.css';
@@ -76,7 +76,7 @@ function WorkspacePage(): ReactElement {
             <a className="underline underline-offset-2" href={`/reader.html?${query}`}>
               Reader
             </a>
-            <a className="underline underline-offset-2" href={`/assistant.html?${query}`}>
+            <a className="underline underline-offset-2" href={`/ai.html?${query}`}>
               Agent
             </a>
             <a className="underline underline-offset-2" href="/base.html">

@@ -65,7 +65,7 @@ L2 Vault     <vault>/documents/ ...                           库，文档正文
 - TypeScript strict，React 19 + Vite 8；包管理只用 `pnpm`。
 - 代码与注释用英语；UI 文案与文档用中文。
 - 遵循单一职责与 DRY；删除死代码，不保留注释掉的实现。
-- 前端：Reader 用 `reader.css` + CSS token；Base / Assistant / Shell 用 Tailwind + `src/web/app.css` 语义 token（`--kbo-app-*`）。
+- 前端：Reader 用 `reader.css` + CSS token；Base / AI / Shell 用 Tailwind + `web/app.css` 语义 token（`--kbo-app-*`）。
 - 传输分层：`src/base/dispatch.ts` 是 IPC 与 HTTP 共用的 action 分发；renderer 不直接碰文件系统。
 - AI 工具默认只读；写操作只能产生提案，应用前校验 `expectedHash`。
 - 工具与文档边界：Agent 不能管理 Base、不能读密钥、不能访问未登记路径。

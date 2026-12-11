@@ -78,7 +78,7 @@ Add-ons（默认关闭，用户显式开启）
 
 ```powershell
 pnpm typecheck
-pnpm test   # tests/addons.test.ts
+pnpm test   # src/addons/store.test.ts
 ```
 
 手工验证：

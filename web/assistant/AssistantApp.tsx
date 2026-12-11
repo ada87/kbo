@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import type { VaultSummary } from '../../src/vault/baseDocumentStore';
 import type {
   AiChatMessage,

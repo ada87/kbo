@@ -1,7 +1,7 @@
 # 模式与设置
 
 日期：2026-12-10
-状态：目标结构，代码正在迁移（welcome→setup、assistant→ai、移除 base 页面）
+状态：目标结构（welcome→setup、assistant→ai 已完成；Base 页暂保留为独立页面）
 
 ## 1. 结构
 
@@ -37,8 +37,9 @@ device setting（本机对某个 Vault 的选择）
 | `/ai.html` | AI 模式 |
 | `/reader.html` | 阅读模式 |
 | `/workspace.html` | 预留 |
+| `/base.html` | 过渡：Base 管理页（并入 settings 后删除） |
 
-不再有 `/base.html`。
+Base 管理页暂时保留为 `/base.html`；把 BaseApp 并入 settings 后再删除。
 
 ## 4. Settings 内容
 
@@ -52,7 +53,7 @@ device setting（本机对某个 Vault 的选择）
 
 ## 5. 迁移顺序
 
-1. `welcome` → `setup`，只保留语言与主题。
-2. `assistant` → `ai`，文案统一为 AI。
-3. `BaseApp` 拆成 settings 的分区；删除 `base.html` / `base.tsx`。
+1. `welcome` → `setup`，只保留语言与主题。（已完成）
+2. `assistant` → `ai`，文案统一为 AI。（已完成）
+3. `BaseApp` 拆成 settings 的分区；完成后删除 `web/base.html` 与 `web/base/`。
 4. 所有跳转、smoke 断言、文档同步更新。

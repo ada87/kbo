@@ -5,7 +5,7 @@ import {
   DialogTitle,
   Switch,
 } from '@headlessui/react';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import type {
   AiMode,
   AiProfileInput,

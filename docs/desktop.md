@@ -20,7 +20,7 @@ desktop/
 ```text
 src/base/     BaseService、dispatch、scheduler
 src/cli/      kbo CLI
-src/web/      reader / base UI
+web/          setup / ai / reader / workspace / base UI
 dist/         Vite 产物，作为 extraResource 打进桌面 app
 ```
 
@@ -37,7 +37,7 @@ Electron 只做外壳：
 
 Renderer 已经有两种传输：
 
-- `window.kboBase.call`：Electron preload IPC。
+- `window.KBO.base.call`：Electron preload IPC。
 - `/api/base`、`/api/docs/*`：浏览器 / `kbo web`。
 
 ## 3. 为 Tauri 留的通路
@@ -52,13 +52,13 @@ Tauri main -> 启动 kbo web --port 0 --no-open
            -> 窗口加载 http://127.0.0.1:<port>/?token=...
 ```
 
-Renderer 走 HTTP，`createBaseApi` 自动选择；核心完全复用。Sidecar 可以是 Bun compile / Node SEA 的单文件，不发 npm。
+Renderer 走 HTTP，`src/base/ui` 的 `API` 自动选择；核心完全复用。Sidecar 可以是 Bun compile / Node SEA 的单文件，不发 npm。
 
 ### B. Tauri command 适配层
 
 ```text
 Tauri commands -> dispatchBaseAction
-Renderer       -> 注入一个与 window.kboBase 同形的 bridge
+Renderer       -> 注入一个与 window.KBO.base 同形的 bridge
 ```
 
 Renderer 不需要知道背后是 Electron 还是 Tauri。

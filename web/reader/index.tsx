@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import { useTheme } from '../common/useTheme';
 import { AppShell } from '../shell/AppShell';
 import '../reader.css';
@@ -195,7 +195,7 @@ function Reader(): ReactElement {
         </div>
 
         <div className="sidebar-footer">
-          <a className="footer-link" href="/assistant.html">
+          <a className="footer-link" href="/ai.html">
             Assistant
           </a>
           {' · '}
@@ -223,8 +223,8 @@ function Reader(): ReactElement {
             style={{ textDecoration: 'none' }}
             href={
               selected
-                ? `/assistant.html?vault=${encodeURIComponent(selected.vaultId)}&path=${encodeURIComponent(selected.path)}`
-                : `/assistant.html${vaultId ? `?vault=${encodeURIComponent(vaultId)}` : ''}`
+                ? `/ai.html?vault=${encodeURIComponent(selected.vaultId)}&path=${encodeURIComponent(selected.path)}`
+                : `/ai.html${vaultId ? `?vault=${encodeURIComponent(vaultId)}` : ''}`
             }
           >
             问 AI

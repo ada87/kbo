@@ -86,11 +86,10 @@ src/cli/       CLI
 src/mcp/       stdio MCP server
 src/sync/      Git and cloud providers
 src/vault/     document store, snapshots, restore
-src/web/       Base UI and reader
+web/           setup, ai, reader, workspace and base pages
 desktop/       Electron Forge shell
 scripts/       CLI and dev server entry points
 native/        age snapshot helper (Rust)
-tests/         core tests
 docs/          requirements, roadmap, distribution, theme plan
 ```
 

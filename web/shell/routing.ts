@@ -18,7 +18,7 @@ export function openModeFor(
 
 export function routeForVault(vaultId: string, mode: OpenMode): string {
   const query = `vault=${encodeURIComponent(vaultId)}`;
-  if (mode === 'agent') return `/assistant.html?${query}`;
+  if (mode === 'agent') return `/ai.html?${query}`;
   if (mode === 'workspace') return `/workspace.html?${query}`;
   return `/reader.html?${query}`;
 }

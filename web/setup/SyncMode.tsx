@@ -1,5 +1,5 @@
 import { useState, type FC, type FormEvent } from 'react';
-import { API } from '../../src/base/ui/api';
+import { API } from '../../src/base/ui';
 import { Button, Callout, Field, TextInput } from '../ui/kit';
 
 type Method = 'git' | 'webdav' | 's3';
