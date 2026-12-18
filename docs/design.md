@@ -83,9 +83,10 @@ Base 未同步时只显示 BaseLinkForm（阻止后续步骤）
 
 ```powershell
 pnpm typecheck
+pnpm test
 pnpm web:build
-# Electron smoke 会检查 Setup、Base、Settings 的关键结构
-pnpm --filter kbo-desktop start
+# 桌面壳：Tauri 开发模式（Rust 后端直连，无 sidecar）
+pnpm desktop:dev
 ```
 
 人工检查：深浅色各看一遍；窗口宽度 375 / 768 / 1280 各看一遍；键盘 Tab 能走完 Setup。

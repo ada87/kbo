@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/base",
+    "crates/vault",
+    "crates/service",
+    "crates/snapshot-crypto",
+    "apps/cli",
+    "apps/gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+aes-gcm = "0.10.3"
+age = "0.13"
+axum = "0.8.9"
+base = { path = "crates/base" }
+base64 = "0.22.1"
+chrono = "0.4.46"
+clap = { version = "4.6.10", features = ["derive"] }
+dirs = "7.0.0"
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+percent-encoding = "2.3"
+rand = "0.8.5"
+scrypt = "0.11.0"
+secrecy = "0.10"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+service = { path = "crates/service" }
+sha2 = "0.10.9"
+tauri = { version = "2.13.1", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+tempfile = "3"
+tokio = { version = "1.54.2", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = "0.1"
+ureq = { version = "2.12.1", default-features = false, features = ["json", "tls"] }
+url = "2.5.9"
+vault = { path = "crates/vault" }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true

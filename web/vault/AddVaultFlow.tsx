@@ -1,6 +1,6 @@
-import { API } from '../../src/base/ui';
+import { API } from '../lib/api';
 import { useState, type FormEvent, type ReactElement } from 'react';
-import type { DirectoryInfo } from '../../src/vault/detect';
+import type { DirectoryInfo } from '../lib/types';
 import { Button, Callout, Steps } from '../ui/kit';
 
 type Source = 'local' | 'git' | 'webdav' | 's3';

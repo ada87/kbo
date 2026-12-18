@@ -33,15 +33,15 @@ L2 Vault       库（正文事实源），每个 Vault 一个目录，可同步�
 
 | 平台 | KBO_HOME | 说明 |
 |---|---|---|
-| PC（Windows / macOS / Linux） | `~/.kbo` | CLI、`kbo web`、Electron 共用同一份 |
+| PC（Windows / macOS / Linux） | `~/.kbo` | CLI、`kbo web`、Tauri 桌面壳共用同一份 |
 | 移动端（iOS / Android） | 应用容器内的 `kbo/` | 由系统分配，不写死绝对路径 |
 
-解析顺序：`KBO_HOME` 环境变量 > 平台默认值 >（仅沙盒发行版）Electron `app.getPath('userData')/kbo`。
+解析顺序：`KBO_HOME` 环境变量 > 平台默认值 >（仅沙盒发行版）桌面壳容器目录。
 
 规则：
 
-- 同一台 PC 上，CLI、`kbo web`、Electron 必须读写**同一个** `KBO_HOME`；不允许各自维护一份。
-- Electron 的 Chromium profile（Local Storage、IndexedDB、GPU cache）仍留在 `app.getPath('userData')`，那是浏览器内部数据，不属于 KBO 数据，不迁移、不备份。
+- 同一台 PC 上，Rust CLI、`kbo web`、Tauri 桌面壳必须读写**同一个** `KBO_HOME`；不允许各自维护一份。
+- Tauri WebView 的浏览器 profile（Local Storage、IndexedDB、GPU cache）由系统 WebView 管理，不属于 KBO 数据，不迁移、不备份。
 - `KBO_HOME` 只存「这台设备自己的东西」；需要跨设备的内容放 Base 或 Vault。
 
 ## 2. L0 环境目录
@@ -50,25 +50,31 @@ L2 Vault       库（正文事实源），每个 Vault 一个目录，可同步�
 
 | 文件 / 目录 | 内容 | 加密 | 状态 |
 |---|---|---|---|
-| `base/` | Base 默认位置（见第 3 节），可被 `KBO_BASE_ROOT` 覆盖 | 否 | 已实现（位置待统一） |
-| `ui.json` | `lastVaultId`、`vaultModes`、`firstRunDone`、`keybindings` | 否 | 已实现 |
-| `ai.json` | AI provider profile（服务商、模型、baseUrl），**不含 Key** | 否 | 已实现 |
-| `ai/sessions/<id>.json` | 会话记录（后续迁入 `ai/state.db`） | 否 | 已实现 |
-| `ai/models.json` | 模型列表缓存，TTL 1 天 | 否 | 已实现 |
+| `base/` | Base 默认位置（见第 3 节），可被 `KBO_BASE_ROOT` 覆盖 | 否 | 已实现（Rust） |
+| `ui.json` | `lastVaultId`、`vaultModes`、`firstRunDone`、`keybindings` | 否 | 已实现（Rust） |
+| `ai.json` | AI provider profile（服务商、模型、baseUrl），**不含 Key** | 否 | 已实现（Rust） |
+| `ai/sessions/<id>.json` | 会话记录（后续迁入 `ai/state.db`） | 否 | 已实现（Rust） |
+| `ai/models.json` | 模型列表缓存，TTL 1 天 | 否 | 已实现（Rust） |
 | `ai/state.db` | 会话、消息、审计（SQLite，派生） | 否 | 计划 |
 | `ai/audit.jsonl` | AI 写入提案审计 | 否 | 计划 |
-| `secrets.enc` | Secure Materials（scrypt + AES-256-GCM） | 是 | 已实现 |
-| `materials.json` | 普通材料登记（目录、代码根、环境变量名） | 否 | 已实现 |
-| `addons.json` | 附功能开关（设备级） | 否 | 已实现 |
-| `ai-keys.bin` | AI API Key，`safeStorage`（DPAPI / Keychain） | 是 | 已实现（位置待统一） |
-| `secrets-unlock.bin` | 本机记住的设备密码，`safeStorage` | 是 | 已实现（位置待统一） |
+| `secrets.enc` | Secure Materials（scrypt + AES-256-GCM） | 是 | 已实现（Rust） |
+| `materials.json` | 普通材料登记（目录、代码根、环境变量名） | 否 | 已实现（Rust） |
+| `addons.json` | 附功能开关（设备级） | 否 | 已实现（Rust） |
 | `logs/` | 本机日志 | 否 | 计划 |
+
+OS 凭据库（不在 `KBO_HOME` 内；Rust 后端经 `keyring` 使用同名条目，无 keyring 时退化为会话内存/不记住）：
+
+| 条目 | 内容 | 状态 |
+|---|---|---|
+| service `com.xdnote.kbo` / account `ai-keys` | JSON `{ [profileId]: apiKey }`，AI API Key | 已实现（Rust，可选） |
+| service `com.xdnote.kbo` / account `secrets-unlock` | 本机记住的设备密码 | 已实现（Rust，可选） |
 
 规则：
 
 - 环境目录的任何内容都不进 Git、不进 Base、不进快照、不同步。
-- `safeStorage` 与文件路径无关：Windows DPAPI、macOS Keychain 绑定的是用户账号和应用，所以 `ai-keys.bin`、`secrets-unlock.bin` 放 `KBO_HOME` 同样受保护，不需要留在 `userData`。
-- 密钥类文件（`secrets.enc`、`*-keys.bin`、`*-unlock.bin`）必须以 `0600` 写入。
+- OS 凭据库由系统保护（Windows Credential Manager / macOS Keychain / Linux Secret Service），不写入 `KBO_HOME` 文件；`kbo web` 无 OS 凭据时退化为进程内存 Key。
+- 旧 Electron 的 `KBO_HOME/ai-keys.bin`、`secrets-unlock.bin` 已废弃，不再读取；Rust 后端通过 `keyring` 读写 `com.xdnote.kbo` 的 `ai-keys` / `secrets-unlock` 条目，不可用时退化为会话内存或每次手动解锁。
+- 密钥类文件（`secrets.enc`）必须以 `0600` 写入。
 - 删掉环境目录 = 丢本机偏好和密钥，不丢文档。
 
 ### 2.2 移动端
@@ -182,7 +188,7 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 | 模型列表、缩略图、预览 | 内存 + 缓存文件 | 纯缓存 |
 
 - **SQLite 只用于派生数据**，任何时候都能从文件重建；不作为唯一副本。
-- 迁移前先评估两套原生栈的成本：Node 侧 `better-sqlite3` 需要按 Electron ABI 重编，`.node` 要进 `kbo:build` 产物；RN 侧是另一套实现，schema 必须能各自重建。
+- 迁移前先评估两套原生栈的成本：Node 侧 `.node` 原生模块需要按 Node 版本与 SEA 宿主重新打包；RN 侧是另一套实现，schema 必须能各自重建。
 - 移动端 v1 可以不落地 SQLite，只读 replica 用内存索引；接口按可替换设计。
 
 ## 6. 新数据放哪：决策表
@@ -199,9 +205,9 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 | 模板缓存 | `Base/local/cache/templates/` | 否 | 否 | 否 | 重新导入 |
 | UI 偏好、快捷键 | `KBO_HOME/ui.json` | 否 | 否 | 否 | 回到默认 |
 | AI profile、会话、模型缓存 | `KBO_HOME/ai.json`、`ai/` | 否 | 否 | 否 | 重配、重聊 |
-| AI API Key | `KBO_HOME/ai-keys.bin` | 否 | 否 | 否（OS 凭据） | 重新录一次 |
+| AI API Key | OS 凭据库 `com.xdnote.kbo/ai-keys` | 否 | 否 | 否（OS 凭据） | 重新录一次 |
 | Secure Materials | `KBO_HOME/secrets.enc` | 否 | 否 | 是 | 数据不可恢复 |
-| 记住的设备密码 | `KBO_HOME/secrets-unlock.bin` | 否 | 否 | 否（OS 凭据） | 手动解锁一次 |
+| 记住的设备密码 | OS 凭据库 `com.xdnote.kbo/secrets-unlock` | 否 | 否 | 否（OS 凭据） | 手动解锁一次 |
 | 普通材料登记 | `KBO_HOME/materials.json` | 否 | 否 | 否 | 重新登记 |
 | 附功能开关 | `KBO_HOME/addons.json` | 否 | 否 | 否 | 重新开关 |
 | 日志、审计 | `KBO_HOME/logs/`、`Vault/.kbo/audit.log` | 否 | 否 | 否 | 丢历史 |
@@ -218,9 +224,9 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 
 ### 7.1 路径集中解析
 
-- 所有默认路径在 `src/paths.ts` 解析（`KBO_HOME`、`KBO_BASE_ROOT`、各数据文件）；业务代码不自行拼 `homedir()`。
-- 已收敛的模块：`src/ui/prefs.ts`、`src/ai/profile-store.ts`、`src/ai/session-store.ts`、`src/ai/model-cache.ts`、`src/secrets/store.ts`、`desktop/src/ai-key-store.ts`、`desktop/src/remember.ts`。
-- Electron 侧路径只在 `desktop/src/*` 解析，不把 `app.getPath` 透传到 renderer；`userData` 只用于 Chromium profile。
+- 所有默认路径在 Rust `crates/base/src/paths.rs` 解析（`KBO_HOME`、`KBO_BASE_ROOT`、各数据文件）。业务代码不自行拼 `homedir()`。
+- 已收敛的模块：`crates/base/src/paths.rs`、`crates/service/src/prefs.rs`、`crates/service/src/addons.rs`、`crates/service/src/secrets.rs`、`crates/service/src/materials.rs`、`crates/service/src/ai/stores.rs`、`crates/service/src/state.rs`。
+- Tauri 壳与 Rust CLI 通过 `crates/*` 解析数据路径，不把路径解析透传到 renderer。
 - 移动端路径只在 RN 原生层解析，通过 bridge 传给 WebView/reader。
 
 ### 7.2 环境变量覆盖
@@ -236,7 +242,7 @@ KBO_AI_KEY            进程内注入 AI Key（kbo web）
 KBO_SECRETS_FILE      KBO_HOME/secrets.enc
 KBO_MATERIALS_FILE    KBO_HOME/materials.json
 KBO_ADDONS_FILE       KBO_HOME/addons.json
-KBO_STATIC_DIR        Electron 静态资源目录
+KBO_DEVICE_ID         覆盖 BaseDocumentStore 选用的设备 id（默认第一个 device）
 ```
 
 - 测试必须用覆盖变量，禁止写真实 `KBO_HOME` 或真实 Base。
@@ -255,24 +261,24 @@ KBO_STATIC_DIR        Electron 静态资源目录
 - 不把文档正文、索引、会话写进 `KBO_HOME`（会话除外）。
 - 不把快照放进 Vault。
 - 不把环境变量值落盘（只登记名称和用途）。
-- 不在仓库内写运行时数据（`dist/`、`dist-cli/`、`node_modules/`、`_doc/` 已 gitignore）。
-- 不让 renderer 直接读写磁盘路径，一律走 IPC / HTTP action。
+- 不在仓库内写运行时数据（`dist/`、`node_modules/`、`_doc/` 已 gitignore）。
+- 不让 renderer 直接读写磁盘路径，一律走 Tauri invoke / HTTP action。
 - 不把 `KBO_HOME` 放进任何第三方同步目录（OneDrive、iCloud Drive、Dropbox）。
 
 ## 8. 当前实现状态
 
 | 项 | 状态 |
 |---|---|
-| `KBO_HOME/ui.json` | 已实现 |
-| `KBO_HOME/ai.json`、`ai/sessions`、`ai/models.json` | 已实现 |
-| `KBO_HOME/secrets.enc` | 已实现 |
-| `ai-keys.bin`、`secrets-unlock.bin` | 已实现，位于 `KBO_HOME` |
-| Base 位置 | 已统一为 `KBO_HOME/base`，`KBO_BASE_ROOT` 可覆盖 |
+| `KBO_HOME/ui.json` | 已实现（Rust） |
+| `KBO_HOME/ai.json`、`ai/sessions`、`ai/models.json` | 已实现（Rust） |
+| `KBO_HOME/secrets.enc` | 已实现（Rust） |
+| AI Key、记住的设备密码 | 已实现（Rust，OS 凭据库可选） |
+| Base 位置 | 已统一为 `KBO_HOME/base`，`KBO_BASE_ROOT` 可覆盖；Rust 已实现 |
 | `Base/devices/<id>.db` | 未实现 |
 | `Base/local/` | 未实现 |
 | `Vault/.kbo/` 索引与同步状态 | 部分（同步有状态；SQLite 索引未做） |
 | `Vault/.trash/` | 未实现（写提案阶段落地） |
-| `KBO_HOME/materials.json` | 已实现（只读材料登记） |
-| `KBO_HOME/addons.json` | 已实现（附功能开关） |
+| `KBO_HOME/materials.json` | 已实现（Rust） |
+| `KBO_HOME/addons.json` | 已实现（Rust） |
 | `KBO_HOME/ai/state.db`、`logs/` | 未实现 |
 | 移动端容器布局与备份排除 | 未实现 |

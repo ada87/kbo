@@ -5,6 +5,8 @@
 需求：[vault-base-requirements.md](vault-base-requirements.md)
 
 > 产品名：**KBO**（Knowledge Base Organizer）。`Base` 仍是控制面内部概念；CLI 命令是 `kbo`。
+>
+> **2026-12-18 迁移完成说明**：Rust 后端已覆盖 CLI、Tauri 桌面壳、Base/Vault/Reader、同步(Git)、快照、secrets、materials、AI 助理、MCP 与 `kbo web`；旧 TypeScript 参考实现 `src/` 已删除。下文早于该日期的 `src/` 路径、TS 测试和“待迁”描述为历史记录，以当前 `web/`、`crates/*`、`apps/*` 为准；下一步与剩余未实现项见 [desktop.md](desktop.md) 与 [vault-base-requirements.md](vault-base-requirements.md)。
 
 ## 1. v1 定义
 
@@ -140,7 +142,7 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 
 交付：
 
-- `native/snapshot-crypto`：Rust age crate，passphrase 从 stdin 读取，不进入 argv/env/Base。
+- `crates/snapshot-crypto`：Rust age crate，passphrase 从 stdin 读取，不进入 argv/env/Base。
 - `src/vault/snapshot-crypto.ts`：`AgeSnapshotCipher` + `SystemSnapshotCryptoRunner`。
 - `src/vault/snapshot-archive.ts`：`tar --zstd` 创建/列出/解压；路径穿越校验。
 - `src/vault/snapshot-files.ts`：递归列文件 + sha256。
@@ -171,7 +173,7 @@ v1 是一个 **PC 优先的个人知识 Vault 管理系统**：
 
 ```powershell
 cd native
-cargo build -p snapshot-crypto --release
+cargo build --release -p snapshot-crypto
 ```
 
 ### Step 6：模板导入/应用执行层（已完成）
@@ -389,16 +391,16 @@ cargo build -p snapshot-crypto --release
 - `src/base/baseScheduler.test.ts` → `base scheduler: ok`
 - 真实 Base 启动日志：`[sync] notes onOpen: error Vault notes requires a pre-sync snapshot; passphrase is missing`，`kbo-base` 保持 clean。
 
-### Step 14：Electron 壳（已完成）
+### Step 14：Desktop 壳（Electron 已完成，2026-12-18 已切换为 Tauri 2）
 
 交付：
 
-- `desktop/src/main.ts`：main process 直接创建 `FileBaseStore` + `BaseService`，启动 `BaseSyncScheduler`，注册 `base:call` IPC。
-- `desktop/src/preload.ts`：`contextBridge` 暴露 `window.KBO.base.call`。
+> 2026-12-18：Electron 壳已整体移除，改为 Tauri 2 壳 `apps/gui/` + Rust 后端（`crates/base`、`crates/vault`、`crates/service`）直连；Node host sidecar 也已移除，CLI 迁至 `apps/cli/`（Rust）。前端走 Tauri `invoke(base_call)`；旧 TS `src/` 已删除。详见 [desktop.md](desktop.md)。下文为 Electron 时期的历史记录。
+- （旧 Electron，已删除）preload 通过 `contextBridge` 暴露 `window.KBO.base.call`。
 - `src/base/dispatch.ts`：HTTP 和 IPC 共用的 action 分发。
-- `src/base/ui/bridge.ts` + `index.ts`：检测 preload bridge；Electron 走 IPC，浏览器走 HTTP。
+- `src/base/ui/index.ts`：统一 action 表；Tauri 调 `base_call`，浏览器走 HTTP（旧 Electron 走 preload IPC）。
 - `app://` 自定义协议提供 `dist/` 静态资源，不开 HTTP 端口。
-- esbuild 打包 main/preload 到 `dist-electron/*.cjs`；`pnpm --filter kbo-desktop build:main` / `start`。
+- 打包：旧 Electron 用 esbuild + Forge；现为 `pnpm desktop:build`（Tauri CLI），无 Node sidecar 构建步骤。
 - 单实例锁、外链交给系统浏览器、禁止 `app://` 之外的导航。
 - `KBO_ELECTRON_SMOKE=1`：隐藏窗口，等 UI 出现 `Devices` / `Doctor` 后退出。
 
@@ -406,7 +408,7 @@ cargo build -p snapshot-crypto --release
 
 - smoke 通过，renderer 通过 IPC 拿到 Base 数据。
 - 不依赖 Vite 或 Base dev server。
-- `onOpen` 在 Electron 启动时执行。
+- `onOpen` 在桌面壳启动时执行。
 - 退出时停止 scheduler 和 IPC handler。
 
 证据：
@@ -445,7 +447,7 @@ cargo build -p snapshot-crypto --release
 
 交付拆分：
 
-- M11.1 Provider profile + OS Key 存储（Electron `safeStorage`）+ 测试连接 + 模型列表。已完成。
+- M11.1 Provider profile + OS Key 存储（Tauri 壳 OS 凭据库）+ 测试连接 + 模型列表。已完成。
 - M11.2 聊天核心：流式、只读工具、会话文件、停止/恢复。已完成。
 - M11.3 `ai.html`：会话列表、消息流、引用跳转、模型设置。已完成。
 - M11.4 写提案：`createDocument` / `updateDocument` + diff + 批准/冲突。未开始。
@@ -454,7 +456,7 @@ cargo build -p snapshot-crypto --release
 
 硬约束：
 
-- 现状：Key 存 OS 凭据（Electron `safeStorage`）；`kbo web` 用 `KBO_AI_KEY` / 会话 Key；与设备密码解耦。
+- 现状（Rust 后端）：Key 存 OS 凭据库（不可用时退化为会话内存）。`kbo web` 用 `KBO_AI_KEY` / 会话 Key；与设备密码解耦。
 - 写操作只产生提案，应用前重新校验 hash。
 - 不做 Base 管理、secrets 工具、shell、任意文件。
 - 会话存 `~/.kbo/ai/`，不进 Base、不进 Git。
@@ -469,7 +471,7 @@ cargo build -p snapshot-crypto --release
 - `Ctrl+R` Vault 切换器；首次引导；最近 Vault。
 - `Ctrl+,` 设置与管理。
 - Vault 打开方式：reader / agent / workspace；按设备保存在本机，不写 `base.json`。
-- `Ctrl+W` 关闭标签（Electron）；`Ctrl+O` 预留给 Open Folder as Vault，当前不实现。
+- `Ctrl+W` 关闭标签（桌面壳）；`Ctrl+O` 预留给 Open Folder as Vault，当前不实现。
 - 普通材料 / 加密材料 / BYOK 的概念拆分；Base 只作为 data 区，不作为 Vault 打开。
 - BYOK 从 `secrets.enc` 解耦，使用 OS 凭据存储；Secure Materials 保持可选。（已实现）
 - 快捷键分层：全局、Vault、文档、Agent、Workspace；浏览器保留键在 `kbo web` 中降级。
@@ -479,11 +481,11 @@ C0 证据：
 - `src/ui/prefs.test.ts` 通过。
 - Web E2E：首次引导 → 选择 Vault → `ai.html?vault=vault-a`；重启后按最近 Vault 自动进入。
 - `Ctrl+Shift+P` 打开命令面板；`Ctrl+,` 打开设置；`Ctrl+R` 打开 Vault 切换器。
-- Electron smoke：`Ctrl+R` / `Ctrl+,` 通过 preload bridge 打开对应覆盖层。
+- 桌面壳（旧 Electron smoke）：`Ctrl+R` / `Ctrl+,` 打开对应覆盖层。
 - C1 证据：`Ctrl+P` Quick Open 默认最近文档并支持搜索；`Ctrl+Shift+F` 全库搜索；Workspace preview 可打开。
 - `workspace.html`：Workspace preview（文档列表 + 只读 Markdown），文件树/编辑器/终端后续。
 - C2 证据：`Keyboard Shortcuts` 录制/恢复默认/单命令重置/全局冲突检测；默认组合键 `Ctrl+K Ctrl+S`、`Ctrl+K Ctrl+T`；keymap 存 `~/.kbo/ui.json`。
-- C3 证据：`Ctrl+L` 聚焦 Assistant 输入框，`Esc` 停止生成，`Ctrl+Alt+N` 新会话；Electron smoke 验证 `Ctrl+L` 后焦点在 textarea。
+- C3 证据：`Ctrl+L` 聚焦 Assistant 输入框，`Esc` 停止生成，`Ctrl+Alt+N` 新会话；旧 Electron smoke 验证 `Ctrl+L` 后焦点在 textarea（Tauri 壳待补自动化 smoke）。
 
 ### Step 18：普通材料（M13，已完成）
 
@@ -535,7 +537,7 @@ C0 证据：
 - `startupTarget()`：`vault → base → welcome`。
 - `setup.html` + `web/setup/index.tsx`：Base 必须先连接同步远程；支持继续上次 Vault、列出已有 Vault，并通过共用流程添加 Vault。
 - reader / workspace / ai 在没有 Vault 且没有 lastVault 时跳到 Setup；Base 页不跳。
-- 品牌：`public/logo.svg` 作为 favicon，`desktop/assets/icon.png` / `icon.ico` 作为应用图标。
+- 品牌：`public/logo.svg` 作为 favicon，`apps/gui/icons/icon.png` / `icon.ico` 作为应用图标。
 
 边界：
 
@@ -589,14 +591,14 @@ C0 证据：
 
 ### 6.3 前端与主题
 
-- `docs/frontend-selection.md`：RN 壳 + WebView 阅读器；Electron 复用同一阅读包。
+- `docs/frontend-selection.md`：RN 壳 + WebView 阅读器；Tauri 桌面壳复用同一阅读包。
 - `docs/theme-plan.md`：内置 10 套 MIT 主题，token-only，不做商店。
 
 ### 6.4 分发
 
 - `docs/distribution.md`：核心 GitHub + 后期 npm；Tauri 壳只发 GitHub Release；移动端私有。
 - 开发期不发布 npm；`kbo@0.0.1` 只占名，先用 `npm pack` 本地验证。
-- Tauri 不是“只加壳”：核心是 Node 服务，需要 sidecar；先做可行性验证，不重写核心。
+- Tauri 2 壳 + Rust 后端迁移已完成（`apps/gui/`、`apps/cli/`、`crates/base`、`crates/vault`、`crates/service`、`web/`，根 Cargo workspace）：Tauri 直连 `crates/service::AppState`，无 Node host sidecar；旧 TS `src/` 已删除。详见 [desktop.md](desktop.md)。
 
 ### 6.5 存储位置
 
@@ -620,12 +622,12 @@ M0–M9 是能力切片，不是完整产品闭环。下一步不是继续加模
 | P1 | 同步可靠性 | 未开始 | Vault 级文件锁 + 心跳、`sync-state.db`、`sync-status` / `unlink`、语义化退出码 |
 | P1 | 同步模式 | 未开始 | `pull-only` / `mirror-remote`、`--watch`、选择性同步真正生效 |
 | P2 | 主题系统 | 未开始 | CSS token、本地主题导入；商店只收允许再分发的许可证 |
-| P3 | `kbo web` MVP | 已完成 | token 本地服务、阅读页、只读 docs API；npm 发布未做 |
-| P3 | CLI 打包 | 未开始 | esbuild 产出 `kbo.mjs`，安装器写 PATH |
-| P4 | Electron 壳 | 已完成 | main 持有 service + scheduler，preload IPC，`app://` 提供 dist，不开 HTTP 端口；安装包未做 |
+| P3 | `kbo web` MVP | 已完成 | token 本地服务、阅读页、只读 docs API、AI SSE、Base 管理 API |
+| P3 | CLI 打包 | 进行中 | Rust 二进制 `kbo`；Release workflow 产出 Linux tar.gz（含 `dist/` 与 `snapshot-crypto`），Windows/macOS 安装器待做 |
+| P4 | 桌面壳（Tauri 2 + Rust 后端） | 已完成（未签名） | `apps/gui/` 持有 `Arc<AppState>`，Tauri `invoke(base_call)` / `ai_start` 直调 `crates/service`；全部 action 与 `kbo web`/MCP/AI/secrets/materials 已迁；安装包未签名 |
 | P2 | 内置 AI 助理（M11） | 进行中 | M11.1–M11.3 已完成：BYOK、只读问答、工具调用、会话；写入提案未开始。详见 [ai-assistant.md](ai-assistant.md) |
 
-当前最该做的是 **npm 打包**：把 `dist-cli/kbo.mjs`、`dist/`、`snapshot-crypto` 预编译二进制带进 `kbo` 包，先解决 tar/zstd 依赖。之后再做 Electron 安装包与移动端。
+当前最该做的是 **桌面分发与签名**：为 Windows/macOS 产出签名安装包，并把 `dist/`、`snapshot-crypto` 与 `kbo` 二进制打包；之后是 WebDAV/S3 同步 provider、模板安装与 AI 写入提案。
 
 ## 8. 当前可测 / 不可测
 
@@ -635,29 +637,33 @@ M0–M9 是能力切片，不是完整产品闭环。下一步不是继续加模
 - Base 校验：重复 Device/Vault、云同步缺 `maxDelete`、快照启用缺 target、凭据字段。
 - Git 同步：GUI 的 `Plan` / `Sync now`，或 CLI `sync --plan`；状态、`lastSyncAt`、`lastSyncError` 写回 `base.json`。
 - 快照：GUI passphrase + `Snapshot now` / `List`；CLI `snapshot --list`、`snapshot`、`snapshot --restore`；`beforeSync` 时同步前自动快照。
-- 同步触发：Base dev server 启动时执行 `onOpen`；`interval` 按 `intervalMinutes` 调度；缺少 passphrase 会拒绝并记录日志。
-- Electron：`pnpm web:build && pnpm electron:build && pnpm electron:start`；无 HTTP 端口，renderer 走 preload IPC；`KBO_ELECTRON_SMOKE=1` 可无窗口冒烟。
-- CLI/MCP：`--base` 读 Base；`vaults` 列 Vault；`list/search/read/create` 支持 `vaultId`；只读默认；`--allow-write`。
+- 同步触发：`kbo web` / 桌面壳启动时执行 `onOpen`；`interval` 按 `intervalMinutes` 调度；缺少 passphrase 会拒绝并记录日志。
+- 桌面壳（Tauri + Rust）：`pnpm desktop:dev`；`cargo test --workspace`；`pnpm desktop:build` 出安装包（未签名）。
+- `kbo web`：token URL → cookie，Base 管理 API、只读 docs API、AI SSE、静态前端。
+- Secrets / Materials / AI：`kbo secret` CLI；GUI 的 Secure/材料面板；AI profile、模型列表缓存、只读工具对话与会话持久化。
+- CLI/MCP：`--base` 读 Base；`vaults` 列 Vault；`list/search/read/create` 支持 `vaultId`；MCP 只读默认、`--allow-write` 才可 create。
 - Android：`listRecent` / `searchDocuments` / `readDocument`，强制停止 App 后调用，前台仍是 launcher。
-- Vite dev：`base.html` + 独立 Base dev server + `/api/base` proxy。
+- Vite dev：`base.html` + `pnpm dev:base`（Rust web server）+ `/api/base` proxy。
 
 现在还不能从 GUI 测：
 
-- WebDAV/S3 实际执行：provider 已有，但 Base 侧只接 Git，其他 provider 返回 `NOT_IMPLEMENTED`。
-- Snapshot 创建/恢复：执行层已存在，但未接 Base GUI/CLI。
-- 模板导入/应用：执行层已存在，但未接 Base GUI。
-- 真实 WebDAV/S3 认证：目前测试用 rclone `:local:` 和 fake runner。
-- Electron 安装包/自动更新：尚未开始。
+- WebDAV/S3 实际执行：schema/UI 接受配置，执行层只接 Git，云 provider 尚未实现。
+- 模板导入/应用、Base 便携导出/导入：未迁入 Rust。
+- AI 写入提案：`createDocument` / `updateDocument` 等提案与批准流程尚未实现。
+- 真实 WebDAV/S3 认证与同步状态 DB / 文件锁。
+- Tauri 安装包签名/自动更新：尚未开始。
 
 ## 9. 验证命令
 
 ```powershell
-# 当前 pnpm 可能被 workspace supply-chain policy 拦住，可直接用本地二进制
-.\node_modules\.bin\tsc.cmd --noEmit
-.\node_modules\.bin\tsx.cmd tests\base-store.test.ts
-.\node_modules\.bin\tsx.cmd tests\base-document-store.test.ts
+pnpm typecheck
+pnpm test
+pnpm web:build
+cargo test --workspace
+cargo build -p gui
+pnpm desktop:build
 
 # 真实 Base
-node --import tsx scripts\kbo.ts vaults --base D:/kbo-base
-node --import tsx scripts\kbo.ts search meeting --base D:/kbo-base --limit 5
+pnpm kbo vaults --base D:/kbo-base
+pnpm kbo search meeting --base D:/kbo-base --limit 5
 ```

@@ -13,7 +13,7 @@ jobs:
   build:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -32,23 +32,19 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - uses: dtolnay/rust-toolchain@stable
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build web
-        run: pnpm web:build
-
-      - name: Build desktop main
-        run: pnpm --filter kbo-desktop build:main
-
-      - name: Make installers
-        run: pnpm --filter kbo-desktop make
+      - name: Build desktop
+        run: pnpm desktop:build
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: kbo-desktop-${{ matrix.os }}
-          path: desktop/out/make
+          path: target/release/bundle
           if-no-files-found: error
 
   release:

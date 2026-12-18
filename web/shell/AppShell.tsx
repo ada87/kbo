@@ -10,9 +10,9 @@ import {
 import type {
   BaseDocumentSummary,
   VaultSummary,
-} from '../../src/vault/baseDocumentStore';
-import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
-import { API } from '../../src/base/ui';
+} from '../lib/types';
+import type { OpenMode, UiPrefs } from '../lib/types';
+import { API } from '../lib/api';
 import { useTheme } from '../common/useTheme';
 import type { ShellCommandId } from './commands';
 import {

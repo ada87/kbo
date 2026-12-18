@@ -5,15 +5,15 @@ import {
   DialogTitle,
   Switch,
 } from '@headlessui/react';
-import { API } from '../../src/base/ui';
+import { API } from '../lib/api';
 import type {
   AiMode,
   AiProfileInput,
   AiProfileSummary,
   AiStatus,
   AiTestResult,
-} from '../../src/ai/types';
-import { AI_PRESETS, findPreset } from '../../src/ai/types';
+} from '../lib/types';
+import { AI_PRESETS, findPreset } from '../lib/types';
 import { AddProfileWizard } from './AddProfileWizard';
 
 type ProfileDraft = {
@@ -293,7 +293,7 @@ export function ProfileDialog({
                 <div className="rounded-lg border border-line bg-card p-4 text-sm">
                   <p className="font-medium">没有可用的凭据存储</p>
                   <p className="mt-1 text-muted">
-                    Electron 需要系统凭据存储；`kbo web` 可用环境变量 `KBO_AI_KEY` 启动时注入 Key。
+                    桌面壳需要系统凭据存储；`kbo web` 可用环境变量 `KBO_AI_KEY` 启动时注入 Key。
                   </p>
                 </div>
               ) : null}

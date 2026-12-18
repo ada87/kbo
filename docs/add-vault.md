@@ -22,7 +22,7 @@
 
 ## 2. 目录检测
 
-`vaultDetect`（`src/vault/detect.ts`）只读检查：
+`vaultDetect`（`crates/vault/src/detect.rs`）只读检查：
 
 - 是否存在、是否是目录。
 - 是否 Git 仓库（`.git`），`origin` 远程与分支（解析 `.git/config`，不解引号外的内容）。
@@ -67,7 +67,7 @@ Base 保存设备、Vault、同步与备份策略，不允许只存在于本机�
 
 ```powershell
 pnpm typecheck
-pnpm test        # src/vault/detect.test.ts / src/base/git.test.ts
+pnpm test        # 含 crates/vault 与 crates/service 的检测/集成测试
 ```
 
 手工：

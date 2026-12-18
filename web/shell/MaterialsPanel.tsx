@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { API } from '../../src/base/ui';
+import { API } from '../lib/api';
 import type {
   MaterialInput,
   MaterialKind,
   MaterialSummary,
   MaterialVariable,
-} from '../../src/materials/types';
+} from '../lib/types';
 
 type MaterialFormProps = {
   onAdd: (input: MaterialInput) => Promise<void>;

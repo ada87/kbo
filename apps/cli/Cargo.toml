@@ -1,0 +1,22 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+description = "KBO command line interface"
+license.workspace = true
+
+[[bin]]
+name = "kbo"
+path = "src/main.rs"
+
+[dependencies]
+base.workspace = true
+chrono.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+service.workspace = true
+tokio.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

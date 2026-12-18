@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { BaseSnapshot } from '../../src/base/service';
-import { API } from '../../src/base/ui';
+import type { BaseSnapshot } from '../lib/types';
+import { API } from '../lib/api';
 import { BaseApp } from './BaseApp';
 import '../app.css';
 

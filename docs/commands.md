@@ -15,7 +15,7 @@ KBO 需要一套**统一的命令注册表**，快捷键、命令面板、右键
 2. 一个操作只有一个命令 ID；快捷键只是它的默认绑定。
 3. 命令面板是主要发现入口，快捷键是加速器。
 4. 不覆盖系统级、编辑器级的基础快捷键（复制、粘贴、撤销、关闭窗口等）。
-5. Electron 可以完整拦截；浏览器保留的快捷键在 `kbo web` 里降级为按钮或命令面板。
+5. Tauri 桌面壳可以拦截保留快捷键；浏览器保留的快捷键在 `kbo web` 里降级为按钮或命令面板。
 
 ```text
 Command Registry
@@ -62,7 +62,7 @@ type KboCommand = {
 |---|---|---|---|
 | 命令面板 | `Ctrl+Shift+P` / `F1` | VSCode 习惯 | P0 |
 | 快速打开 | `Ctrl+P` | VSCode；不占用 `Ctrl+O` | P0 |
-| Vault 切换器 | `Ctrl+R` | 替换 Electron 默认“刷新页面” | P0 |
+| Vault 切换器 | `Ctrl+R` | 替换默认“刷新页面” | P0 |
 | 设置与管理 | `Ctrl+,` | VSCode 习惯 | P0 |
 | 全局搜索 | `Ctrl+Shift+F` | VSCode 习惯 | P1 |
 | 侧栏开关 | `Ctrl+B` | VSCode 习惯 | P1 |
@@ -99,7 +99,7 @@ type KboCommand = {
 | 操作 | 默认 | 说明 | 阶段 |
 |---|---|---|---|
 | 文档内查找 | `Ctrl+F` | 保留浏览器原生查找 | P0 |
-| 大纲 | `Ctrl+Shift+O` | Electron 拦截；Web 可能被浏览器占用 | P1 |
+| 大纲 | `Ctrl+Shift+O` | 桌面壳拦截；Web 可能被浏览器占用 | P1 |
 | 放大 / 缩小 | `Ctrl+=` / `Ctrl+-` | 可保留浏览器缩放 | P1 |
 | 重置缩放 | `Ctrl+0` | 浏览器原生 | P1 |
 | 打开当前文档到 Agent | 命令面板 | 带上 `vault` + `path` | P1 |
@@ -123,7 +123,7 @@ type KboCommand = {
 | 快速打开文件 | `Ctrl+P` | 与全局快速打开共用 | P1 |
 | 文件树 | `Ctrl+Shift+E` | VSCode 习惯 | P1 |
 | 下一个 / 上一个标签 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | 仅在应用内拦截 | P2 |
-| 关闭标签 | `Ctrl+W` | Electron 拦截为关闭标签；最后一个标签关闭后回到欢迎页，不退出窗口 | P2 |
+| 关闭标签 | `Ctrl+W` | 桌面壳拦截为关闭标签；最后一个标签关闭后回到欢迎页，不退出窗口 | P2 |
 | 预览 Markdown | 命令面板 | 当前预览即阅读模式 | P1 |
 
 ## 4. 明确不覆盖
@@ -131,7 +131,7 @@ type KboCommand = {
 | 快捷键 | 原因 |
 |---|---|
 | `Ctrl+C` / `Ctrl+V` / `Ctrl+X` / `Ctrl+A` / `Ctrl+Z` | 文本编辑基础 |
-| `Ctrl+W` | 浏览器/Electron 默认关闭窗口；KBO 在 Electron 里改为关闭标签，最后一个标签回到欢迎页 |
+| `Ctrl+W` | 浏览器/桌面壳默认关闭窗口；KBO 在桌面壳里改为关闭标签，最后一个标签回到欢迎页 |
 | `Ctrl+N` | 浏览器新窗口；新建文档用命令面板或后续专用键 |
 | `Ctrl+O` | 预留给“Open Folder as Vault”；当前不实现、不绑定 |
 | `Ctrl+S` | 编辑保存；v1 无编辑 |
@@ -140,7 +140,7 @@ type KboCommand = {
 
 ## 5. 冲突与平台差异
 
-| 快捷键 | Electron | `kbo web` |
+| 快捷键 | Tauri 桌面壳 | `kbo web` |
 |---|---|---|
 | `Ctrl+R` | 拦截为 Vault 切换器 | 浏览器会刷新；降级为按钮/命令面板 |
 | `Ctrl+P` | 拦截为快速打开 | 浏览器打印；可 `preventDefault`，但不保证 |
@@ -151,7 +151,7 @@ type KboCommand = {
 | `Ctrl+,` | 拦截为设置 | 多数浏览器不占用，可用 |
 | `F1` | 拦截为命令面板 | 浏览器帮助；可降级 |
 
-Electron 统一在 `webContents.on('before-input-event')` 里拦截并转发 `app:command`；Web 端只处理浏览器允许拦截的键。
+Tauri 桌面壳在 `web/shell/bridge.ts` 用捕获阶段 keydown 拦截保留键并通过统一 keymap 处理；Web 端只处理浏览器允许拦截的键。
 
 ## 6. 命令面板
 
@@ -195,7 +195,7 @@ Electron 统一在 `webContents.on('before-input-event')` 里拦截并转发 `ap
 
 | 阶段 | 内容 | 验收 |
 |---|---|---|
-| C0 | 命令注册表、命令面板、`Ctrl+R`、`Ctrl+,`、最近 Vault、首次引导、按设备打开方式 | 已完成；Electron/Web 都能打开命令面板；`Ctrl+R` 在 Electron 打开切换器；模式按设备生效 |
+| C0 | 命令注册表、命令面板、`Ctrl+R`、`Ctrl+,`、最近 Vault、首次引导、按设备打开方式 | 已完成；桌面壳/Web 都能打开命令面板；`Ctrl+R` 在桌面壳打开切换器；模式按设备生效 |
 | C1 | reader / agent / workspace 模式路由；快速打开；全局搜索 | 已完成；打开 Vault 按模式进入；`Ctrl+P` 可找文档；`Ctrl+Shift+F` 全库搜索 |
 | C2 | 可自定义 keybindings；冲突检测；速查页；VSCode 式组合键 | 已完成；用户改键后持久化；冲突有提示；`Ctrl+W` 可重映射 |
 | C3 | Cursor 式 AI 快捷键（`Ctrl+L` / `Ctrl+K` / `Ctrl+I`） | 部分完成：`Ctrl+L` 聚焦、`Esc` 停止、`Ctrl+Alt+N` 新会话；`Ctrl+K` / `Ctrl+I` 等写入能力 |
@@ -208,12 +208,12 @@ Electron 统一在 `webContents.on('before-input-event')` 里拦截并转发 `ap
 - `web/shell/AppShell.tsx`：命令面板、Vault 切换器、设置、首次引导、最近 Vault、按设备模式、Quick Open、全库搜索。
 - `web/workspace/index.tsx` + `web/workspace.html`：Workspace preview，文档列表 + 只读预览。
 - `web/shell/shell.css`：不依赖 Tailwind 的覆盖层样式，Reader / Base / AI / Workspace 共用。
-- `src/ui/prefs.ts`：`~/.kbo/ui.json`，`lastVaultId`、`vaultModes`、`firstRunDone`、`keybindings`。
+- `crates/service/src/prefs.rs`：`~/.kbo/ui.json`，`lastVaultId`、`vaultModes`、`firstRunDone`、`keybindings`。
 - 设置 → Keyboard Shortcuts：录制、恢复默认、全部恢复默认、冲突检测。
 - 支持 VSCode 式组合键：默认 `Ctrl+K Ctrl+S` 快捷键页、`Ctrl+K Ctrl+T` 切换主题。
 - Agent 快捷键：`Ctrl+L` 聚焦输入框 / 打开 AI 页，`Esc` 停止生成，`Ctrl+Alt+N` 新会话。
 - `Ctrl+K` / `Ctrl+I` 的 inline edit / composer 行为未实现，等写入与编辑能力。
-- Electron `before-input-event` 拦截 `Ctrl+R`、`Ctrl+,`、`Ctrl+Shift+P`、`Ctrl+P`、`Ctrl+Shift+F`、`F1`；preload 暴露 `window.KBO.shell`。
+- Tauri 桌面壳在 `web/shell/bridge.ts` 捕获阶段拦截 `Ctrl+R`、`Ctrl+,`、`Ctrl+Shift+P`、`Ctrl+P`、`Ctrl+Shift+F`、`F1`，交给 AppShell 统一 keymap。
 - Web 端 keydown 处理同样快捷键；`Ctrl+R` 在 Chromium 中已验证可拦截。
 - Quick Open 默认最近文档，输入后按标题/正文/路径搜索；全库搜索使用 `Ctrl+Shift+F`。
 - Workspace preview 已可路由：文档列表 + 只读 Markdown 预览；file tree/编辑器/终端未实现。
@@ -224,7 +224,7 @@ Electron 统一在 `webContents.on('before-input-event')` 里拦截并转发 `ap
 ## 11. 已确认
 
 1. 快速打开只用 `Ctrl+P`；`Ctrl+O` 预留给“Open Folder as Vault”，当前不实现。
-2. Workspace v1 只读；等 Workspace 有标签后，Electron 用 `Ctrl+W` 关闭标签，最后一个标签回欢迎页；Web 版降级为标签按钮。
+2. Workspace v1 只读；等 Workspace 有标签后，桌面壳用 `Ctrl+W` 关闭标签，最后一个标签回欢迎页；Web 版降级为标签按钮。
 3. 不加模式专用快捷键；打开方式在设置里切换，按设备保存。
 4. VSCode 式 keymap 已实现：用户覆盖、组合键、冲突检测；`Ctrl+F4` 等可由用户自行映射。
 

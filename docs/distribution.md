@@ -1,7 +1,7 @@
 # KBO 分发策略
 
 日期：2026-12-09  
-状态：方向已定，发布流程未开始
+状态：方向已定；Rust 迁移完成（`src/` 已删除），npm 发布流程未开始
 
 ## 1. 结论
 
@@ -18,60 +18,42 @@ PC 桌面壳（Tauri）          GitHub Release 分发；不进 npm
 | 产物 | 内容 | 分发 | 仓库 |
 |---|---|---|---|
 | `kbo` | CLI、Web UI、Base/Vault/Sync/Snapshot 核心 | GitHub + 后期 npm | 公开 |
-| `desktop/` | Electron 壳、安装包、自动更新 | GitHub Release | 同一个公开仓库 |
+| `apps/gui/`、`apps/cli/` | Tauri 2 壳、Rust CLI、安装包 | GitHub Release | 同一个公开仓库 |
 | `kbo-mobile` | RN App + WebView 阅读器 | 私有 | 私有 |
 
 Market 对比页、商店文案、截图只留在本地工作区，不进公开仓库。
 
-npm 的 `kbo` 包只包含核心、CLI 和 Web service；`desktop/` 不在 `files` 里，也不会进 npm。开发期可以继续用当前 monorepo。
+npm 的 `kbo` 包只包含核心、CLI 和 Web service；`apps/gui/` 不在 `files` 里，也不会进 npm。开发期可以继续用当前 monorepo。
 
 ## 3. npm 策略
 
-- `kbo@0.0.1` 保留为占位，不发布开发中的版本。
-- 开发期用 `npm pack` + 本地安装验证，不消耗公开版本号。
-- 需要给外部测试时，发到 `next` dist-tag，不覆盖 `latest`：
-
-```bash
-npm publish --tag next
-npm i -g kbo@next
-```
-
-- 版本节奏：
-  - `0.0.2`：打包骨架，能 `npm pack` 并在干净机器装成功。
-  - `0.0.3`：`kbo web` 可用，阅读 + Base 管理基本闭环。
-  - `0.1.0`：同步/快照/搜索达到日常可用，再考虑 `latest`。
-
-npm 版本不可撤回，失败版本不要发公开号。
+- `kbo@0.0.1` 保留为占位；当前 CLI 是 Rust 二进制，不再产出 `dist-cli/kbo.mjs`，因此暂不通过 npm 分发 CLI。
+- 如果以后需要 npm 分发，应另行设计安装器（按平台下载/打包 Rust 二进制与 `snapshot-crypto`），不要在仓库里恢复 TS CLI 构建。
+- 发布前先在干净机器验证安装包与 `kbo --help` / `kbo web`。
 
 ## 4. 包内容
 
-`kbo` npm 包只包含 CLI 与 Web：
+当前发布包目标（GitHub Release）：
 
 ```text
-dist-cli/kbo.mjs        CLI 入口
-dist/reader.html        阅读页
-dist/base.html          Base 管理页
-dist/assets/*           前端资源
-bin/kbo                 启动脚本
+kbo                      Rust CLI 二进制
+snapshot-crypto          age 快照 helper
+dist/reader.html         阅读页
+dist/base.html           Base 管理页
+dist/assets/*            前端资源
 ```
 
-不带 Tauri 壳、不带移动端、不带示例 Vault。
+不含 Tauri 壳、示例 Vault 或任何密钥。运行时依赖：`git`（Git 同步）、`tar` + `zstd`（快照）或系统等价工具、系统凭据库（可选）。
 
-还需要解决：
+## 5. PC 壳：Tauri 2
 
-1. `snapshot-crypto` 平台二进制：按平台 optionalDependencies，或安装时从 GitHub Release 下载。
-2. `tar` / `zstd`：改 gzip，或随包带 zstd 二进制。
-3. `git` / `rclone`：系统依赖，安装后 Doctor 检测并提示。
-4. 包体积与 Node 版本：`>=22`。
+当前方案是 Tauri 2，Electron 与 Node host sidecar 均已移除。Rust 壳（`apps/gui/`）持有 `Arc<service::AppState>`，经 Tauri `invoke('base_call')` 直调 Rust 后端（`crates/base`、`crates/vault`、`crates/service`）；`dist/` 作为 `frontendDist` 加载，不开 HTTP 端口。CLI 为 `apps/cli/`（Rust，clap）。
 
-## 5. PC 壳：Electron
-
-当前方案是 Electron。main process 直接持有 `BaseService`、scheduler 和 IPC，加载 `dist/` 里的阅读器与管理页。
-
-- `desktop/` 放在同一个仓库，安装包只走 GitHub Release。
-- 打包工具优先考虑 Electron Forge：官方工具链，Windows 用 Squirrel，macOS 用 DMG/ZIP，GitHub publisher 原生支持。
-- 如果后面需要 NSIS、MSI 或更细的安装器控制，再评估 electron-builder。
-- Tauri 已经评估过，不作为当前方案；核心是 Node 服务，Tauri 需要 sidecar 或 Rust 重写。
+- `apps/gui/`、`apps/cli/` 与 `crates/*` 放在同一个仓库，安装包只走 GitHub Release。
+- 打包工具用 Tauri CLI（`pnpm desktop:build`）：Windows NSIS/MSI，macOS DMG/App，Linux AppImage/deb 按需。
+- Rust 后端不再需要 Node host sidecar / `--build-sea` / `externalBin`；Node 仅用于 Vite 前端构建与 TypeScript 类型检查。
+- 迁移已完成：Rust 后端覆盖 Base/Vault/Reader/CLI、sync(Git)、snapshot、AI、secrets、materials、MCP、`kbo web`；旧 TS `src/` 已删除。剩余工作为 WebDAV/S3 provider、模板安装、AI 写入提案与安装包签名。
+- 详细结构见 [desktop.md](desktop.md)。
 
 Windows 不签名可以先出测试包，SmartScreen 可能提示；正式发布再买代码签名证书。macOS 未签名也能出 DMG，但 Gatekeeper 会拦截，正式分发需要 Developer ID + notarization。
 
@@ -80,8 +62,8 @@ Windows 不签名可以先出测试包，SmartScreen 可能提示；正式发布
 核心：
 
 - Source archive。
-- `kbo-<version>.tgz`（npm pack 产物）。
-- 可选：各平台独立 `kbo` 可执行文件。
+- Linux x64 包 `kbo-<version>-linux-x64.tar.gz`（`kbo` + `snapshot-crypto` + `dist/`）。
+- 可选：Windows/macOS 平台独立 `kbo` 可执行文件（后续补齐）。
 
 桌面：
 
@@ -89,7 +71,7 @@ Windows 不签名可以先出测试包，SmartScreen 可能提示；正式发布
 - macOS `.dmg`（签名/公证以后）。
 - Linux `.AppImage` / `.deb`（按需）。
 
-Release notes 写清楚：npm 包是什么、桌面壳是什么、移动端不公开。
+Release notes 写清楚：包内含 CLI/Web 资源、桌面壳是什么、移动端不公开。
 
 ## 7. 许可证与品牌
 
@@ -115,21 +97,21 @@ Release notes 写清楚：npm 包是什么、桌面壳是什么、移动端不�
 1. `kbo web` 的 Base 管理动作补齐（同步/快照按钮已有一半）。
 2. 同步可靠性：文件锁、`sync-status` / `unlink`、状态库。
 3. 搜索索引，几千篇以上才可用。
-4. `npm pack` 本地安装验证。
-5. Tauri sidecar 可行性验证。
+4. 本地安装验证与平台发布包（当前 Release workflow 产出 Linux x64 tar.gz）。
+5. 已完成：Tauri 2 壳 + Rust 后端完整迁移（`apps/gui/`、`apps/cli/`、`crates/base`、`crates/vault`、`crates/service`、`web/`），无 Node host sidecar，旧 TS `src/` 已删除。
 6. 再拆仓库、发 GitHub Release。
 
 ## macOS 签名与公证
 
-Electron 桌面版要出可直接分发的 `.dmg`，需要：
+Tauri 桌面版要出可直接分发的 `.dmg`，需要：
 
 | 项 | 用途 | 来源 |
 |---|---|---|
-| Developer ID Application 证书 `.p12` | 签名 app 和内部二进制 | Apple Developer 证书 |
-| `CSC_LINK` / `CSC_KEY_PASSWORD` | electron-builder 导入证书 | GitHub Secrets |
+| Developer ID Application 证书 `.p12` | 签名 app 与 Tauri 二进制 | Apple Developer 证书 |
+| `APPLE_CERTIFICATE` / `APPLE_CERTIFICATE_PASSWORD` | Tauri CLI 导入证书 | GitHub Secrets |
+| `APPLE_SIGNING_IDENTITY` / `APPLE_TEAM_ID` | 签名身份与 Team 选择 | Apple Developer 账号 |
 | App Store Connect API Key `.p8` | notarytool 公证 | App Store Connect |
-| `APPLE_API_KEY` / `APPLE_API_KEY_ID` / `APPLE_API_ISSUER` | electron-builder 公证环境变量 | GitHub Secrets |
-| Team ID | 证书选择、部分公证场景 | Apple Developer 账号 |
+| `APPLE_API_KEY` / `APPLE_API_KEY_ID` / `APPLE_API_ISSUER` | Tauri notarization 环境变量 | GitHub Secrets |
 
 已有 App Store Connect API Key 可以复用于 notarytool；证书需要单独创建或从 Mac 钥匙串导出。
 

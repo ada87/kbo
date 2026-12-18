@@ -1,7 +1,7 @@
 # 内置 AI 助理（BYOK）
 
 日期：2026-12-09  
-状态：M11.1–M11.3 已实现（只读聊天 MVP）；写入提案未实现  
+状态：Rust 后端已实现 M11.1–M11.3（BYOK、只读问答、工具调用、会话、模型列表与缓存）；写入提案未实现  
 关联：[vault-base-requirements.md](vault-base-requirements.md)、[vault-base-roadmap.md](vault-base-roadmap.md)、[secrets.md](secrets.md)、[frontend-selection.md](frontend-selection.md)
 
 > 一句话：**AI 负责提议，用户负责落笔。**
@@ -13,10 +13,10 @@ KBO 需要一个内置的“图书管理员”对话，作为文档库的主要�
 | 决策 | 内容 |
 |---|---|
 | 定位 | 用户在场的内置助理，管理文档，不管理 Base |
-| 密钥 | BYOK；API Key 存 OS 凭据（Electron `safeStorage` / 手机 Keychain）；不进 Base 或会话 |
+| 密钥 | BYOK；API Key 存 OS 凭据（桌面壳 / 启用 OS 凭据的 `kbo web`）或会话内存（无 keyring 时），不进 Base 或会话 |
 | 写权限 | 默认只读；写操作“提案 → 用户确认 → 应用”（M11.4+） |
-| 运行位置 | Node 核心（Electron main / `kbo web` 服务），不跑在浏览器 |
-| 传输 | Electron IPC 事件流；Web 用 SSE |
+| 运行位置 | Rust 后端（Tauri 桌面壳直连 / `kbo web` 服务），`crates/service/src/ai/` |
+| 传输 | Tauri command + `ai:event` 事件流；Web 用 SSE |
 | 界面 | 独立 `ai.html`，Tailwind + Headless UI |
 | 会话 | 存 `~/.kbo/ai/`，本机私有；不进 Base、不进 Git、不同步 |
 | 模型 | OpenAI-compatible + Anthropic 两种模式，预设 + 自定义 |
@@ -50,22 +50,22 @@ KBO 需要一个内置的“图书管理员”对话，作为文档库的主要�
 
 ```text
 ai.html（React + Tailwind + Headless UI）
-  └─ src/base/ui API + src/ai/ui/chatClient.ts
-       ├─ Electron：preload IPC（start / stop / event）
+  └─ web/lib/api.ts + web/lib/chatClient.ts
+       ├─ Tauri：invoke（ai_start / ai_stop）+ listen('ai:event')
        └─ Browser：POST /api/ai/chat（SSE）+ /api/ai/*
             ↓
-       runAssistant（Node 核心，src/ai/）
-         ├─ provider（Vercel AI SDK）
-         ├─ tools（BaseDocumentStore）
-         ├─ sessions（~/.kbo/ai/）
+       service::AppState::start_ai_chat（crates/service/src/ai/）
+         ├─ provider（ureq：OpenAI-compatible / Anthropic + tool loop）
+         ├─ tools（BaseDocumentStore / MaterialsService）
+         ├─ sessions（~/.kbo/ai/sessions/）
          └─ AiKeyStore（OS 凭据 / 会话 Key）
 ```
 
 原则：
 
-- 模型请求、密钥、工具执行全部在 Node 进程内完成。
+- 模型请求、密钥、工具执行全部在 Rust 后端内完成。
 - 渲染进程只发送“用户消息 + 会话 ID”，接收事件流，不接触 Key。
-- 与 `src/base/ui` 的双传输保持一致：页面不关心 Electron 还是 HTTP。
+- 与 `web/lib/api.ts` 的双传输保持一致：页面不关心桌面壳还是 HTTP。
 
 ## 5. 数据模型与存储
 
@@ -104,7 +104,7 @@ API Key 不经过 Secure Materials，也不进 `secrets.enc`。
 
 | 平台 | 存储 |
 |---|---|
-| Electron | `safeStorage` + `userData/ai-keys.bin`（DPAPI / Keychain） |
+| Tauri 桌面壳 | OS 凭据库 `com.xdnote.kbo/ai-keys`（Rust `keyring`；不可用时退化为会话内存） |
 | `kbo web` | 进程内存；`KBO_AI_KEY` 可在启动时注入 |
 | 手机 | OS Keychain / Keystore（后续） |
 
@@ -194,7 +194,7 @@ diff                        9.0.x
 - **OpenCode Go / Zen**：必须带 `x-opencode-session`。KBO 对每个聊天会话使用稳定的 `ses_<sessionId>`；测试连接和拉模型列表使用临时 UUID。同时发送 `User-Agent: kbo/0.1.0`。
 - **OpenRouter**：发送 `X-OpenRouter-Title: kbo/0.1.0` 和 `HTTP-Referer: https://github.com/ada87/kbo`。
 
-这些头由 `src/ai/provider.ts` 的 `aiAttributionHeaders` 统一注入；不要在 UI 或会话文件里重复配置。
+这些头由 `crates/service/src/ai/provider.rs` 的 `attribution_headers` 统一注入；不要在 UI 或会话文件里重复配置。
 
 ## 7. 工具集
 
@@ -275,7 +275,7 @@ type AiEvent =
   | { type: 'error'; code: string; message: string };
 ```
 
-- Electron：`ipcRenderer.invoke('ai:start', request)` 启动，主进程通过 `webContents.send('ai:event', { requestId, event })` 推送；`ai:stop` 中止。
+- Tauri：`invoke('ai_start', { request })` 启动，host 事件经 Rust `app.emit('ai:event', { requestId, event })` 推送；`invoke('ai_stop', { requestId })` 中止。
 - Web：`POST /api/ai/chat`，`Content-Type: text/event-stream`；请求关闭即中止。
 - 停止后保留已生成内容；错误写入消息 parts。
 
@@ -315,7 +315,7 @@ M11.3 已实现两栏；右侧上下文面板未做。
   2. 填写 API Key；自定义端点再填 Base URL / 协议。
   3. 拉取模型列表或手动填写，测试连接后保存。
 - 未初始化 Secure Materials 不影响 BYOK；模型 Key 走 OS 凭据。
-- `kbo web` 的 Key 仅在本次进程有效；需要持久化时使用 `KBO_AI_KEY` 或改用 Electron。
+- `kbo web` 的 Key 仅在本次进程有效；需要持久化时使用 `KBO_AI_KEY` 或改用 Tauri 桌面壳。
 - 不缓存设备密码。
 
 ## 11. 上下文与成本
@@ -346,7 +346,7 @@ M11.3 已实现两栏；右侧上下文面板未做。
 |---|---|---|---|
 | M11.1 | Profile + Secrets + 测试连接 + 模型列表 | 已完成 | 能保存 DeepSeek/OpenAI Key，重启后仍在；Key 不回显 |
 | M11.2 | 聊天核心 + 只读工具 + 会话存储 + 流式 | 已完成 | 跨 Vault 提问带引用；停止可用；刷新恢复会话 |
-| M11.3 | `ai.html` + 会话列表 + 引用跳转 | 已完成 | Electron/Web 都能用；点击引用打开对应文档 |
+| M11.3 | `ai.html` + 会话列表 + 引用跳转 | 已完成 | Tauri 桌面壳/Web 都能用；点击引用打开对应文档 |
 | M11.4 | `createDocument` / `updateDocument` 提案 + diff + 应用/冲突 | 未开始 | 提案不自动写；批准后文件正确；冲突不覆盖 |
 | M11.5 | 移动/改名/标签/删除到 `.trash` + 批量批准 | 未开始 | 批量应用有逐条状态；删除可从 `.trash` 恢复 |
 | M11.6 | LLM Wiki 流程 + 导出对话到 Vault + 空态/快捷动作 | 未开始 | `raw/` 消化到 `wiki/`，索引和日志更新；对话可导出 |
@@ -367,7 +367,7 @@ M11.1 可以与 npm 打包/发布并行，不冲突。
 
 ## 15. 已确认
 
-1. **Key 存储**：OS 凭据（Electron `safeStorage`）；`kbo web` 使用会话 Key / `KBO_AI_KEY`。不再使用 `secrets.enc`。
+1. **Key 存储**：OS 凭据（Tauri 桌面壳 keyring）；`kbo web` 使用会话 Key / `KBO_AI_KEY`。不再使用 `secrets.enc`。
 2. **写操作**：提案 + 审批。M11.4 起实现，模型仍然不能直接写文件。
 3. **首版范围**：只读聊天 MVP（M11.1–M11.3）。已完成。
 4. **入口**：先做独立 AI 页；Reader 的“问 AI”带上 `vault` / `path` 进入同一页。Reader 侧栏后续再做。
@@ -376,16 +376,15 @@ M11.1 可以与 npm 打包/发布并行，不冲突。
 
 已完成：
 
-- Provider profile：`~/.kbo/ai.json`；Key 存 OS 凭据（Electron `safeStorage`），`kbo web` 使用会话 Key / `KBO_AI_KEY`。
+- Provider profile：`~/.kbo/ai.json`；Key 存 OS 凭据（Tauri 桌面壳 keyring），`kbo web` 使用会话 Key / `KBO_AI_KEY`。
 - 添加模型三步向导：服务商 → 凭证 → 模型/测试；支持未保存草稿直接测试和拉模型。
 - 预设：DeepSeek、OpenCode Go/Zen、OpenAI、Anthropic、OpenRouter、Moonshot、GLM、Gemini、SiliconFlow、自定义。
 - 模型列表拉取 + 24h 缓存；测试连接；默认模型。
 - 聊天核心：`streamText`、工具调用（`listVaults`、`searchDocuments`、`listRecent`、`readDocument`）、停止、会话文件、token 用量。
-- 传输：Electron IPC 事件流；`kbo web` 的 `POST /api/ai/chat` SSE。
+- 传输：Tauri command + `ai:event` 事件流；`kbo web` 的 `POST /api/ai/chat` SSE。
 - UI：`ai.html`；会话列表、消息流、思考折叠、工具行、引用跳转、模型设置弹窗、主题切换。
 - Reader 深链：`/reader.html?vault=<id>&path=<path>`。
-- 测试：`src/ai/*.test.ts`、`src/base/http/*.test.ts`。
-- CLI ESM 打包时把 `@vercel/oidc` 指向 `src/shims/vercel-oidc.ts`：KBO 不使用 Vercel AI Gateway，避免该包的动态 `require` 破坏 esbuild 的 ESM 输出。
+- 测试：`crates/service/tests/features.rs`（mock provider/模型列表/聊天事件流）、`crates/service/tests/features.rs` 中的 HTTP/MCP 测试。
 
 环境变量（测试/多实例）：
 

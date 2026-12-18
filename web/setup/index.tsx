@@ -1,12 +1,12 @@
 import { useEffect, useState, type FC } from 'react';
 import { createRoot } from 'react-dom/client';
-import { API } from '../../src/base/ui';
+import { API } from '../lib/api';
 import { Welcome } from './Welcome';
 import { LocalMode } from './LocalMode';
 import { SyncMode } from './SyncMode';
 
-import type { StartupState } from '../../src/base/dispatch';
-import type { VaultSummary } from '../../src/vault/baseDocumentStore';
+import type { StartupState } from '../lib/types';
+import type { VaultSummary } from '../lib/types';
 import '../app.css';
 
 type Step = 'welcome' | 'local' | 'sync';

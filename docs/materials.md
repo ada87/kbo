@@ -65,11 +65,11 @@
 
 ## 3. 访问规则
 
-实现：`src/materials/access.ts`
+实现：`crates/service/src/materials.rs`
 
 - 只允许读取已登记根目录内的文件；`realpath` 后做前缀校验，`..`、绝对路径、符号链接逃逸都拒绝。
 - 跳过隐藏文件和隐藏目录（`.git`、`.kbo`、`.env` 等），避免误读密钥。
-- 固定跳过：`node_modules`、`dist`、`dist-cli`、`dist-electron`、`out`、`target`、`build`、`coverage`、`.next`、`.nuxt`、`.cache`、`.venv`、`venv`、`__pycache__`、`vendor`。
+- 固定跳过：`node_modules`、`dist`、`dist-cli`、`out`、`target`、`build`、`coverage`、`.next`、`.nuxt`、`.cache`、`.venv`、`venv`、`__pycache__`、`vendor`。
 - 上限：单次扫描 2000 个文件、深度 8；搜索单文件 256 KB；读取单文件 1 MB，输出截断 40,000 字符。
 - 二进制（含 NUL 字节）拒绝读取。
 - 不写文件、不执行命令、不跟随目录外的链接。

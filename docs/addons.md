@@ -78,7 +78,7 @@ Add-ons（默认关闭，用户显式开启）
 
 ```powershell
 pnpm typecheck
-pnpm test   # src/addons/store.test.ts
+pnpm test   # 含 crates/service/tests/features.rs 的 secrets/materials/addons 覆盖
 ```
 
 手工验证：

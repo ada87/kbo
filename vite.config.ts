@@ -23,6 +23,9 @@ export default defineConfig({
     },
   },
   server: {
+    host: '127.0.0.1',
+    port: 5181,
+    strictPort: true,
     proxy: {
       '/api/base': { target: baseApi, changeOrigin: false },
       '/api/docs': { target: baseApi, changeOrigin: false },

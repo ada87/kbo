@@ -4,47 +4,37 @@
   "private": true,
   "description": "KBO — Knowledge Base Organizer. Local-first knowledge base with built-in sync, snapshots, CLI and a local web reader.",
   "license": "MIT",
-  "bin": {
-    "kbo": "dist-cli/kbo.mjs"
-  },
   "engines": {
     "node": ">=22"
   },
-  "files": [
-    "dist",
-    "dist-cli"
-  ],
   "scripts": {
     "dev": "vite",
-    "dev:base": "tsx watch scripts/baseDevServer.ts",
+    "dev:base": "pnpm kbo web --port 5191 --no-open --no-sync",
     "web:build": "vite build",
     "web:preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "tsx scripts/runTests.ts",
-    "kbo": "tsx scripts/kbo.ts",
-    "kbo:web": "tsx scripts/kbo.ts web",
-    "kbo:build": "esbuild scripts/kbo.ts --bundle --platform=node --format=esm --target=node22 --alias:@vercel/oidc=./src/shims/vercelOidc.ts --banner:js=\"#!/usr/bin/env node\" --outfile=dist-cli/kbo.mjs"
+    "test": "cargo test --workspace --exclude gui",
+    "kbo": "cargo run -q -p cli --",
+    "kbo:web": "pnpm kbo web",
+    "desktop:dev": "tauri dev --config apps/gui/tauri.conf.json",
+    "desktop:build": "tauri build --config apps/gui/tauri.conf.json"
   },
   "devDependencies": {
-    "@ai-sdk/anthropic": "^4.0.118",
-    "@ai-sdk/openai-compatible": "^3.0.102",
     "@headlessui/react": "^2.2.10",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/cli": "2.13.1",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
-    "ai": "^7.1.3",
-    "esbuild": "0.28.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vite": "8.3.8",
-    "zod": "4.6.7",
     "zustand": "^5.1.0"
   }
 }

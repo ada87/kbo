@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { API } from '../../src/base/ui';
-import type { AddonId, Addons } from '../../src/addons/types';
+import { API } from '../lib/api';
+import type { AddonId, Addons } from '../lib/types';
 
 const INITIAL: Addons = {
   version: 1,

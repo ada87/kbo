@@ -45,7 +45,7 @@ kbo secret init
 ```text
 kbo secret unlock        # 交互输入
 KBO_SECRETS_PASSPHRASE   # 自动化场景
-GUI / Electron           # 启动时弹一次
+GUI / 桌面壳             # 启动时弹一次
 ```
 
 存储格式：
@@ -115,7 +115,7 @@ CLI / 自动化：仍可用 KBO_SNAPSHOT_PASSPHRASE 覆盖。
 - 密码修改 = 重新加密整个文件。
 - 忘记密码不可恢复；只能导出加密备份。
 
-以后可选 OS keychain 解锁（Windows Credential Manager / macOS Keychain / Electron `safeStorage`），但 CLI 始终保留设备密码路径。
+以后可选 OS keychain 解锁（Windows Credential Manager / macOS Keychain / Tauri 壳 keyring），但 CLI 始终保留设备密码路径。
 
 ## 4. 命令（当前实现）
 
@@ -226,7 +226,7 @@ requestSecret { id: "apple-asc", reason: "查询 App Store 版本" }
 ### 6.1 内置 AI 助理（已解耦）
 
 - BYOK API Key 不再存 `secrets.enc`，也不依赖设备密码。
-- Electron 使用 `safeStorage` + `userData/ai-keys.bin`；`kbo web` 使用会话 Key 或 `KBO_AI_KEY`。
+- Tauri Rust 后端与 `kbo web`（启用 OS 凭据时）使用 OS 凭据库 `com.xdnote.kbo/ai-keys`；无 keyring 时使用会话 Key，`kbo web` 也可用 `KBO_AI_KEY` 启动注入。
 - Secure Materials 与 BYOK 是两套独立能力：锁定材料不影响模型调用。
 - 删除 AI profile 会同步删除对应 OS 凭据。
 - 详见 [ai-assistant.md](ai-assistant.md)。
@@ -239,19 +239,19 @@ PC 管理页的 Secrets 卡片：
 - 已实现：列表（name、scope、字段名）。
 - 已实现：新增 secret、动态字段、删除、Reveal。
 - 已实现：Secrets 页面与 Reader 页互相跳转。
-- 已实现：Electron 可选“本机记住设备密码”，见 7.1。
+- 已实现（Rust）：可选“本机记住设备密码”，见 7.1。
 - 未实现：编辑已有条目、审计列表、最近使用时间展示。
 
-### 7.1 本机记住解锁（Electron）
+### 7.1 本机记住解锁（Tauri 桌面壳）
 
-设备密码本身仍然不写入 `secrets.enc`，程序无法从该文件还原密码。为了让 Secure Materials 不必每次启动手动解锁，Electron 可以额外保存一份 **由操作系统凭据保护** 的密码副本：
+设备密码本身仍然不写入 `secrets.enc`，程序无法从该文件还原密码。为了让 Secure Materials 不必每次启动手动解锁，桌面壳可以额外保存一份 **由操作系统凭据保护** 的密码副本：
 
-- Windows 使用 DPAPI，macOS 使用 Keychain；通过 Electron `safeStorage` 加解密。
-- 文件位置：Electron `userData/secrets-unlock.bin`，不在 Base、不在 Vault、不进 Git。
+- Windows 使用 Credential Manager，macOS 使用 Keychain，Linux 使用 Secret Service；由 Rust 后端（`keyring` crate）读写，不可用时回退到手动解锁。
+- 位置：OS 凭据库 `com.xdnote.kbo/secrets-unlock`，不落盘到 Base、Vault、Git 或 `KBO_HOME`。
 - 仅在用户勾选“Remember on this device”时保存；默认关闭。
-- 启动时自动解密并调用 `SecretSession.unlock`；失败或文件损坏则回退到手动解锁并删除副本。
-- 在 Base 点 **Lock** 会同时删除这份副本；下次启动恢复手动解锁。
-- `kbo web` 没有 Electron `safeStorage`，仍使用手动解锁或 `KBO_SECRETS_PASSPHRASE`（CLI 场景）。
+- 启动时由 Rust 后端读取并调用解锁；失败则回退到手动解锁并删除条目。
+- 在 Base 点 **Lock** 会同时删除这个条目；下次启动恢复手动解锁。
+- `kbo web` 默认不启用 OS 凭据（`use_os_credentials=false`），使用手动解锁；CLI 场景可用 `KBO_SECRETS_PASSPHRASE`。
 - 安全边界：它防的是“把 `secrets.enc` 文件拷走”，不防同用户、同机器上的恶意进程；这是 opt-in 的便利性取舍。
 
 ## 8. 与 system_setting 的关系
@@ -272,7 +272,7 @@ PC 管理页的 Secrets 卡片：
 | Agent 通过 shell 调 `secret get` | 默认不显示；`--reveal` 要确认 |
 | 备份把 secrets 带进 Vault | secrets 不在 Vault 内；快照排除 |
 | 明文进日志 | 统一 redaction；命令不回显 |
-| Electron 本机记住设备密码 | 仅 opt-in；OS 凭据加密；同用户/同机恶意进程仍可解密；Lock 清除 |
+| 桌面壳本机记住设备密码 | 仅 opt-in；OS 凭据库保护；同用户/同机恶意进程仍可读取；Lock 清除 |
 
 要明确：设备密码防的是“文件被拿走”和“误用”，不是防同用户的恶意程序。
 

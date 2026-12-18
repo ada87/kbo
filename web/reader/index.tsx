@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { API } from '../../src/base/ui';
+import { API } from '../lib/api';
 import { useTheme } from '../common/useTheme';
 import { AppShell } from '../shell/AppShell';
 import '../reader.css';

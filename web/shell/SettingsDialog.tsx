@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import type { AddonId, Addons } from '../../src/addons/types';
-import type { OpenMode, UiPrefs } from '../../src/ui/prefs';
-import type { VaultSummary } from '../../src/vault/baseDocumentStore';
+import type { AddonId, Addons } from '../lib/types';
+import type { OpenMode, UiPrefs } from '../lib/types';
+import type { VaultSummary } from '../lib/types';
 import type { ShellCommandId } from './commands';
 import { SHELL_COMMANDS, formatShortcut } from './commands';
 import { openModeFor } from './routing';

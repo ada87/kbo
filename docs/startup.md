@@ -82,7 +82,7 @@ Base 页面就是设置页的一部分，按 VSCode 的三层空间理解：
 
 ```powershell
 pnpm typecheck
-pnpm test        # src/base/dispatch.test.ts
+pnpm test        # 含 crates/service/tests/features.rs 的 Material/HTTP/MCP 测试
 pnpm web:build
 ```
 

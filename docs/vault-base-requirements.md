@@ -638,7 +638,7 @@ v1 只暴露四个工具：
 ### 8.3 内置 AI 助理（M11）
 
 - 用户在场的内置对话，是文档库管理的主要入口；不是外部 Agent，也不是 Base 控制面。
-- BYOK：API Key 存 OS 凭据（Electron `safeStorage`，手机 Keychain）；不进 `base.json`、`secrets.enc` 或会话；已有 Key 不回显。
+- BYOK：API Key 存 OS 凭据（Tauri 壳 keyring，手机 Keychain）；不进 `base.json`、`secrets.enc` 或会话；已有 Key 不回显。
 - 默认只读；写操作只生成提案，用户批准后由核心应用。
 - 提案类型：`createDocument`、`updateDocument`（带 `expectedHash`）、`moveDocument`、`deleteDocument`（到 `.trash`）、`setDocumentTags`。
 - 不能调用 Base 管理、secrets 读取、shell、任意文件；不做无人值守执行。
@@ -688,7 +688,7 @@ Git
 - `Ctrl+R`：Vault 切换器；`Ctrl+,`：设置与管理；`Ctrl+Shift+P`：命令面板。
 - Vault 打开方式：`reader` / `agent` / `workspace`；首次引导，后续恢复最近 Vault。
 - 打开方式按设备保存：电脑默认 `agent`，手机默认 `reader`；在设置里切换，不设专用快捷键。
-- `Ctrl+W` 在 Electron 关闭标签，最后一个标签回欢迎页；`Ctrl+O` 预留给 Open Folder as Vault，当前不实现。
+- `Ctrl+W` 在桌面壳关闭标签，最后一个标签回欢迎页；`Ctrl+O` 预留给 Open Folder as Vault，当前不实现。
 - 后续支持 VSCode 式 keymap：用户覆盖、组合键、冲突检测。
 - 普通材料与加密材料分离；BYOK 与设备密码解耦。
 - 浏览器保留键在 `kbo web` 中降级为按钮或命令面板。
@@ -741,23 +741,23 @@ Git
 
 - **WebDAV/S3 引擎**：v1 建议内部用 rclone，UI 隐藏；通过 `CloudProvider` 抽象，后续可替换原生实现。
 - **S3 范围**：S3-compatible，支持自定义 endpoint；覆盖 AWS S3、MinIO、Cloudflare R2、Backblaze B2。
-- **快照工具**：v1 `tar.zst + age` passphrase；Rust `native/snapshot-crypto` 调 age crate，passphrase 从 stdin 读取；restic 等增量方案后续考虑。
+- **快照工具**：v1 `tar.zst + age` passphrase；Rust `crates/snapshot-crypto` 调 age crate，passphrase 从 stdin 读取；restic 等增量方案后续考虑。
 - **快照密钥**：passphrase；设备本地可选记住，不写入 Base。
 - **快照执行**：`LocalSnapshotStore`、`NodeSnapshotFileLister`、`TarZstdArchiver`、`SnapshotService`；restore 前 checksum + manifest/hash 校验，目标目录改名 `.bak-<timestamp>` 后原子替换。
 - **模板**：v1 内置 `plain`、`llm-wiki`；支持本地目录、Git、tar 压缩包导入；`template.json` + `template.lock` + 包级 sha256；脚本/可执行文件/符号链接禁用；v1 应用只支持新建 Vault，`add-missing` / `upgrade` 后续；在线 registry 以后复用同一格式。
-- **同步 hook**：v1 只做内置 `guard` / `observer`；类型在 `src/sync/hooks.ts`；用户 hook 后续用声明式规则，不执行任意 shell。
+- **同步 hook**：v1 只做内置 `guard` / `observer`；用户 hook 后续用声明式规则，不执行任意 shell（尚未迁移到 Rust）。
 - **Base 存储**：一个 `base.json`，放在 Base 仓库根目录；`FileBaseStore` 读写，tmp + rename 原子替换，写入前校验 schema 和凭据字段。Base 不再是 SQLite。
-- **Base 便携格式**：内容就是 `base.json`；`src/base/portable.ts` 仍提供带 checksum 的导出/导入封装。
+- **Base 便携格式**：内容就是 `base.json`；带 checksum 的导出/导入封装尚未迁移到 Rust。
 - **CLI/MCP**：`kbo --base <path>` 读 Base，按本机 replica 解析 Vault；`mcp` 走 stdio JSON-RPC，无端口；`listVaults` 返回 Base 与可用 Vault；`searchDocuments` / `listRecent` / `readDocument` 支持 `vaultId`，缺省时跨 Vault；默认只读，`--allow-write` 才暴露 create；不提供 Base 管理工具。
-- **AI 助理**：核心在 `src/ai/`；Electron 走 IPC 事件流，Web 走 SSE；`ai` SDK + OpenAI-compatible / Anthropic 两种模式；profile 在 `~/.kbo/ai.json`，Key 在 OS 凭据（Electron `safeStorage`；Web 用 `KBO_AI_KEY` / 会话 Key），会话在 `~/.kbo/ai/sessions/`；写入只产生提案，应用时校验 hash 并原子写；不做 Base 管理与无人值守执行。
+- **AI 助理**：Rust 后端（`crates/service/src/ai/`）经 Tauri command + 事件流或 `kbo web` 的 SSE 提供；支持 OpenAI-compatible / Anthropic 两种模式；profile 在 `~/.kbo/ai.json`，Key 在 OS 凭据库或会话内存，会话在 `~/.kbo/ai/sessions/`，模型缓存在 `~/.kbo/ai/models.json`；写入只产生提案，应用时校验 hash 并原子写；不做 Base 管理与无人值守执行。当前写入/提案尚未实现。
 - **KBO web**：`kbo web --base <path>` 启动仅绑定 `127.0.0.1` 的本地服务；一次性 token 换 HttpOnly cookie，`/api/*` 校验 cookie 或 Bearer；`/api/docs/*` 只读；`/` 打开阅读页，`/base.html` 是管理页；终端关闭即停止。
 - **PC GUI**：`BaseService` + `FileBaseStore`；dev 模式用独立 Base dev server（默认 `127.0.0.1:5191`）+ Vite `/api/base` proxy；管理 devices/vaults/replicas/sync/backup/doctor；不暴露给 Agent。
-- **PC 壳**：Electron main 直接持有 `BaseService` 和 scheduler；renderer 通过 preload IPC 调 `dispatchBaseAction`；`app://` 提供 `dist/` 静态资源，不开 HTTP 端口；`KBO_ELECTRON_SMOKE=1` 做无窗口冒烟。未来若换 Tauri，不带 Node sidecar，按 Rust 服务层重写排期，不视为无缝迁移。
+- **PC 壳**：Tauri 2 Rust 壳（`apps/gui/`）持有 `Arc<service::AppState>`；renderer 通过 Tauri `invoke` 调 `base_call`，由 `crates/service` 分发到 `crates/base`（Base 配置/doctor/BaseService/同步/快照）与 `crates/vault`（文档读取/检测）；`dist/` 作为 `frontendDist` 加载，不开 HTTP 端口、不使用 Node host sidecar。Rust CLI 在 `apps/cli/`。Rust 后端已覆盖 Base/Vault/Reader/CLI、UI 偏好/addons、sync(Git)/snapshot/AI/secrets/materials/MCP/`kbo web`；原 TS `src/` 已删除。WebDAV/S3 同步、模板安装、写入提案等列为后续工作。
 - **同步执行**：`BaseService.syncVault` → `runVaultSync` → `GitSyncProvider`；支持 dry run、autoCommit、autoPush、互斥锁；结果写回 `replica.status` / `lastSyncAt` / `lastSyncError`；WebDAV/S3 尚未接线，返回 `NOT_IMPLEMENTED`。CLI 有 `kbo sync`，MCP 不暴露。
 - **同步触发**：`BaseSyncScheduler` 在 Base 启动时执行 `onOpen`；`interval` 按每个 Vault 的 `intervalMinutes`（默认 30，最小 5）调度；`manual` 只能显式触发。失败只写日志和 replica 状态，不阻塞其他 Vault。
 - **快照执行**：`BaseService.createSnapshot` / `listSnapshots` / `restoreSnapshot` → `runVaultSnapshot`；age passphrase 只来自环境变量或 GUI 输入；`beforeSync` 开启时同步前自动快照，缺少 passphrase 拒绝同步；retention 在创建后执行。CLI 有 `kbo snapshot`，GUI 有 `Snapshot now` / `List`，restore 仅 CLI。
 - **首开/加入**：`kbo init` 创建 `base.json`；`kbo join` upsert 设备和 replica，`--clone` 只对 Git Vault 生效且拒绝非空非 git 目录；重复 join 幂等。
-- **PC 壳**：Electron main 直接持有 `BaseService` 和 scheduler；renderer 通过 preload IPC 调 `dispatchBaseAction`；`app://` 提供 `dist/` 静态资源，不开 HTTP 端口；`KBO_ELECTRON_SMOKE=1` 做无窗口冒烟。未来若换 Tauri，不带 Node sidecar，按 Rust 服务层重写排期，不视为无缝迁移。
+- **PC 壳**：Tauri 2 Rust 壳（`apps/gui/`）持有 `Arc<service::AppState>`；renderer 通过 Tauri `invoke` 调 `base_call`，由 `crates/service` 分发到 `crates/base`（Base 配置/doctor/BaseService/同步/快照）与 `crates/vault`（文档读取/检测）；`dist/` 作为 `frontendDist` 加载，不开 HTTP 端口、不使用 Node host sidecar。Rust CLI 在 `apps/cli/`。Rust 后端已覆盖 Base/Vault/Reader/CLI、UI 偏好/addons、sync(Git)/snapshot/AI/secrets/materials/MCP/`kbo web`；原 TS `src/` 已删除。WebDAV/S3 同步、模板安装、写入提案等列为后续工作。
 - **设备 DB**：owner 设备写 `devices/<id>/state.db` 快照；其他设备 overwrite 到 `local/peers/<id>/state.db` 只读消费，不回写。
 - **Android**：只读 `listRecent`、`searchDocuments`、`readDocument`；不暴露 create/update/delete、Base 管理或 GUI 自动化；`android-demo/scripts/verify-appfunctions.mjs` 校验 schema。
 - **Base 同步**：Git 手动；加密导出兜底；不做 daemon。

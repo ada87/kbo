@@ -18,6 +18,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "react"]
   },
-  "include": ["src/**/*", "web/**/*", "desktop/src/**/*", "vite.config.ts"],
-  "exclude": ["**/*.test.ts", "**/*.test.tsx"]
+  "include": ["web/**/*", "vite.config.ts"]
 }

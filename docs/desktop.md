@@ -1,105 +1,118 @@
 # Desktop shell
 
-日期：2026-12-09  
-状态：Electron Forge 壳已可打包，签名待接入
+日期：2026-12-18  
+状态：Rust 迁移完成（无 host sidecar）；Tauri 2 壳直连 Rust 后端，旧 TS 核心已删除，安装包签名待接入
 
-## 1. 结构
+## 1. 结论
 
-```text
-desktop/
-  package.json        kbo-desktop，私有，不发 npm
-  forge.config.cjs
-  src/main.ts         Electron main
-  src/preload.ts      contextBridge
-  dist-electron/      esbuild 产物
-  out/                Forge 打包产物
-```
-
-核心仍然在仓库根目录：
+PC 桌面壳使用 **Tauri 2**，后端全部由 **Rust 直接持有状态**，不使用 Node host sidecar；CLI 也是 Rust。
 
 ```text
-src/base/     BaseService、dispatch、scheduler
-src/cli/      kbo CLI
-web/          setup / ai / reader / workspace / base UI
-dist/         Vite 产物，作为 extraResource 打进桌面 app
+apps/gui/（Tauri 2 Rust 壳）   窗口、命令桥、单实例、外链
+apps/cli/                      Rust CLI（clap）：web/init/join/vaults/list/search/read/create/sync/snapshot/secret/mcp
+crates/base/                   schema / base.json store / doctor / BaseService / git / sync / snapshot
+crates/vault/                  FsDocumentStore / BaseDocumentStore / detect
+crates/service/                AppState + base_call dispatch / ui prefs / addons / http / mcp / ai / secrets / materials
+crates/snapshot-crypto/        age 快照 helper（tar --zstd）
+web/                           React + Vite 前端（含 web/lib 传输与共享类型）
 ```
 
-## 2. 边界
+目录结构参考 bau：根 `Cargo.toml` 管理 Rust workspace（members：`apps/gui`、`apps/cli`、`crates/base`、`crates/vault`、`crates/service`、`crates/snapshot-crypto`），Rust 产物统一在根 `target/`。
 
-Electron 只做外壳：
-
-- 创建 `BaseService`，启动 `BaseSyncScheduler`。
-- 注册 `base:call` IPC，调用 `dispatchBaseAction`。
-- 用 `app://` 提供 `dist/` 里的静态页面。
-- 窗口、协议、单实例、退出清理。
-
-核心代码不 import Electron。`dispatchBaseAction`、`BaseService`、HTTP server 都能在没有 Electron 的情况下运行。
-
-Renderer 已经有两种传输：
-
-- `window.KBO.base.call`：Electron preload IPC。
-- `/api/base`、`/api/docs/*`：浏览器 / `kbo web`。
-
-## 3. 为 Tauri 留的通路
-
-未来切 Tauri 时，不改核心，不改 reader，只换壳。两种做法：
-
-### A. Tauri + `kbo web` sidecar
+## 2. 数据流
 
 ```text
-Tauri main -> 启动 kbo web --port 0 --no-open
-           -> 生成 token
-           -> 窗口加载 http://127.0.0.1:<port>/?token=...
+Renderer
+  └─ invoke('base_call', { action, payload })   （浏览器 / kbo web 走 HTTP /api/base）
+       └─ apps/gui/src/commands.rs
+            └─ service::AppState::call(action, payload)
+                 ├─ action 分发（与旧 dispatchBaseAction 同名的 52 个 JSON action）
+                 ├─ crates/base（BaseService / FileBaseStore / doctor / git / 同步 / 快照）
+                 ├─ crates/vault（BaseDocumentStore / FsDocumentStore / detect）
+                 └─ crates/service（prefs / addons / secrets / materials / ai / http / mcp）
 ```
 
-Renderer 走 HTTP，`src/base/ui` 的 `API` 自动选择；核心完全复用。Sidecar 可以是 Bun compile / Node SEA 的单文件，不发 npm。
+- Renderer 不直接碰文件系统；所有 action 经 `AppState` 的 Mutex 串行分发。
+- 桌面壳模式不开 HTTP 端口、无 Node 子进程、无 `window.KBO` preload；`kbo web` 在同一套 `AppState` 外提供 loopback HTTP 服务。
+- `ai_start` / `ai_stop` 通过 Tauri 事件 `ai:event` 传递流式事件；浏览器使用 `POST /api/ai/chat` SSE。
+- 文本生成后端使用阻塞 `ureq` 请求（OpenAI-compatible / Anthropic），支持多步只读工具调用（含 materials 工具，受 addons 开关控制）。
+- `kbo mcp` 使用 stdio JSON-RPC；默认只读，`--allow-write` 才暴露 `createDocument`；Base 管理不暴露。
 
-### B. Tauri command 适配层
+## 3. Rust 模块
 
-```text
-Tauri commands -> dispatchBaseAction
-Renderer       -> 注入一个与 window.KBO.base 同形的 bridge
-```
+| 模块 | 内容 |
+|---|---|
+| `crates/base` | `base.json` schema 与语义校验、原子写、sha256 revision、doctor、`BaseService`（ensure/addDevice/addVault/addReplica/updateSync/updateBackup/joinDevice/syncVault/createSnapshot/restoreSnapshot）、`read_base_git` / `link_base`、Git sync provider、快照归档/加密/保留/恢复 |
+| `crates/vault` | 文档 list/search/read/create、frontmatter/tags、路径安全、`.kbo/idempotency.json`、`BaseDocumentStore`、目录检测 |
+| `crates/service` | `AppState`、`ui.json` 偏好、`addons.json`、secrets 存储与会话（scrypt + AES-256-GCM，OS 凭据库可选）、materials 访问/搜索/读取、AI profile/session/provider/tools、MCP server、axum HTTP server（静态页 + `/api/base` / `/api/docs/*` / `/api/ai/*`） |
+| `apps/gui` | Tauri 2 壳直接 `Arc<AppState>`，`base_call` / `ai_start` / `ai_stop` 调用 Rust 后端 |
+| `apps/cli` | Rust CLI：`web`、`init`、`join`、`vaults`、`list`、`search`、`read`、`create`、`sync`、`snapshot`、`secret`、`mcp` |
 
-Renderer 不需要知道背后是 Electron 还是 Tauri。
+Rust 测试：`cargo test --workspace`（base 5、vault 3、base snapshot/sync 3、CLI 5、service 9；含同步/快照/密钥/材料/AI/HTTP/MCP 集成测试）。
 
-约束：
+## 4. 未实现 / 后续
 
-- 不要把 Electron API 放进 `src/`。
-- 不要把 secrets 的解锁逻辑写进 renderer；它属于核心 / 本地服务。
-- `dist/` 必须能单独被 HTTP 或 `app://` 加载，不依赖 Forge。
+- WebDAV/S3 同步 provider：Base schema 与 UI 已接受配置，执行层只接 Git，云 provider 尚未实现。
+- 模板安装/应用与 Base 便携导出/导入：未迁入 Rust。
+- AI 写操作提案（`createDocument` / `updateDocument` 等）与 diff/批准流程。
+- 同步状态 DB / 文件锁、`sync-status` / `unlink`、`pull-only` / `mirror-remote` 等高级同步模式。
+- Tauri 安装包签名与自动更新。
 
-## 4. 打包
+## 5. 构建与运行
 
-```bash
+```powershell
+# Rust 检查与测试
+cargo test --workspace
+
+# CLI（开发期）
+cargo run -q -p cli -- --help
+cargo run -q -p cli -- vaults --base D:/kbo-base
+# 或 pnpm kbo vaults --base D:/kbo-base
+
+# 前端与类型检查
+pnpm typecheck
 pnpm web:build
-pnpm --filter kbo-desktop build:main
-pnpm --filter kbo-desktop make
+
+# 本地 Web UI
+pnpm kbo web --base D:/kbo-base
+
+# 桌面壳开发（Vite: http://127.0.0.1:5181）
+pnpm desktop:dev
+
+# 桌面壳安装包
+pnpm desktop:build
 ```
 
-Windows 产物：
+- `apps/gui/tauri.conf.json`：`beforeDevCommand` = `pnpm dev`，`beforeBuildCommand` = `pnpm web:build`，`frontendDist` = `../../dist`。
+- 构建只需 Node 22+（Vite）与 Rust 工具链；不再需要 Node 26 SEA、esbuild CLI 打包或 Node sidecar。
+- 产物在 `target/release/bundle/`（Windows 实测：`msi/KBO_0.1.0_x64_en-US.msi` 约 4.6 MiB、`nsis/KBO_0.1.0_x64-setup.exe` 约 3.2 MiB，已无 Node sidecar 体积）。
+- 快照测试需要先 `cargo build --release -p snapshot-crypto`（或设置 `KBO_SNAPSHOT_CRYPTO`）。
 
-```text
-desktop/out/make/squirrel.windows/x64/KBO-0.1.0 Setup.exe
-desktop/out/make/squirrel.windows/x64/kbo-0.1.0-full.nupkg
-desktop/out/make/squirrel.windows/x64/RELEASES
+## 6. 验证
+
+```powershell
+pnpm typecheck
+pnpm test                         # cargo test --workspace --exclude gui
+pnpm web:build
+cargo test --workspace
+cargo build -p gui
+pnpm desktop:build
 ```
 
-macOS 产物：
+验证记录：
 
-```text
-desktop/out/make/zip/darwin/...
-desktop/out/make/dmg/darwin/...
-```
+- `cargo test --workspace` 全部通过（含 Base/Vault/sync/snapshot/CLI/service 集成测试）。
+- `pnpm typecheck`、`pnpm web:build` 通过；前端已全部改用 `web/lib/*`，不再引用旧 TS 核心。
+- `apps/cli` 集成测试覆盖 init/重复 init、vaults/list/search/read/create（含 `--allow-write`）、join 注册 replica、`secret` CLI 往返、`mcp` 只读工具与拒绝写入。
+- `crates/service` 集成测试覆盖密钥库往返、materials 搜索/读取/逃逸拦截、AI mock provider 对话与事件流、MCP 工具、HTTP 鉴权与静态资源。
+- 此前 release / debug `kbo-gui.exe` 冒烟已通过：WebView 加载 `http://tauri.localhost/reader.html`，通过 WebView2 CDP 调用 `base_call` 返回 Rust 结果，无 `kbo-host` 子进程。
 
-Windows 未签名，SmartScreen 可能提示。macOS 未签名需要右键打开；正式分发再接 Developer ID + notarization。
+## 7. 与 Electron / sidecar 架构的差异
 
-## 5. GitHub Actions
-
-- `ci.yml`：核心测试 + 类型检查；桌面源码也在 `tsconfig` 里。
-- `release.yml`：tag `v*`，发布核心 `kbo-*.tgz`。
-- `desktop-release.yml`：tag `desktop-v*` 或手动触发，Windows + macOS 构建安装包，附件挂到 GitHub Release。
-
-2026-12-09 验证：`desktop-release` 在 `windows-latest` 和 `macos-latest` 均成功，产物未签名。Windows 本地生成 `KBO-0.1.0 Setup.exe`，macOS runner 生成 DMG/ZIP artifact。
-
-不要在同一个 tag 上同时跑两个 release workflow，避免并发写同一个 Release。
+| 项 | Electron（已移除） | Tauri + sidecar（已移除） | 当前 Tauri + Rust 直连 |
+|---|---|---|---|
+| 进程结构 | main + preload + renderer | Rust 壳 + Node host 子进程 + WebView | Rust 壳（持有 `AppState`）+ WebView |
+| 传输 | `window.KBO` preload IPC | Tauri invoke + stdio JSON-lines | Tauri `invoke('base_call')` → `AppState::call` |
+| 静态资源 | `app://` | `frontendDist` | `frontendDist` |
+| 核心实现 | TypeScript | TypeScript（sidecar） | Rust（`crates/*` + `apps/cli`） |
+| 构建依赖 | Electron / Node | Node 26 SEA + Rust | Node（仅 Vite）+ Rust |

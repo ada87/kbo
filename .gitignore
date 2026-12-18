@@ -1,11 +1,9 @@
 node_modules/
 dist/
-dist-cli/
-dist-electron/
-desktop/out/
+target/
+apps/gui/gen/
 .docvault/
 *.log
 .DS_Store
-native/target/
 *.tgz
 _doc

@@ -8,9 +8,9 @@
 ```text
 移动端 App        React Native（现有壳，导航、列表、设置、文件选择）
 Markdown 阅读      WebView（react-native-webview），只负责渲染
-PC App            Electron（现有），加载同一个阅读包
+PC App            Tauri 2（现有），加载同一个阅读包
 编辑              v1 不做；以后在 WebView 里上 CodeMirror 6
-Base 管理         只在 PC Electron；移动端不管理
+Base 管理         只在 PC 桌面壳（Tauri）；移动端不管理
 Agent             AppFunctions / MCP 只读文档
 ```
 
@@ -19,9 +19,9 @@ Agent             AppFunctions / MCP 只读文档
 ## 2. 为什么这样分
 
 1. 阅读体验的核心是排版。行宽、字号、行高、代码块、表格、脚注、callout、wikilink、公式，HTML/CSS 的粒度最细，主题也最好做。
-2. Obsidian 自己就是这么分的：桌面 Electron，移动端 Capacitor/WebView。它已经验证了长文阅读在 WebView 里可行。
+2. Obsidian 自己就是这么分的：桌面 Electron，移动端 Capacitor/WebView。它已经验证了长文阅读在 WebView 里可行；KBO 桌面壳已改为 Tauri 2；Rust 迁移第一阶段由 Rust 后端直连（`crates/*`），不再使用 Node sidecar。
 3. RN 继续负责原生部分：导航、手势、文件访问、分享、通知、AppFunctions。这些用 WebView 反而更难。
-4. 一份阅读器三端复用：Electron、Android WebView、以后的 iOS WKWebView。
+4. 一份阅读器三端复用：Tauri 桌面壳、Android WebView、以后的 iOS WKWebView。
 5. 主题是 CSS 变量，不是 JS 对象。RN 的样式系统做不到同等粒度。
 
 不选“RN 重写 Markdown 渲染”的原因：主题、代码高亮、数学公式、表格、长文虚拟化都要重做一遍，而且很难达到 CSS 的效果。
@@ -40,10 +40,10 @@ React Native App
        ├─ Android SAF / app 私有目录
        └─ AppFunctions 共用同一个仓库层
 
-Electron
+Tauri 2
   ├─ Base 管理页（现有）
   ├─ 阅读器窗口（同一个 reader bundle）
-  └─ IPC / app://
+  └─ Rust 壳 + Rust 后端（Tauri invoke → crates/service）
 
 Web（开发/调试）
   └─ 同一个 reader bundle，HTTP 数据源
@@ -87,7 +87,7 @@ type ReaderMessage =
 
 ## 5. 数据与资源
 
-- RN 负责读文件：Android SAF 或 app 私有目录；PC 由 Electron IPC 读。
+- RN 负责读文件：Android SAF 或 app 私有目录；PC 由 Tauri 壳经 Rust `crates/vault` 读。
 - 图片/附件：v1 先支持同目录相对路径，通过 `assetRequest` 让宿主返回 data URI；大文件后续再走自定义 scheme。
 - 长文档：阅读器内部做分段渲染或虚拟化；一次传完整 Markdown，不传 HTML。
 - 缓存：先不做；每次打开传当前内容。文档很大时再加解析缓存。
@@ -118,7 +118,7 @@ type ReaderMessage =
 3. 主题切换：10 套 token，运行时切换不重载文档。
 4. 文件层：SAF 或私有目录，RN 读取后传给 reader。
 5. AppFunctions 与 RN 共用同一仓库层，保证 Agent 和 UI 读同一份数据。
-6. PC 阅读器：Electron 复用 reader bundle，与 Base 管理页分开窗口或路由。
+6. PC 阅读器：Tauri 复用 reader bundle，与 Base 管理页分开窗口或路由。
 
 ## 9. UI 基础设施（Desktop / Web）
 

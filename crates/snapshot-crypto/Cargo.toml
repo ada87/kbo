@@ -1,0 +1,12 @@
+[package]
+name = "snapshot-crypto"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "snapshot-crypto"
+path = "main.rs"
+
+[dependencies]
+age.workspace = true
+secrecy.workspace = true
