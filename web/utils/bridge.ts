@@ -1,4 +1,4 @@
-import { isTauri, tauriInvoke } from '../lib/platform';
+import { isTauri, tauriInvoke } from './platform';
 import { chordFromKeyboard } from './commands';
 
 const RESERVED_KEYS = ['r', 'p', ',', 'w', 't', 's', 'l'];

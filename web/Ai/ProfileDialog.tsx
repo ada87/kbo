@@ -5,16 +5,10 @@ import {
   DialogTitle,
   Switch,
 } from '@headlessui/react';
-import { API } from '../lib/api';
-import type {
-  AiMode,
-  AiProfileInput,
-  AiProfileSummary,
-  AiStatus,
-  AiTestResult,
-} from '../lib/types';
-import { AI_PRESETS, findPreset } from '../lib/types';
+import { API } from '../utils/api';
+import { AI_PRESETS, findPreset } from '../utils/aiPresets';
 import { AddProfileWizard } from './AddProfileWizard';
+import type { AiMode, AiProfileInput, AiProfileSummary, AiStatus, AiTestResult } from './types';
 
 type ProfileDraft = {
   id?: string;

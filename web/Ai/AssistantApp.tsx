@@ -7,8 +7,12 @@ import {
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
-import { API } from '../lib/api';
-import type { VaultSummary } from '../lib/types';
+import { API } from '../utils/api';
+import { createAiChatClient } from '../utils/chatClient';
+import { describeToolInput, describeToolResult } from '../utils/toolPreview';
+import { useTheme } from '../utils/useTheme';
+import { AssistantMarkdown } from '../components/Markdown';
+import { ProfileDialog } from './ProfileDialog';
 import type {
   AiChatMessage,
   AiEvent,
@@ -18,12 +22,7 @@ import type {
   AiSessionSummary,
   AiStatus,
   AiUsage,
-} from '../lib/types';
-import { createAiChatClient } from '../lib/chatClient';
-import { describeToolInput, describeToolResult } from '../lib/toolPreview';
-import { useTheme } from '../common/useTheme';
-import { AssistantMarkdown } from './Markdown';
-import { ProfileDialog } from './ProfileDialog';
+} from './types';
 
 type ToolRun = {
   callId: string;

@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { API } from '../lib/api';
-import { Button, Callout, Card, Field, TextInput } from '../ui/kit';
+import { API } from '../utils/api';
+import { Button, Callout, Card, Field, TextInput } from './kit';
 
 type BaseLinkFormProps = {
   remote?: string;

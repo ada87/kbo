@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FC, type FormEvent, type ReactElement } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { API } from '../lib/api';
-import { useTheme } from '../common/useTheme';
-import { AppShell } from '../shell/AppShell';
+import { API } from '../utils/api';
+import { useTheme } from '../utils/useTheme';
+import { AppShell } from '../components/AppShell';
 
 type Vault = {
   id: string;

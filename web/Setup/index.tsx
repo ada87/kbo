@@ -1,11 +1,10 @@
 import { useEffect, useState, type FC } from 'react';
-import { API } from '../lib/api';
+import { API } from '../utils/api';
 import { Welcome } from './Welcome';
 import { LocalMode } from './LocalMode';
 import { SyncMode } from './SyncMode';
+import type { StartupState } from './types';
 
-import type { StartupState } from '../lib/types';
-import type { VaultSummary } from '../lib/types';
 
 
 type Step = 'welcome' | 'local' | 'sync';

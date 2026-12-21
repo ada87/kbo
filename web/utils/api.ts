@@ -1,8 +1,22 @@
+import { isTauri, tauriInvoke } from './platform';
 import type {
   AddDeviceInput,
   AddReplicaInput,
   AddVaultInput,
-  Addons,
+  BaseSnapshot,
+  BaseSnapshotOutcome,
+  BaseSyncOutcome,
+  BaseVaultListing,
+  CreateSnapshotInput,
+  ListSnapshotsInput,
+  RevealedSecret,
+  RestoreSnapshotInput,
+  SecretMetadata,
+  SecretStatus,
+  SyncVaultInput,
+  VaultSnapshotList,
+} from '../Base/types';
+import type {
   AiDraftInput,
   AiModelsResult,
   AiProfileInput,
@@ -11,45 +25,37 @@ import type {
   AiSessionSummary,
   AiStatus,
   AiTestResult,
-  BaseDocumentContent,
-  BaseDocumentSummary,
-  BaseSnapshot,
-  BaseSnapshotOutcome,
-  BaseSyncOutcome,
-  BaseVaultListing,
-  CreateSnapshotInput,
-  DirectoryInfo,
-  ListSnapshotsInput,
-  MaterialInput,
-  MaterialPatch,
-  MaterialSummary,
-  OpenMode,
-  RestoreSnapshotInput,
-  RevealedSecret,
-  SecretMetadata,
-  SecretStatus,
-  SnapshotArtifact,
-  StartupState,
-  SyncVaultInput,
-  UiPrefs,
-  VaultSnapshotList,
-} from './types';
-import { isTauri, tauriInvoke } from './platform';
+} from '../Ai/types';
+import type { StartupState } from '../Setup/types';
+import type { MaterialInput, MaterialPatch, MaterialSummary } from '../components/MaterialsPanel';
 
-export type SyncVaultResponse = {
+export type DirectoryInfo = {
+  path: string;
+  name: string;
+  exists: boolean;
+  isDirectory: boolean;
+  isGitRepo: boolean;
+  gitRemote?: string;
+  gitBranch?: string;
+  fileCount: number;
+  markdownCount: number;
+  empty: boolean;
+};
+
+type SyncVaultResponse = {
   snapshot: BaseSnapshot;
   outcome: BaseSyncOutcome;
 };
 
-export type CreateSnapshotResponse = {
+type CreateSnapshotResponse = {
   snapshot: BaseSnapshot;
   outcome: BaseSnapshotOutcome;
 };
 
-export type UpdateSyncInput = { vaultId: string; sync: Record<string, unknown> };
-export type UpdateBackupInput = { vaultId: string; snapshot: Record<string, unknown> };
+type UpdateSyncInput = { vaultId: string; sync: Record<string, unknown> };
+type UpdateBackupInput = { vaultId: string; snapshot: Record<string, unknown> };
 
-export type SaveSecretInput = {
+type SaveSecretInput = {
   id: string;
   name: string;
   scope?: string;
@@ -57,64 +63,7 @@ export type SaveSecretInput = {
   notes?: string;
 };
 
-type Send = <T>(action: string, payload?: unknown) => Promise<T>;
-
-async function readJson<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `Base API HTTP ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
-function docsUrl(action: string, payload: unknown): string | undefined {
-  const input = (payload ?? {}) as {
-    id?: string;
-    query?: string;
-    limit?: number;
-    vaultId?: string;
-  };
-  const vault: Record<string, string> = input.vaultId ? { vaultId: input.vaultId } : {};
-  switch (action) {
-    case 'docsVaults':
-      return '/api/docs/vaults';
-    case 'docsRecent':
-      return `/api/docs/recent?${new URLSearchParams({
-        limit: String(input.limit ?? 20),
-        ...vault,
-      })}`;
-    case 'docsSearch':
-      return `/api/docs/search?${new URLSearchParams({
-        q: input.query ?? '',
-        limit: String(input.limit ?? 20),
-        ...vault,
-      })}`;
-    case 'docsRead':
-      return `/api/docs/read?${new URLSearchParams({ id: input.id ?? '', ...vault })}`;
-    default:
-      return undefined;
-  }
-}
-
-function httpSend(): Send {
-  return <T>(action: string, payload?: unknown): Promise<T> => {
-    if (action === 'snapshot') return fetch('/api/base').then(readJson<T>);
-    const url = docsUrl(action, payload);
-    if (url) return fetch(url).then(readJson<T>);
-    return fetch('/api/base', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, payload }),
-    }).then(readJson<T>);
-  };
-}
-
-function tauriSend(): Send {
-  return <T>(action: string, payload?: unknown): Promise<T> =>
-    tauriInvoke<T>('base_call', { action, payload: payload ?? null });
-}
-
-export interface BaseApi {
+interface BaseApi {
   load(): Promise<BaseSnapshot>;
   addDevice(input: AddDeviceInput): Promise<BaseSnapshot>;
   addVault(input: AddVaultInput): Promise<BaseSnapshot>;
@@ -171,6 +120,63 @@ export interface BaseApi {
     mode?: 'auto' | 'create' | 'restore' | 'local' | 'merge',
   ): Promise<{ isGitRepo: boolean; remote?: string; branch?: string; pushed: boolean; restored: boolean; error?: string; needsChoice?: boolean; localVaults?: number; remoteVaults?: number }>;
   doctor(): Promise<BaseSnapshot>;
+}
+
+type Send = <T>(action: string, payload?: unknown) => Promise<T>;
+
+async function readJson<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Base API HTTP ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+function docsUrl(action: string, payload: unknown): string | undefined {
+  const input = (payload ?? {}) as {
+    id?: string;
+    query?: string;
+    limit?: number;
+    vaultId?: string;
+  };
+  const vault: Record<string, string> = input.vaultId ? { vaultId: input.vaultId } : {};
+  switch (action) {
+    case 'docsVaults':
+      return '/api/docs/vaults';
+    case 'docsRecent':
+      return `/api/docs/recent?${new URLSearchParams({
+        limit: String(input.limit ?? 20),
+        ...vault,
+      })}`;
+    case 'docsSearch':
+      return `/api/docs/search?${new URLSearchParams({
+        q: input.query ?? '',
+        limit: String(input.limit ?? 20),
+        ...vault,
+      })}`;
+    case 'docsRead':
+      return `/api/docs/read?${new URLSearchParams({ id: input.id ?? '', ...vault })}`;
+    default:
+      return undefined;
+  }
+}
+
+function httpSend(): Send {
+  return <T>(action: string, payload?: unknown): Promise<T> => {
+    if (action === 'snapshot') return fetch('/api/base').then(readJson<T>);
+    const url = docsUrl(action, payload);
+    if (url) return fetch(url).then(readJson<T>);
+    return fetch('/api/base', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload }),
+    }).then(readJson<T>);
+  };
+}
+
+function tauriSend(): Send {
+  return <T>(action: string, payload?: unknown): Promise<T> =>
+    tauriInvoke<T>('base_call', { action, payload: payload ?? null });
 }
 
 function createApi(send: Send): BaseApi {
@@ -236,4 +242,3 @@ export function canRememberSecrets(): boolean {
   return isTauri();
 }
 
-export type { SnapshotArtifact };

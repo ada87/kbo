@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import type { AddonId, Addons } from '../lib/types';
-import type { OpenMode, UiPrefs } from '../lib/types';
-import type { VaultSummary } from '../lib/types';
-import type { ShellCommandId } from './commands';
-import { SHELL_COMMANDS, formatShortcut } from './commands';
-import { openModeFor } from './routing';
+import { SHELL_COMMANDS, formatShortcut, type ShellCommandId } from '../utils/commands';
+import { openModeFor } from '../utils/routing';
 import { AddonsPanel } from './AddonsPanel';
 import { MaterialsPanel } from './MaterialsPanel';
 

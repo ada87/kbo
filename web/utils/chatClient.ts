@@ -1,16 +1,16 @@
-import type { AiChatRequest, AiEvent } from './types';
+import type { AiChatRequest, AiEvent } from '../Ai/types';
 import { isTauri, tauriInvoke, tauriListen } from './platform';
 
-export type AiChatHandlers = {
+type AiChatHandlers = {
   onEvent: (event: AiEvent) => void;
   signal?: AbortSignal;
 };
 
-export type AiChatClient = {
+type AiChatClient = {
   chat(request: AiChatRequest, handlers: AiChatHandlers): Promise<void>;
 };
 
-export type AiBridgeEvent = {
+type AiBridgeEvent = {
   requestId: string;
   event: AiEvent;
 };

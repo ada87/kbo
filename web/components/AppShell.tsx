@@ -7,29 +7,24 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import type {
-  BaseDocumentSummary,
-  VaultSummary,
-} from '../lib/types';
-import type { OpenMode, UiPrefs } from '../lib/types';
-import { API } from '../lib/api';
-import { useTheme } from '../common/useTheme';
-import type { ShellCommandId } from './commands';
+import { API } from '../utils/api';
+import { useTheme } from '../utils/useTheme';
 import {
   SHELL_COMMANDS,
   chordFromKeyboard,
   findBindingConflict,
   formatShortcut,
   resolveBindings,
-} from './commands';
-import { subscribeShellBridge } from './bridge';
+  type ShellCommandId,
+} from '../utils/commands';
+import { subscribeShellBridge } from '../utils/bridge';
 import { SettingsDialog } from './SettingsDialog';
-import { useAddons } from './useAddons';
+import { useAddons } from '../utils/useAddons';
 import {
   isMobileUserAgent,
   openModeFor,
   routeForVault,
-} from './routing';
+} from '../utils/routing';
 import './shell.css';
 
 type Overlay = 'none' | 'vaults' | 'palette' | 'settings' | 'onboarding' | 'quick' | 'search';

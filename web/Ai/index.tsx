@@ -1,6 +1,6 @@
 import type { FC } from 'react';
-import { AssistantApp } from '../assistant/AssistantApp';
-import { AppShell } from '../shell/AppShell';
+import { AssistantApp } from './AssistantApp';
+import { AppShell } from '../components/AppShell';
 
 export const Ai: FC = () => (
   <AppShell page="ai">

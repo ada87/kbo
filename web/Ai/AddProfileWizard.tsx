@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { Switch } from '@headlessui/react';
-import { API } from '../lib/api';
-import type { AiMode, AiTestResult } from '../lib/types';
-import { AI_PRESETS } from '../lib/types';
+import { API } from '../utils/api';
+import { AI_PRESETS } from '../utils/aiPresets';
+import type { AiMode, AiTestResult } from './types';
 
 type Stage = 1 | 2 | 3;
 

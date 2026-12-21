@@ -1,7 +1,6 @@
-import { API } from '../lib/api';
+import { API, type DirectoryInfo } from '../utils/api';
 import { useState, type FormEvent, type ReactElement } from 'react';
-import type { DirectoryInfo } from '../lib/types';
-import { Button, Callout, Steps } from '../ui/kit';
+import { Button, Callout, Steps } from './kit';
 
 type Source = 'local' | 'git' | 'webdav' | 's3';
 

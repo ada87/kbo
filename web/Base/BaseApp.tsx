@@ -8,18 +8,21 @@ import {
   ListboxOption,
   ListboxOptions,
 } from '@headlessui/react';
-import type { AddDeviceInput, AddReplicaInput, BaseSnapshot } from '../lib/types';
-import type { SecretStatus } from '../lib/types';
-import type { SecretMetadata } from '../lib/types';
-import type { BaseSnapshotOutcome } from '../lib/types';
-import type { BaseSyncOutcome } from '../lib/types';
-import type { SnapshotArtifact } from '../lib/types';
-import { useTheme } from '../common/useTheme';
+import { useTheme } from '../utils/useTheme';
 
-import type { Addons } from '../lib/types';
-import { AddVaultFlow } from '../vault/AddVaultFlow';
-import { BaseLinkForm } from '../vault/BaseLinkForm';
-import { API, canRememberSecrets } from '../lib/api';
+import { AddVaultFlow } from '../components/AddVaultFlow';
+import { BaseLinkForm } from '../components/BaseLinkForm';
+import { API, canRememberSecrets } from '../utils/api';
+import type {
+  AddDeviceInput,
+  AddReplicaInput,
+  BaseSnapshot,
+  BaseSnapshotOutcome,
+  BaseSyncOutcome,
+  SecretMetadata,
+  SecretStatus,
+  SnapshotArtifact,
+} from './types';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;

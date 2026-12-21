@@ -1,4 +1,3 @@
-import type { OpenMode, UiPrefs } from '../lib/types';
 
 export function isMobileUserAgent(userAgent: string): boolean {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
