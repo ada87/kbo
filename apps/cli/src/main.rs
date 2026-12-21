@@ -3,8 +3,9 @@ use std::fs;
 use std::io::{BufReader, Read};
 use std::process::Command;
 
+use base::paths::default_base_root;
 use base::schema::{Platform, ReplicaRole};
-use base::util::{now_millis, random_hex};
+use base::util::{now_millis, random_hex, write_atomic};
 use base::{
     AddDeviceInput, BaseError, BaseService, CreateSnapshotInput, FileBaseStore, JoinDeviceInput,
     ListSnapshotsInput, RestoreSnapshotInput, SyncVaultInput, VaultAssignment,
@@ -20,7 +21,7 @@ use vault::{
 };
 
 const HELP_NOTE: &str = "Notes:
-  - --base points at the directory that contains base.json, or set KBO_BASE_ROOT.
+  - --base points at the directory that contains base.json; defaults to KBO_BASE_ROOT or <KBO_HOME>/base.
   - Document ids look like \"<vaultId>:<relative path>\".
   - create requires --allow-write.
   - web serves a local UI and read-only document API; it prints a one-time URL with a token.
@@ -81,6 +82,8 @@ struct WebArgs {
     no_open: bool,
     #[arg(long)]
     no_sync: bool,
+    #[arg(long, hide = true)]
+    dev_token_file: Option<String>,
 }
 
 #[derive(Args)]
@@ -257,7 +260,7 @@ fn require_base(flag: &Option<String>) -> Result<String, String> {
             return Ok(base.to_string());
         }
     }
-    Err("Missing --base <path> or KBO_BASE_ROOT".to_string())
+    Ok(default_base_root().to_string_lossy().into_owned())
 }
 
 fn platform_flag(flag: &Option<String>) -> Platform {
@@ -354,11 +357,20 @@ fn run_web(args: WebArgs) -> Result<i32, String> {
         .and_then(|value| value.parse::<u16>().ok())
         .unwrap_or(0);
     let token = random_hex(24);
+    let token_file = args
+        .dev_token_file
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(std::path::PathBuf::from);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
         .map_err(|error| error.to_string())?;
-    runtime.block_on(async move {
+    if let Some(path) = &token_file {
+        write_dev_token(path, &token)?;
+    }
+    let outcome = runtime.block_on(async move {
         let server = start_web_server(WebServerOptions {
             base_root: std::path::PathBuf::from(&base),
             host: "127.0.0.1".to_string(),
@@ -378,7 +390,21 @@ fn run_web(args: WebArgs) -> Result<i32, String> {
         }
         server.wait().await;
         Ok::<i32, String>(0)
-    })
+    });
+    if let Some(path) = &token_file {
+        let _ = fs::remove_file(path);
+    }
+    outcome
+}
+
+fn write_dev_token(path: &std::path::Path, token: &str) -> Result<(), String> {
+    write_atomic(path, token).map_err(|error| format!("Failed to write dev token file: {error}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
+    Ok(())
 }
 
 fn run_init(args: InitArgs) -> Result<i32, String> {

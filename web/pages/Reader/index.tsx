@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useEffect, useMemo, useRef, useState, type FC, type FormEvent, type ReactElement } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { API } from '../lib/api';
-import { useTheme } from '../common/useTheme';
-import { AppShell } from '../shell/AppShell';
-import '../reader.css';
+import { API } from '../../lib/api';
+import { useTheme } from '../../common/useTheme';
+import { AppShell } from '../../shell/AppShell';
 
 type Vault = {
   id: string;
@@ -40,7 +38,7 @@ function formatTime(value: number): string {
   });
 }
 
-function Reader(): ReactElement {
+function ReaderContent(): ReactElement {
   const deepLink = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     return { vault: params.get('vault'), path: params.get('path') };
@@ -265,11 +263,8 @@ function Reader(): ReactElement {
   );
 }
 
-const root = document.getElementById('root');
-if (!root) throw new Error('#root not found');
-
-createRoot(root).render(
+export const Reader: FC = () => (
   <AppShell page="reader" autoRouteLastVault>
-    <Reader />
-  </AppShell>,
+    <ReaderContent />
+  </AppShell>
 );

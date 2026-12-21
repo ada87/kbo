@@ -300,3 +300,21 @@ fn mcp_cli_serves_read_only_tools() {
             .contains("Write is disabled")
     );
 }
+
+#[test]
+fn base_defaults_to_kbo_home_without_env_override() {
+    let temp = tempdir().unwrap();
+    let kbo_home = temp.path().join("home");
+    let output = Command::new(env!("CARGO_BIN_EXE_kbo"))
+        .args(["init", "--device", "pc-test", "--json"])
+        .env_remove("KBO_BASE_ROOT")
+        .env("KBO_HOME", &kbo_home)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(kbo_home.join("base").join("base.json").is_file());
+}

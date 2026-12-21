@@ -1,25 +1,21 @@
 import { useEffect, useState, type FC } from 'react';
-import { createRoot } from 'react-dom/client';
-import { API } from '../lib/api';
+import { API } from '../../lib/api';
 import { Welcome } from './Welcome';
 import { LocalMode } from './LocalMode';
 import { SyncMode } from './SyncMode';
 
-import type { StartupState } from '../lib/types';
-import type { VaultSummary } from '../lib/types';
-import '../app.css';
+import type { StartupState } from '../../lib/types';
+import type { VaultSummary } from '../../lib/types';
+
 
 type Step = 'welcome' | 'local' | 'sync';
 
-const Setup: FC = () => {
+export const Setup: FC = () => {
   const [startup, setStartup] = useState<StartupState | null>(null);
   const [vaults, setVaults] = useState<VaultSummary[]>([]);
   const [step, setStep] = useState<Step>('welcome');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = 'dark';
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,6 +67,3 @@ const Setup: FC = () => {
     </div>
   );
 };
-
-
-createRoot(document.getElementById('root')!).render(<Setup />);

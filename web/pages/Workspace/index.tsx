@@ -1,14 +1,11 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useEffect, useMemo, useState, type FC, type ReactElement } from 'react';
 import type {
   BaseDocumentContent,
   BaseDocumentSummary,
-} from '../lib/types';
-import { API } from '../lib/api';
-import { AssistantMarkdown } from '../assistant/Markdown';
-import { AppShell } from '../shell/AppShell';
-import '../app.css';
-import '../assistant/assistant.css';
+} from '../../lib/types';
+import { API } from '../../lib/api';
+import { AssistantMarkdown } from '../../assistant/Markdown';
+import { AppShell } from '../../shell/AppShell';
 
 function formatTime(value: number): string {
   return new Date(value).toLocaleString(undefined, {
@@ -19,7 +16,7 @@ function formatTime(value: number): string {
   });
 }
 
-function WorkspacePage(): ReactElement {
+function WorkspaceContent(): ReactElement {
   const vaultId = useMemo(
     () => new URLSearchParams(window.location.search).get('vault') ?? '',
     [],
@@ -149,11 +146,8 @@ function WorkspacePage(): ReactElement {
   );
 }
 
-const root = document.getElementById('root');
-if (!root) throw new Error('#root not found');
-
-createRoot(root).render(
+export const Workspace: FC = () => (
   <AppShell page="workspace" autoRouteLastVault>
-    <WorkspacePage />
-  </AppShell>,
+    <WorkspaceContent />
+  </AppShell>
 );

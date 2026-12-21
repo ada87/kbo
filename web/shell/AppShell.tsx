@@ -117,8 +117,8 @@ export function AppShell({
           return;
         }
 
-        if (listing.vaults.length === 0 && !nextPrefs.lastVaultId) {
-          window.location.replace('/welcome.html');
+        if (listing.vaults.length === 0) {
+          window.location.replace('/setup.html');
           return;
         }
 

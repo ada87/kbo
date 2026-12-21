@@ -84,6 +84,7 @@ pnpm desktop:build
 ```
 
 - `apps/gui/tauri.conf.json`：`beforeDevCommand` = `pnpm dev`，`beforeBuildCommand` = `pnpm web:build`，`frontendDist` = `../../dist`。
+- 浏览器开发（Vite 5181 + `pnpm dev:base` 5191）：`dev:base` 将本次随机 token 写入 `node_modules/.cache/kbo-web-token`（退出时删除），Vite `/api` proxy 自动附加 `Authorization: Bearer`，只需访问 `http://127.0.0.1:5181/`，无需手工打开 5191 的 token URL。
 - 构建只需 Node 22+（Vite）与 Rust 工具链；不再需要 Node 26 SEA、esbuild CLI 打包或 Node sidecar。
 - 产物在 `target/release/bundle/`（Windows 实测：`msi/KBO_0.1.0_x64_en-US.msi` 约 4.6 MiB、`nsis/KBO_0.1.0_x64-setup.exe` 约 3.2 MiB，已无 Node sidecar 体积）。
 - 快照测试需要先 `cargo build --release -p snapshot-crypto`（或设置 `KBO_SNAPSHOT_CRYPTO`）。

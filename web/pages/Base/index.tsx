@@ -1,13 +1,11 @@
-import { useEffect, useState, type ReactElement } from 'react';
-import { createRoot } from 'react-dom/client';
-import type { BaseSnapshot } from '../lib/types';
-import { API } from '../lib/api';
+import { useEffect, useState, type FC } from 'react';
+import type { BaseSnapshot } from '../../lib/types';
+import { API } from '../../lib/api';
 import { BaseApp } from './BaseApp';
-import '../app.css';
 
 const pageStyle = { padding: 24, fontFamily: 'Inter, Segoe UI, system-ui, sans-serif' };
 
-function BasePage(): ReactElement {
+export const Base: FC = () => {
   const [snapshot, setSnapshot] = useState<BaseSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,8 +42,4 @@ function BasePage(): ReactElement {
   }
 
   return <BaseApp initial={snapshot} />;
-}
-
-const container = document.getElementById('root');
-if (!container) throw new Error('Missing #root');
-createRoot(container).render(<BasePage />);
+};

@@ -1,6 +1,6 @@
 import { useState, type FC, type FormEvent } from 'react';
-import { API } from '../lib/api';
-import { Button, Callout, Field, TextInput } from '../ui/kit';
+import { API } from '../../lib/api';
+import { Button, Callout, Field, TextInput } from '../../ui/kit';
 
 type Method = 'git' | 'webdav' | 's3';
 type Choice = 'local' | 'remote' | 'merge';

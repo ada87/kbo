@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:base": "pnpm kbo web --port 5191 --no-open --no-sync",
+    "dev:base": "pnpm kbo web --port 5191 --no-open --no-sync --dev-token-file node_modules/.cache/kbo-web-token",
     "web:build": "vite build",
     "web:preview": "vite preview",
     "typecheck": "tsc --noEmit",

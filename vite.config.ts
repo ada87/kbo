@@ -1,9 +1,36 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const baseApi = process.env.KBO_BASE_API ?? 'http://127.0.0.1:5191';
+const devTokenFile = path.resolve(__dirname, 'node_modules/.cache/kbo-web-token');
+
+function readDevToken(): string | undefined {
+  try {
+    const token = fs.readFileSync(devTokenFile, 'utf8').trim();
+    return token || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const proxyOptions = {
+  target: baseApi,
+  changeOrigin: false,
+  configure: (proxy: {
+    on: (
+      event: 'proxyReq',
+      listener: (proxyReq: { setHeader: (name: string, value: string) => void }) => void,
+    ) => void;
+  }) => {
+    proxy.on('proxyReq', (proxyReq) => {
+      const token = readDevToken();
+      if (token) proxyReq.setHeader('authorization', `Bearer ${token}`);
+    });
+  },
+};
 
 export default defineConfig({
   root: 'web',
@@ -27,9 +54,7 @@ export default defineConfig({
     port: 5181,
     strictPort: true,
     proxy: {
-      '/api/base': { target: baseApi, changeOrigin: false },
-      '/api/docs': { target: baseApi, changeOrigin: false },
-      '/api/ai': { target: baseApi, changeOrigin: false },
+      '/api': proxyOptions,
     },
   },
 });
