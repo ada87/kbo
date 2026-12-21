@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { Base } from './pages/Base';
+import { Base } from './Base/index';
 import './app.css';
 
 const container = document.getElementById('root');

@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { Ai } from './pages/Ai';
+import { Ai } from './Ai/index';
 import './app.css';
 import './assistant/assistant.css';
 

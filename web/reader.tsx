@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { Reader } from './pages/Reader';
+import { Reader } from './Reader/index';
 import './reader.css';
 
 const root = document.getElementById('root');

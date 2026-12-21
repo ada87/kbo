@@ -8,18 +8,18 @@ import {
   ListboxOption,
   ListboxOptions,
 } from '@headlessui/react';
-import type { AddDeviceInput, AddReplicaInput, BaseSnapshot } from '../../lib/types';
-import type { SecretStatus } from '../../lib/types';
-import type { SecretMetadata } from '../../lib/types';
-import type { BaseSnapshotOutcome } from '../../lib/types';
-import type { BaseSyncOutcome } from '../../lib/types';
-import type { SnapshotArtifact } from '../../lib/types';
-import { useTheme } from '../../common/useTheme';
+import type { AddDeviceInput, AddReplicaInput, BaseSnapshot } from '../lib/types';
+import type { SecretStatus } from '../lib/types';
+import type { SecretMetadata } from '../lib/types';
+import type { BaseSnapshotOutcome } from '../lib/types';
+import type { BaseSyncOutcome } from '../lib/types';
+import type { SnapshotArtifact } from '../lib/types';
+import { useTheme } from '../common/useTheme';
 
-import type { Addons } from '../../lib/types';
-import { AddVaultFlow } from '../../vault/AddVaultFlow';
-import { BaseLinkForm } from '../../vault/BaseLinkForm';
-import { API, canRememberSecrets } from '../../lib/api';
+import type { Addons } from '../lib/types';
+import { AddVaultFlow } from '../vault/AddVaultFlow';
+import { BaseLinkForm } from '../vault/BaseLinkForm';
+import { API, canRememberSecrets } from '../lib/api';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;

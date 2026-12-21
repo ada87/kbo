@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState, type FC, type ReactElement } from 'react'
 import type {
   BaseDocumentContent,
   BaseDocumentSummary,
-} from '../../lib/types';
-import { API } from '../../lib/api';
-import { AssistantMarkdown } from '../../assistant/Markdown';
-import { AppShell } from '../../shell/AppShell';
+} from '../lib/types';
+import { API } from '../lib/api';
+import { AssistantMarkdown } from '../assistant/Markdown';
+import { AppShell } from '../shell/AppShell';
 
 function formatTime(value: number): string {
   return new Date(value).toLocaleString(undefined, {

@@ -1,11 +1,11 @@
 
-import { routeForVault } from '../../shell/routing';
-import { AddVaultFlow } from '../../vault/AddVaultFlow';
-import { Button } from '../../ui/kit';
+import { routeForVault } from '../shell/routing';
+import { AddVaultFlow } from '../vault/AddVaultFlow';
+import { Button } from '../ui/kit';
 
 import type { FC } from 'react';
-import type { StartupState } from '../../lib/types';
-import type { VaultSummary } from '../../lib/types';
+import type { StartupState } from '../lib/types';
+import type { VaultSummary } from '../lib/types';
 
 type LocalModeProps = {
   startup: StartupState;
