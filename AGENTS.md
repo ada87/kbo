@@ -1,81 +1,85 @@
 # AGENTS.md
 
-KBO（Knowledge Base Organizer）— local-first 个人知识库。本地文件是事实源，Base 是控制面，AI 助理只读为主。
+KBO（Knowledge Base Organizer）是 local-first 个人知识库：Rust workspace（CLI、Tauri 2 桌面壳、核心库）+ React 19 / Vite 8 前端。本地文件是事实源，Base 是控制面，AI/MCP 默认只读。renderer 不直接访问文件系统。
 
 ## 必读
 
-1. `docs/vault-base-requirements.md` — 需求与契约
-2. `docs/vault-base-roadmap.md` — 里程碑与当前进度
-3. `docs/storage-layout.md` — **存储位置规范，强制**
-4. `docs/commands.md` / `docs/ai-assistant.md` — 按任务选读
-
-工作区里的 `_doc/` 是本地笔记、草稿和交接文档，已在 `.gitignore` 中，**不要提交，也不要当产品文档引用**。
+- `docs/storage-layout.md`：新增或移动任何持久化数据前必读；先登记路径规则，再写代码。
+- `docs/vault-base-requirements.md`、`docs/vault-base-roadmap.md`：需求与当前阶段。
+- `docs/commands.md`、`docs/ai-assistant.md`、`docs/desktop.md`、`docs/startup.md`：按任务选读。
+- 仓库代码与配置是最终事实源；旧文档可能保留迁移前路径或计划状态。
+- `_doc/` 是 gitignored 的本地笔记/草稿，不要提交或当产品文档引用。
 
 ## 常用命令
 
 ```powershell
-pnpm typecheck
-pnpm test
-pnpm web:build
-cargo test --workspace
-cargo run -q -p cli -- --help
-pnpm desktop:dev
-pnpm desktop:build
+pnpm install
+pnpm typecheck          # tsc --noEmit
+pnpm test               # cargo test --workspace --exclude gui
+pnpm web:build          # Vite 多页产物到 dist/
+cargo test -p base      # 也可 -p vault / service / cli
+cargo build -p gui
+pnpm desktop:dev        # Tauri + Vite（5181）
+pnpm desktop:build      # Tauri 安装包
+cargo build --release -p snapshot-crypto
 ```
 
-桌面壳与 Rust CLI 直连 Rust 后端（无 Node host sidecar）；前端只通过 `web/lib/api.ts` 经 Tauri `invoke('base_call')` 或本地 HTTP `/api/base` 访问后端。真实环境变量：`KBO_HOME` 指定环境目录，`KBO_BASE_ROOT` 指定 Base 目录；测试必须用 `KBO_UI_FILE`、`KBO_AI_FILE`、`KBO_SECRETS_FILE` 等覆盖，禁止读写真实 `~/.kbo`。
+- 改动后至少跑 `pnpm typecheck` + `pnpm test`；改前端再跑 `pnpm web:build`；改桌面壳再跑 `cargo build -p gui` 或 `pnpm desktop:build`。
+- 快照测试需要 `target/release/snapshot-crypto`（或设置 `KBO_SNAPSHOT_CRYPTO`）；未构建时相关测试会跳过，先 `cargo build --release -p snapshot-crypto`。
+- 发布工作流：`.github/workflows/release.yml` 用 `v*` tag（tag 必须等于 `package.json` 版本），产出 Linux CLI 包；`desktop-release.yml` 用 `desktop-v*` 或手动触发，产出 Windows/macOS 桌面安装包。
 
-## 存储位置（强制）
+## 本地调试（5181 / 5191）
 
-任何新增持久化数据，先在本节或 `docs/storage-layout.md` 登记，再写代码。
+- `pnpm dev`：Vite 开发服务器 `http://127.0.0.1:5181`。
+- `pnpm dev:base`：启动 `kbo web` 在 `127.0.0.1:5191`；依赖 `dist/reader.html`，首次先跑 `pnpm web:build`。
+- `kbo web` 的 API 有随机 token 认证：首次打开终端打印的 `?token=...` URL 后写入 HttpOnly cookie，之后靠 cookie 或 `Authorization: Bearer` 访问 `/api/*`。不要删除这层认证或改成固定 token。
+- `dev:base` 通过隐藏参数 `--dev-token-file node_modules/.cache/kbo-web-token` 把本次 token 写到文件（正常退出删除）；`vite.config.ts` 的 `/api` proxy 每次请求读取该文件并附加 Bearer。浏览器只访问 `5181`，无需手动打开 `5191`。
+- 桌面壳不经过 HTTP/token：`apps/gui/` 直接持有 `Arc<service::AppState>`；不要给它加 Node sidecar。
+
+## 架构边界
 
 ```text
-L0 环境目录  KBO_HOME（PC `~/.kbo`；移动端应用容器内 `kbo/`）  本机、私有、可丢弃、不同步
-L1 Base      <KBO_HOME>/base（可用 KBO_BASE_ROOT 覆盖）       控制面，Git 仓库
-L2 Vault     <vault>/documents/ ...                           库，文档正文事实源
+web/                          React + Vite 前端（Renderer）
+apps/gui/                     Tauri 2 壳：窗口、单实例、外链、持有 AppState
+apps/cli/                     Rust CLI（二进制名 kbo，clap）
+crates/base/                  base.json schema/store/路径解析/doctor/BaseService/Git sync/快照
+crates/vault/                 Markdown 文档读写、BaseDocumentStore、目录检测
+crates/service/               AppState + action dispatch、prefs/addons/secrets/materials/AI/HTTP/MCP
+crates/snapshot-crypto/       age 快照加密 helper（依赖 tar + zstd）
 ```
 
-| 数据 | 放哪 | 进 Git |
-|---|---|---|
-| 文档、附件 | Vault（移动端 `KBO_HOME/vaults/`） | 是 |
-| 删除的文档 | `Vault/.trash/<timestamp>/` | 否 |
-| 索引、同步状态、锁 | `Vault/.kbo/`（SQLite） | 否 |
-| 设备、Vault、同步/备份策略 | `Base/base.json` | 是 |
-| 设备状态/索引 | `Base/devices/<deviceId>.db` | 是 |
-| 其它设备 DB 缓存、模板缓存、临时目录 | `Base/local/` | 否 |
-| UI 偏好、快捷键 | `KBO_HOME/ui.json` | 否 |
-| AI profile、会话、模型缓存 | `KBO_HOME/ai.json`、`KBO_HOME/ai/` | 否 |
-| AI API Key、记住的设备密码 | OS 凭据库（service `com.xdnote.kbo`，accounts `ai-keys` / `secrets-unlock`） | 否 |
-| Secure Materials | `KBO_HOME/secrets.enc` | 否 |
-| 普通材料登记 | `KBO_HOME/materials.json` | 否 |
+- 传输链路：Tauri `invoke('base_call')` → `apps/gui/src/commands.rs` → `service::AppState::call`；浏览器/`kbo web` → `crates/service/src/http.rs`（`/api/base`、`/api/docs/*`、`/api/ai/*`）→ 同一个 `AppState`。前端统一经 `web/utils/api.ts`。
+- `AppState` 启动时 `ensure_initialized()` 会自动创建空 `base.json`；首次启动用“无 Vault/无有效 lastVault”判断进入 Setup，而不是判断 Base 目录是否存在。
+- AI 工具默认只读；写操作只能产生提案，应用前校验 `expectedHash`。Agent 不能管理 Base、不能读密钥、不能访问未登记路径。
+- `kbo mcp` 是 stdio JSON-RPC，默认只读，不暴露 Base 管理；`--allow-write` 才暴露受限写入。
 
-硬规则：
+## 前端约定（web/）
 
-- Rust CLI、Tauri 桌面壳共用同一个 `KBO_HOME`；WebView 的浏览器 profile 不属于 KBO 数据，不迁移、不备份。
-- `base.json` 不放密钥、令牌、密码、正文。
-- 密钥、会话、缓存、偏好不进 Base、不进 Vault、不进快照。
-- 快照不放在 Vault 内。
-- 环境变量只登记名称和用途，值不落盘。
-- 路径集中解析（`crates/base/src/paths.rs`、`crates/service` 各 store）；业务代码不散落 `homedir()` 拼接。
-- 原子写：同目录 `*.tmp` → `rename`；敏感文件 `0600`。
-- 配置格式保持 JSON（`base.json`、`ui.json`、`ai.json`、`materials.json`）；SQLite 只用于可重建的索引/状态/会话，不作为唯一副本。
-- `KBO_HOME` 不放进 OneDrive、iCloud Drive、Dropbox 等第三方同步目录；移动端 `KBO_HOME` 排除系统备份。
+```text
+web/
+  <name>.html + <name>.tsx     五个入口：ai/base/reader/setup/workspace（同名小写）
+  Ai/ Base/ Reader/ Setup/ Workspace/
+                              页面目录，首字母大写；index.tsx 导出同名 FC（如 export const Reader: FC）
+  components/                 跨页面共享 UI 组件与 CSS（AppShell、kit、Markdown、shell.css 等）
+  utils/                      共享客户端/状态/工具（api、chatClient、routing、commands、uiStore、hooks）
+  global.d.ts                 仅放跨页面的核心类型 + declare module '*.css'
+```
 
-## 代码约定
+- 入口 `.tsx` 导入页面必须写 `./<Name>/index`，不要写 `./<Name>`：Windows 大小写不敏感会把 `./Reader` 解析成入口 `reader.tsx` 自身导致循环/类型错误。
+- 页面私有类型放各自 `<Page>/types.ts`；单组件类型放组件内；不要把页面/组件专用类型塞进 `global.d.ts`。`global.d.ts` 中类型用 `declare type` 全局可见，无需 import；运行时常量（如 `AI_PRESETS`）放 `web/utils/aiPresets.ts`，不能只放 `.d.ts`。
+- 样式：Reader 用 `web/reader.css` + CSS token；Setup/Base/Ai/Workspace 使用 Tailwind + `web/app.css` 语义 token（`--kbo-app-*`）；共享组件自带的 `shell.css`、`assistant.css` 位于 `components/`。
+- TypeScript strict 且开启 `noUnusedLocals`/`noUnusedParameters`；删除无用 import。代码与注释用英语，UI 文案用中文。
+- 浏览器调试只用 `127.0.0.1:5181`；`vite.config.ts` 将 `/api` 代理到 `5191` 并自动附带 dev token。
 
-- TypeScript strict，React 19 + Vite 8；包管理只用 `pnpm`。
-- 代码与注释用英语；UI 文案与文档用中文。
-- 遵循单一职责与 DRY；删除死代码，不保留注释掉的实现。
-- 前端：Reader 用 `reader.css` + CSS token；Base / AI / Shell 用 Tailwind + `web/app.css` 语义 token（`--kbo-app-*`）。
-- 传输分层：Tauri `invoke('base_call')` 进入 `crates/service` 的 `AppState::call`，浏览器走 `crates/service/src/http.rs` 的 `/api/base`、`/api/docs/*`、`/api/ai/*`；renderer 不直接碰文件系统，统一经 `web/lib/api.ts` 访问。
-- 目录结构参考 bau：`apps/gui/`（Tauri 2）与 `apps/cli/` 是可执行 Rust 应用，`crates/base` / `crates/vault` / `crates/service` / `crates/snapshot-crypto` 是 Rust 库与工具，`web/` 是前端；根 `Cargo.toml` 管理 Rust workspace。
-- 桌面壳 `apps/gui/` 只做窗口、命令桥、单实例、外链和持有 `Arc<AppState>`；后端逻辑放 `crates/*`，不走 Node sidecar。
-- AI 工具默认只读；写操作只能产生提案，应用前校验 `expectedHash`。
-- 工具与文档边界：Agent 不能管理 Base、不能读密钥、不能访问未登记路径。
+## 存储与测试隔离
 
-## 测试与提交
+- L0 环境目录：`KBO_HOME` 默认 `~/.kbo`；Base 默认 `<KBO_HOME>/base`，可用 `KBO_BASE_ROOT` 覆盖已有克隆。路径统一在 `crates/base/src/paths.rs` 解析，业务代码不要自行拼 `homedir()`。
+- 文档正文/附件只在 Vault；配置只在 Base；密钥、偏好、会话、缓存只在 `KBO_HOME` 或 OS 凭据库（service `com.xdnote.kbo`，accounts `ai-keys` / `secrets-unlock`）。禁止把密钥、token、密码写入 `base.json`、Vault、快照或日志；快照不放 Vault 内。
+- 配置保持 JSON 并带 `version`；原子写用同目录临时文件 + rename；敏感文件 `0600`。SQLite 只存可重建派生数据。
+- 测试必须用 `tempfile`/临时目录并覆盖环境变量，禁止读写真实 `~/.kbo` 或真实 Base。常用覆盖：`KBO_HOME`、`KBO_BASE_ROOT`、`KBO_UI_FILE`、`KBO_AI_FILE`、`KBO_AI_SESSIONS_DIR`、`KBO_AI_MODELS_FILE`、`KBO_SECRETS_FILE`、`KBO_SECRETS_PASSPHRASE`、`KBO_MATERIALS_FILE`、`KBO_ADDONS_FILE`、`KBO_AI_KEY`（`kbo web` 会话注入）。完整列表见 `docs/storage-layout.md`。
+- 不提交 `node_modules/`、`dist/`、`target/`、`apps/gui/gen/`、`_doc/`、真实 `base.json`、任何密钥或凭据。
 
-- 改动后至少跑：`pnpm typecheck` + `cargo test --workspace` + `pnpm test`；涉及前端再跑 `pnpm web:build`；涉及桌面壳再跑 `pnpm desktop:build`（或 `cargo build -p gui`）；快照测试需要先 `cargo build --release -p snapshot-crypto`。
-- 提交信息用英语、Conventional Commits，例如 `feat: add bring-your-own-key assistant`。
-- 一个提交只做一件事；文档与实现同批提交。
-- 不提交 `_doc/`、`dist/`、`node_modules/`、真实 `base.json`、任何密钥或凭据。
+## 提交与文档
+
+- 提交信息用英语 Conventional Commits（如 `feat: ...`、`fix: ...`）；一个提交只做一件事。
+- 实现与相关文档同批提交；新增持久化数据必须先登记到 `docs/storage-layout.md`。

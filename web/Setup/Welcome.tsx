@@ -7,11 +7,7 @@ type WelcomeProps = {
 
 export const Welcome: FC<WelcomeProps> = ({ onLocal, onSync }) => (
   <div className="flex w-full max-w-2xl flex-col items-center">
-    <div className="flex items-center gap-5">
-      <img src="/logo.svg" alt="" className="h-14 w-14" />
-      <h1 className="text-[34px] font-semibold leading-tight">Knowledge Base Organizer</h1>
-    </div>
-    <p className="mt-5 text-[13px] text-muted">首次使用，请选择同步方式</p>
+    <p className="text-[26px] font-semibold leading-tight text-ink">首次使用，请选择同步方式</p>
 
     <div className="mt-10 grid w-full grid-cols-2 gap-4">
       <button

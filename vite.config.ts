@@ -5,6 +5,11 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const baseApi = process.env.KBO_BASE_API ?? 'http://127.0.0.1:5191';
+const packageVersion = (
+  JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
 const devTokenFile = path.resolve(__dirname, 'node_modules/.cache/kbo-web-token');
 
 function readDevToken(): string | undefined {
@@ -35,6 +40,9 @@ const proxyOptions = {
 export default defineConfig({
   root: 'web',
   publicDir: '../public',
+  define: {
+    __APP_VERSION__: JSON.stringify(packageVersion),
+  },
   plugins: [react(), tailwindcss()],
   build: {
     outDir: '../dist',
