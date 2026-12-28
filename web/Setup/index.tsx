@@ -1,5 +1,5 @@
 import { Fragment, useEffect, type FC } from 'react';
-import { Spinner, Typography } from '@heroui/react';
+import { Typography } from '@heroui/react';
 import { Button, Loading } from 'ehi';
 import { WindowTool } from '../components/WindowTool';
 import { Header } from './Header';
@@ -10,36 +10,32 @@ import { Notice } from './Notice';
 import { useSetupStore } from './useSetup';
 
 const Main: FC = () => {
-  const page = useSetupStore((state) => state.page);
+  const page = useSetupStore(s => s.page);
+  const back = useSetupStore(s => s.back)
 
 
 
   if (page === 'cover') return <Fragment>
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
       <Cover />
-      <footer className="border-t border-separator py-1 text-center">
-        <Typography type="body-xs" color="muted" align="center" className="font-mono">
-          version {__APP_VERSION__}
-        </Typography>
-      </footer>
     </main>
+    <footer className="border-t border-separator py-1 text-center">
+      <Typography type="body-xs" color="muted" align="center" className="font-mono">
+        version {__APP_VERSION__}
+      </Typography>
+    </footer>
   </Fragment>
 
 
-  return <Fragment>
-    <Button className="flex-col items-center justify-center px-6 py-12">AA</Button>
-    <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
-      {page == 'local' ? <Local /> : (page == 'restore' ? <Sync /> : <Sync />)}
-    </main>
-  </Fragment>
-
+  return <main className="flex flex-1 flex-col items-center justify-center px-6">
+    <div className="w-full max-w-2xl pl-2" >
+      <Button className="mb-6 self-start justify-self-start" icon={'ArrowLeft'} onPress={back} text="返回" />
+    </div>
+    {page == 'local' ? <Local /> : (page == 'restore' ? <Sync /> : <Sync />)}
+  </main>
 
 };
 
-
-{/* <Button variant="ghost" className="-ml-3" onPress={back}>
-  返回
-</Button> */}
 
 const StartUp: FC = () => {
   const startup = useSetupStore((state) => state.startup);
@@ -64,11 +60,9 @@ const StartUp: FC = () => {
 
 
 export const Setup: FC = () => {
-
   useEffect(() => {
     useSetupStore.getState().load();
   }, []);
-
   return <Fragment>
     <WindowTool />
     <div className="flex min-h-screen flex-col bg-background text-foreground">
