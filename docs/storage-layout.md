@@ -136,10 +136,13 @@ Base/
 
 ## 4. L2 Vault（库）
 
-Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约定内部保留目录：
+Vault 就是库：正文的事实源。核心库（Core Vault）默认位于 `{data_dir}/com.xdnote.kbo/main`（Windows 为 `%APPDATA%\com.xdnote.kbo\main`），可用 `KBO_CORE_VAULT` 覆盖；不放在 `KBO_HOME` 内，避免清理 L0 环境目录时丢失文档。
+
+目录结构由模板决定，KBO 只约定内部保留目录：
 
 ```text
 <Vault>/
+  corevault.json                # 核心库标记与身份，仅核心库有；进 Git、进快照
   documents/                    # 或模板定义的其它正文目录
   attachments/
   .kbo/                         # 本机索引与状态，gitignore
@@ -153,6 +156,7 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 
 | 路径 | 进 Git | 进快照 | 说明 |
 |---|---|---|---|
+| `corevault.json` | 是 | 是 | 核心库标记：`version`、`tag: "corevault"`、`id`、`name`、`description`、`createdAt` |
 | `documents/`、`attachments/` | 是 | 是 | 事实源 |
 | `.kbo/` | 否 | 否 | 索引、同步状态、锁、本机审计 |
 | `.trash/` | 按 Vault 策略 | 否 | 可恢复的删除区 |
@@ -234,6 +238,7 @@ Vault 就是库：正文的事实源。目录结构由模板决定，KBO 只约�
 ```text
 KBO_HOME              覆盖 KBO_HOME 根
 KBO_BASE_ROOT         Base 根目录
+KBO_CORE_VAULT        核心库默认目录（覆盖平台数据目录下的 com.xdnote.kbo/main）
 KBO_UI_FILE           KBO_HOME/ui.json
 KBO_AI_FILE           KBO_HOME/ai.json
 KBO_AI_SESSIONS_DIR   KBO_HOME/ai/sessions
@@ -274,6 +279,7 @@ KBO_DEVICE_ID         覆盖 BaseDocumentStore 选用的设备 id（默认第一
 | `KBO_HOME/secrets.enc` | 已实现（Rust） |
 | AI Key、记住的设备密码 | 已实现（Rust，OS 凭据库可选） |
 | Base 位置 | 已统一为 `KBO_HOME/base`，`KBO_BASE_ROOT` 可覆盖；Rust 已实现 |
+| 核心库默认目录与 `corevault.json` | 已实现（Rust，`KBO_CORE_VAULT` 可覆盖） |
 | `Base/devices/<id>.db` | 未实现 |
 | `Base/local/` | 未实现 |
 | `Vault/.kbo/` 索引与同步状态 | 部分（同步有状态；SQLite 索引未做） |

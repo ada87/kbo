@@ -17,6 +17,7 @@ fn test_paths(temp: &tempfile::TempDir, base_root: PathBuf) -> AppPaths {
     let home = temp.path().join("home");
     AppPaths {
         base_root,
+        core_vault_root: home.join("main"),
         ui_file: home.join("ui.json"),
         addons_file: home.join("addons.json"),
         secrets_file: home.join("secrets.enc"),

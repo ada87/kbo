@@ -17,7 +17,7 @@ KBO 需要一个内置的“图书管理员”对话，作为文档库的主要�
 | 写权限 | 默认只读；写操作“提案 → 用户确认 → 应用”（M11.4+） |
 | 运行位置 | Rust 后端（Tauri 桌面壳直连 / `kbo web` 服务），`crates/service/src/ai/` |
 | 传输 | Tauri command + `ai:event` 事件流；Web 用 SSE |
-| 界面 | 独立 `ai.html`，Tailwind + Headless UI |
+| 界面 | 独立 `ai.html`，Tailwind + ehi |
 | 会话 | 存 `~/.kbo/ai/`，本机私有；不进 Base、不进 Git、不同步 |
 | 模型 | OpenAI-compatible + Anthropic 两种模式，预设 + 自定义 |
 | 移动端 | v1 不做 |
@@ -49,7 +49,7 @@ KBO 需要一个内置的“图书管理员”对话，作为文档库的主要�
 ## 4. 架构
 
 ```text
-ai.html（React + Tailwind + Headless UI）
+ai.html（React + Tailwind + ehi）
   └─ web/lib/api.ts + web/lib/chatClient.ts
        ├─ Tauri：invoke（ai_start / ai_stop）+ listen('ai:event')
        └─ Browser：POST /api/ai/chat（SSE）+ /api/ai/*

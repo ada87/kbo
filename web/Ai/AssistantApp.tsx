@@ -10,19 +10,9 @@ import {
 import { API } from '../utils/api';
 import { createAiChatClient } from '../utils/chatClient';
 import { describeToolInput, describeToolResult } from '../utils/toolPreview';
-import { useTheme } from '../utils/useTheme';
+import { useSettingStore } from '../hooks/useSettingStore';
 import { AssistantMarkdown } from '../components/Markdown';
 import { ProfileDialog } from './ProfileDialog';
-import type {
-  AiChatMessage,
-  AiEvent,
-  AiProfileSummary,
-  AiScope,
-  AiSession,
-  AiSessionSummary,
-  AiStatus,
-  AiUsage,
-} from './types';
 
 type ToolRun = {
   callId: string;
@@ -187,7 +177,8 @@ function StreamingView({
 
 export function AssistantApp(): ReactElement {
   const chat = useMemo(() => createAiChatClient(), []);
-  const { theme, cycleTheme } = useTheme();
+  const theme = useSettingStore((state) => state.theme);
+  const cycleTheme = useSettingStore((state) => state.cycleTheme);
 
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [profiles, setProfiles] = useState<AiProfileSummary[]>([]);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FC, type FormEvent, type Rea
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { API } from '../utils/api';
-import { useTheme } from '../utils/useTheme';
+import { useSettingStore } from '../hooks/useSettingStore';
 import { AppShell } from '../components/AppShell';
 
 type Vault = {
@@ -51,7 +51,8 @@ function ReaderContent(): ReactElement {
   const [selected, setSelected] = useState<Doc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { theme, cycleTheme } = useTheme();
+  const theme = useSettingStore((state) => state.theme);
+  const cycleTheme = useSettingStore((state) => state.cycleTheme);
 
   useEffect(() => {
     void (async () => {

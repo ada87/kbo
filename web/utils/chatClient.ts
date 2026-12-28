@@ -1,4 +1,3 @@
-import type { AiChatRequest, AiEvent } from '../Ai/types';
 import { isTauri, tauriInvoke, tauriListen } from './platform';
 
 type AiChatHandlers = {

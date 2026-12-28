@@ -44,6 +44,16 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(packageVersion),
   },
   plugins: [react(), tailwindcss()],
+  resolve: {
+    dedupe: ['react', 'react-dom', '@heroui/react', 'react-aria-components'],
+    alias: [
+      { find: /^ehi$/, replacement: path.resolve(__dirname, '../../package/ehi/index.ts') },
+      { find: /^ehi\//, replacement: `${path.resolve(__dirname, '../../package/ehi')}/` },
+      { find: /^shared\//, replacement: `${path.resolve(__dirname, '../../shared')}/` },
+      { find: /^app$/, replacement: path.resolve(__dirname, '../../app/app/index.ts') },
+      { find: /^app\//, replacement: `${path.resolve(__dirname, '../../app/app')}/` },
+    ],
+  },
   build: {
     outDir: '../dist',
     emptyOutDir: true,
@@ -61,6 +71,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5181,
     strictPort: true,
+    fs: {
+      allow: [path.resolve(__dirname, '../..')],
+    },
     proxy: {
       '/api': proxyOptions,
     },

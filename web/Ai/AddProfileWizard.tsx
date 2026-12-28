@@ -1,8 +1,7 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { Switch } from '@headlessui/react';
+import { Switch } from 'ehi';
 import { API } from '../utils/api';
 import { AI_PRESETS } from '../utils/aiPresets';
-import type { AiMode, AiTestResult } from './types';
 
 type Stage = 1 | 2 | 3;
 
@@ -284,16 +283,14 @@ export function AddProfileWizard({ onCancel, onSaved }: Props): ReactElement {
 
           <div className="flex items-center gap-2 text-sm">
             <Switch
-              checked={tools}
-              onChange={setTools}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${tools ? 'bg-brand' : 'bg-line'
-                }`}
-            >
-              <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${tools ? 'translate-x-4' : 'translate-x-1'
-                  }`}
-              />
-            </Switch>
+              aria-label="允许读取文档"
+              value={tools}
+              options={[
+                { value: true, label: '开启' },
+                { value: false, label: '关闭' },
+              ]}
+              onChange={(value) => setTools(value === true)}
+            />
             <span>允许读取文档（工具调用）</span>
           </div>
 

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { API } from '../utils/api';
-import { useTheme } from '../utils/useTheme';
+import { useSettingStore } from '../hooks/useSettingStore';
 import {
   SHELL_COMMANDS,
   chordFromKeyboard,
@@ -19,7 +19,7 @@ import {
 } from '../utils/commands';
 import { subscribeShellBridge } from '../utils/bridge';
 import { SettingsDialog } from './SettingsDialog';
-import { useAddons } from '../utils/useAddons';
+import { useAddons } from '../hooks/useAddons';
 import {
   isMobileUserAgent,
   openModeFor,
@@ -75,7 +75,7 @@ export function AppShell({
     Array<{ id: ShellCommandId; sequence: string[] }>
   >([]);
   const chordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { cycleTheme } = useTheme();
+  const cycleTheme = useSettingStore((state) => state.cycleTheme);
 
   const mobile = useMemo(
     () => isMobileUserAgent(navigator.userAgent || ''),

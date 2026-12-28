@@ -6,13 +6,15 @@ import { Welcome } from './Welcome';
 import { LocalMode } from './LocalMode';
 import { SyncMode } from './SyncMode';
 import { SettingsPopover } from './SettingsPopover';
-import type { StartupState } from './types';
 
-type Step = 'welcome' | 'local' | 'sync';
+type Step = 'welcome' | 'local' | 'sync' | 'restore';
+
+// 1. 仅本机使用           -    只在本地电脑上运行，不同步
+// 2. 自部署主库           -    将main vault放置自部署服务内，支持 webdav, git, s3 等同步方式 
+// 3. 从之前的主仓库还原    -    非首次使用，从旧的valut还原，支持 webdav, git, s3 等同步方式 
 
 export const Setup: FC = () => {
   const [startup, setStartup] = useState<StartupState | null>(null);
-  const [vaults, setVaults] = useState<VaultSummary[]>([]);
   const [step, setStep] = useState<Step>('welcome');
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -21,11 +23,10 @@ export const Setup: FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([API.startup(), API.listVaults()])
-      .then(([nextStartup, listing]) => {
+    void API.startup()
+      .then((nextStartup) => {
         if (cancelled) return;
         setStartup(nextStartup);
-        setVaults(listing.vaults);
       })
       .catch((caught: unknown) => {
         if (!cancelled) setError(caught instanceof Error ? caught.message : String(caught));
@@ -98,11 +99,16 @@ export const Setup: FC = () => {
         {!startup ? (
           <p className="text-sm text-muted">{error ? `加载失败：${error}` : '加载中'}</p>
         ) : step === 'welcome' ? (
-          <Welcome onLocal={() => setStep('local')} onSync={() => setStep('sync')} />
+          <Welcome
+            onLocal={() => setStep('local')}
+            onSync={() => setStep('sync')}
+            onRestore={() => setStep('restore')}
+          />
         ) : step === 'local' ? (
-          <LocalMode startup={startup} vaults={vaults} onBack={() => setStep('welcome')} />
+          <LocalMode startup={startup} onBack={() => setStep('welcome')} />
         ) : (
           <SyncMode
+            mode={step === 'restore' ? 'restore' : 'sync'}
             onBack={() => setStep('welcome')}
             onDone={(remote) =>
               setStartup((current) => (current ? { ...current, baseRemote: remote } : current))

@@ -10,13 +10,20 @@
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
+    "noEmit": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
-    "types": ["node", "react"]
+    "types": ["node", "react"],
+    "paths": {
+      "ehi": ["../../package/ehi/dist/index.d.ts"],
+      "ehi/*": ["../../package/ehi/dist/*"],
+      "xda/*": ["../../package/xda/dist/*"],
+      "shared/*": ["../../shared/*"],
+      "app": ["../../app/app/index.ts"],
+      "app/*": ["../../app/app/*"]
+    }
   },
   "include": ["web/**/*", "vite.config.ts"]
 }

@@ -1,28 +1,10 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
-import {
-  Dialog,
-  DialogPanel,
-  DialogTitle,
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-} from '@headlessui/react';
-import { useTheme } from '../utils/useTheme';
+import { Modal, Select } from 'ehi';
+import { useSettingStore } from '../hooks/useSettingStore';
 
 import { AddVaultFlow } from '../components/AddVaultFlow';
 import { BaseLinkForm } from '../components/BaseLinkForm';
 import { API, canRememberSecrets } from '../utils/api';
-import type {
-  AddDeviceInput,
-  AddReplicaInput,
-  BaseSnapshot,
-  BaseSnapshotOutcome,
-  BaseSyncOutcome,
-  SecretMetadata,
-  SecretStatus,
-  SnapshotArtifact,
-} from './types';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;
@@ -106,27 +88,16 @@ type VaultPickerProps = {
 };
 
 function VaultPicker({ value, options, onChange, disabled }: VaultPickerProps): ReactElement {
-  const selected = options.find((option) => option.id === value);
-
   return (
-    <Listbox value={value} onChange={onChange} disabled={disabled}>
-      <div className="relative">
-        <ListboxButton className="w-full rounded-md border border-line bg-card px-3 py-2 text-left text-sm text-ink disabled:opacity-50">
-          {selected?.name ?? 'Select vault'}
-        </ListboxButton>
-        <ListboxOptions className="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-md border border-line bg-card p-1 shadow-xl focus:outline-none">
-          {options.map((option) => (
-            <ListboxOption
-              key={option.id}
-              value={option.id}
-              className="cursor-pointer rounded px-2 py-1.5 text-sm text-ink data-[focus]:bg-app"
-            >
-              {option.name}
-            </ListboxOption>
-          ))}
-        </ListboxOptions>
-      </div>
-    </Listbox>
+    <Select
+      aria-label="Select vault"
+      className="w-full"
+      placeholder="Select vault"
+      options={options.map((option) => ({ value: option.id, label: option.name }))}
+      value={value || undefined}
+      onChange={(next) => onChange(String(next ?? ''))}
+      isDisabled={disabled}
+    />
   );
 }
 
@@ -190,7 +161,8 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
   const [nextPassword, setNextPassword] = useState('');
   const [nextConfirm, setNextConfirm] = useState('');
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
-  const { theme, cycleTheme } = useTheme();
+  const theme = useSettingStore((state) => state.theme);
+  const cycleTheme = useSettingStore((state) => state.cycleTheme);
 
   useEffect(() => {
     void API
@@ -807,39 +779,36 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
                   </div>
                 </form>
 
-                <Dialog
-                  open={pendingDelete !== null}
+                <Modal
+                  isOpen={pendingDelete !== null}
                   onClose={() => setPendingDelete(null)}
-                  className="relative z-50"
+                  closeIcon={null}
+                  header="Delete secret"
+                  headerClassName="text-base font-semibold"
+                  footer={null}
+                  dialogClassName="w-full max-w-sm rounded-xl border border-line bg-card p-5 text-ink shadow-2xl"
+                  bodyClassName="p-0"
                 >
-                  <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
-                  <div className="fixed inset-0 flex items-center justify-center p-4">
-                    <DialogPanel className="w-full max-w-sm rounded-xl border border-line bg-card p-5 text-ink shadow-2xl">
-                      <DialogTitle className="text-base font-semibold">
-                        Delete secret
-                      </DialogTitle>
-                      <p className="mt-2 text-sm text-muted">
-                        Delete {pendingDelete}? This cannot be undone.
-                      </p>
-                      <div className="mt-5 flex justify-end gap-2">
-                        <button
-                          type="button"
-                          className="rounded-md border border-line bg-app px-3 py-1.5 text-sm text-ink"
-                          onClick={() => setPendingDelete(null)}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white"
-                          onClick={() => void confirmRemoveSecret()}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </DialogPanel>
+                  <p className="mt-2 text-sm text-muted">
+                    Delete {pendingDelete}? This cannot be undone.
+                  </p>
+                  <div className="mt-5 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      className="rounded-md border border-line bg-app px-3 py-1.5 text-sm text-ink"
+                      onClick={() => setPendingDelete(null)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white"
+                      onClick={() => void confirmRemoveSecret()}
+                    >
+                      Delete
+                    </button>
                   </div>
-                </Dialog>
+                </Modal>
               </>
             )}
           </article>

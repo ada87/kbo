@@ -28,6 +28,17 @@ pub fn default_base_root() -> PathBuf {
         .unwrap_or_else(|| kbo_path("base"))
 }
 
+/// Default Core Vault location. Kept outside KBO_HOME so L0 stays disposable.
+pub fn default_core_vault_root() -> PathBuf {
+    override_env("KBO_CORE_VAULT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            dirs::data_dir()
+                .map(|directory| directory.join("com.xdnote.kbo").join("main"))
+                .unwrap_or_else(|| kbo_path("main"))
+        })
+}
+
 pub fn default_ui_file() -> PathBuf {
     override_env("KBO_UI_FILE")
         .map(PathBuf::from)

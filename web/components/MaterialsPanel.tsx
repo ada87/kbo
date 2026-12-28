@@ -1,29 +1,6 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { API } from '../utils/api';
 
-export type MaterialKind = 'folder' | 'code' | 'env';
-export type MaterialVariable = { name: string; purpose: string };
-export type MaterialInput = {
-  name: string;
-  kind: MaterialKind;
-  path?: string;
-  variables?: MaterialVariable[];
-  enabled?: boolean;
-  exclude?: string[];
-};
-export type MaterialPatch = Partial<MaterialInput>;
-export type MaterialSummary = {
-  id: string;
-  name: string;
-  kind: MaterialKind;
-  path?: string;
-  variables?: MaterialVariable[];
-  enabled: boolean;
-  available: boolean;
-  fileCount: number;
-  truncated: boolean;
-};
-
 type MaterialFormProps = {
   onAdd: (input: MaterialInput) => Promise<void>;
 };

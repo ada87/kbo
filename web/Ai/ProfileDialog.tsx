@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
-import {
-  Dialog,
-  DialogPanel,
-  DialogTitle,
-  Switch,
-} from '@headlessui/react';
+import { Modal, Switch } from 'ehi';
 import { API } from '../utils/api';
 import { AI_PRESETS, findPreset } from '../utils/aiPresets';
 import { AddProfileWizard } from './AddProfileWizard';
-import type { AiMode, AiProfileInput, AiProfileSummary, AiStatus, AiTestResult } from './types';
 
 type ProfileDraft = {
   id?: string;
@@ -226,23 +220,29 @@ export function ProfileDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <DialogPanel className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-line bg-app text-ink shadow-2xl">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <div>
-              <DialogTitle className="text-base font-semibold">AI 模型</DialogTitle>
-              <p className="mt-0.5 text-xs text-muted">
-                BYOK · Key 存在系统凭据存储（kbo web 仅在本次进程内有效）
-              </p>
-            </div>
-            <button type="button" className={buttonMutedClass} onClick={onClose}>
-              关闭
-            </button>
+    <Modal
+      isOpen={open}
+      onClose={onClose}
+      size="lg"
+      closeIcon={null}
+      header={
+        <div className="flex w-full items-center justify-between gap-4">
+          <div>
+            <div className="text-base font-semibold">AI 模型</div>
+            <p className="mt-0.5 text-xs font-normal text-muted">
+              BYOK · Key 存在系统凭据存储（kbo web 仅在本次进程内有效）
+            </p>
           </div>
-
-          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[260px_minmax(0,1fr)]">
+          <button type="button" className={buttonMutedClass} onClick={onClose}>
+            关闭
+          </button>
+        </div>
+      }
+      headerClassName="w-full"
+      footer={null}
+      dialogClassName="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-line bg-app text-ink shadow-2xl"
+      bodyClassName="grid min-h-0 flex-1 grid-cols-1 overflow-hidden p-0 md:grid-cols-[260px_minmax(0,1fr)]"
+    >
             <aside className="ai-scroll min-h-0 overflow-y-auto border-b border-line p-4 md:border-b-0 md:border-r">
               <button
                 type="button"
@@ -398,16 +398,14 @@ export function ProfileDialog({
 
                   <div className="flex items-center gap-2 text-sm">
                     <Switch
-                      checked={draft.tools}
-                      onChange={(value) => update({ tools: value })}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${draft.tools ? 'bg-brand' : 'bg-line'
-                        }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${draft.tools ? 'translate-x-4' : 'translate-x-1'
-                          }`}
-                      />
-                    </Switch>
+                      aria-label="允许读取文档"
+                      value={draft.tools}
+                      options={[
+                        { value: true, label: '开启' },
+                        { value: false, label: '关闭' },
+                      ]}
+                      onChange={(value) => update({ tools: value === true })}
+                    />
                     <span>允许读取文档（工具调用）</span>
                   </div>
 
@@ -479,9 +477,6 @@ export function ProfileDialog({
                 </div>
               )}
             </section>
-          </div>
-        </DialogPanel>
-      </div>
-    </Dialog>
+    </Modal>
   );
 }

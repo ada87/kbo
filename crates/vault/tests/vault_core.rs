@@ -4,8 +4,8 @@ use base::schema::{Platform, ReplicaRole};
 use base::{AddDeviceInput, AddVaultInput, BaseService, FileBaseStore};
 use tempfile::tempdir;
 use vault::{
-    BaseCreateDocumentInput, BaseDocumentStore, CreateDocumentInput, FsDocumentStore,
-    detect_directory,
+    BaseCreateDocumentInput, BaseDocumentStore, CoreVaultManifest, CreateDocumentInput,
+    FsDocumentStore, detect_directory, initialize_core_vault, inspect_core_vault,
 };
 
 fn write_doc(root: &std::path::Path, relative: &str, text: &str) {
@@ -167,6 +167,53 @@ fn base_document_store_wraps_vault_documents() {
         })
         .unwrap();
     assert!(created.id.starts_with("notes:documents/second-"));
+}
+
+#[test]
+fn core_vault_inspect_and_initialize() {
+    let temp = tempdir().unwrap();
+    let missing = temp.path().join("missing");
+    let missing_info = inspect_core_vault(&missing);
+    assert!(!missing_info.exists);
+    assert!(!missing_info.is_core_vault);
+
+    let root = temp.path().join("core");
+    fs::create_dir_all(&root).unwrap();
+    let empty_info = inspect_core_vault(&root);
+    assert!(empty_info.exists);
+    assert!(empty_info.is_directory);
+    assert!(empty_info.empty);
+    assert!(!empty_info.is_core_vault);
+
+    let manifest = CoreVaultManifest::new("main", "核心库", "知识库入口");
+    initialize_core_vault(&root, &manifest).unwrap();
+    assert!(root.join("documents").is_dir());
+    let content: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(root.join("corevault.json")).unwrap()).unwrap();
+    assert_eq!(content["tag"], "corevault");
+    assert_eq!(content["id"], "main");
+
+    let info = inspect_core_vault(&root);
+    assert!(!info.empty);
+    assert!(info.is_core_vault);
+    assert_eq!(info.manifest.unwrap().id, "main");
+
+    let other = temp.path().join("other");
+    fs::create_dir_all(&other).unwrap();
+    write_doc(&other, "note.md", "# Existing");
+    let other_info = inspect_core_vault(&other);
+    assert!(!other_info.empty);
+    assert!(!other_info.is_core_vault);
+
+    let invalid = temp.path().join("invalid");
+    fs::create_dir_all(&invalid).unwrap();
+    fs::write(
+        invalid.join("corevault.json"),
+        "{\"version\":1,\"tag\":\"not-corevault\",\"id\":\"x\",\"name\":\"X\"}",
+    )
+    .unwrap();
+    let invalid_info = inspect_core_vault(&invalid);
+    assert!(!invalid_info.is_core_vault);
 }
 
 #[test]

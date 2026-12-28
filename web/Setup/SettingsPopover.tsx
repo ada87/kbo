@@ -1,10 +1,9 @@
-import { useState, type FC } from 'react';
-import { useTheme } from '../utils/useTheme';
-import type { ThemeMode } from '../utils/uiStore';
-
-type LanguagePreference = 'system' | 'zh-CN' | 'en-US';
-
-const LANGUAGE_STORAGE_KEY = 'kbo-language';
+import type { FC } from 'react';
+import {
+  useSettingStore,
+  type LanguagePreference,
+  type ThemeMode,
+} from '../hooks/useSettingStore';
 
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
   { value: 'system', label: '跟随系统' },
@@ -18,28 +17,11 @@ const LANGUAGE_OPTIONS: Array<{ value: LanguagePreference; label: string }> = [
   { value: 'en-US', label: 'English' },
 ];
 
-function readLanguagePreference(): LanguagePreference {
-  try {
-    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (stored === 'system' || stored === 'zh-CN' || stored === 'en-US') return stored;
-  } catch {
-    // Ignore storage failures (private mode, file://, etc.).
-  }
-  return 'system';
-}
-
 export const SettingsPopover: FC = () => {
-  const { theme, setTheme } = useTheme();
-  const [language, setLanguage] = useState<LanguagePreference>(readLanguagePreference);
-
-  const selectLanguage = (next: LanguagePreference): void => {
-    setLanguage(next);
-    try {
-      localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage failures (private mode, file://, etc.).
-    }
-  };
+  const theme = useSettingStore((state) => state.theme);
+  const setTheme = useSettingStore((state) => state.setTheme);
+  const language = useSettingStore((state) => state.language);
+  const setLanguage = useSettingStore((state) => state.setLanguage);
 
   return (
     <div
@@ -88,7 +70,7 @@ export const SettingsPopover: FC = () => {
                       ? 'bg-brand text-on-brand'
                       : 'bg-well text-muted hover:text-ink'
                   }`}
-                  onClick={() => selectLanguage(option.value)}
+                  onClick={() => setLanguage(option.value)}
                 >
                   {option.label}
                 </button>

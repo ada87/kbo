@@ -20,22 +20,26 @@
     "desktop:build": "tauri build --config apps/gui/tauri.conf.json"
   },
   "devDependencies": {
-    "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
+    "@heroui/react": "^3.2.9",
+    "@heroui/styles": "^3.2.9",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/cli": "2.13.1",
-    "@types/node": "26.6.6",
-    "@types/react": "19.3.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "app": "workspace:*",
+    "ehi": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
+    "shared": "workspace:*",
     "tailwindcss": "^4.3.5",
-    "typescript": "6.0.3",
-    "vite": "8.3.8",
-    "zustand": "^5.1.0"
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "zustand": "^5.1.1"
   }
 }

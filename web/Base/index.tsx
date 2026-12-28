@@ -1,7 +1,6 @@
 import { useEffect, useState, type FC } from 'react';
 import { API } from '../utils/api';
 import { BaseApp } from './BaseApp';
-import type { BaseSnapshot } from './types';
 
 const pageStyle = { padding: 24, fontFamily: 'Inter, Segoe UI, system-ui, sans-serif' };
 

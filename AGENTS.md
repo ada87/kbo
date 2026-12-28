@@ -25,6 +25,7 @@ cargo build --release -p snapshot-crypto
 ```
 
 - 改动后至少跑 `pnpm typecheck` + `pnpm test`；改前端再跑 `pnpm web:build`；改桌面壳再跑 `cargo build -p gui` 或 `pnpm desktop:build`。
+- 当前仓库作为 `all-in-ts/package/kbo` 工作区成员开发，`ehi` / `shared` / `app` 走 workspace 引用，依赖由 `all-in-ts` 根目录统一安装；独立发布前需将 `ehi` 切回 npm 版本并解耦私有 workspace 包。
 - 快照测试需要 `target/release/snapshot-crypto`（或设置 `KBO_SNAPSHOT_CRYPTO`）；未构建时相关测试会跳过，先 `cargo build --release -p snapshot-crypto`。
 - 发布工作流：`.github/workflows/release.yml` 用 `v*` tag（tag 必须等于 `package.json` 版本），产出 Linux CLI 包；`desktop-release.yml` 用 `desktop-v*` 或手动触发，产出 Windows/macOS 桌面安装包。
 
@@ -61,13 +62,16 @@ web/
   Ai/ Base/ Reader/ Setup/ Workspace/
                               页面目录，首字母大写；index.tsx 导出同名 FC（如 export const Reader: FC）
   components/                 跨页面共享 UI 组件与 CSS（AppShell、kit、Markdown、shell.css 等）
-  utils/                      共享客户端/状态/工具（api、chatClient、routing、commands、uiStore、hooks）
-  global.d.ts                 仅放跨页面的核心类型 + declare module '*.css'
+  hooks/                      React hooks 与 zustand hooks（useAddons、useSettingStore）
+  utils/                      纯工具与客户端（api、chatClient、routing、commands、platform）
+  global.d.ts                 跨页面/API 共享的领域类型（declare type）+ declare module '*.css'
 ```
 
 - 入口 `.tsx` 导入页面必须写 `./<Name>/index`，不要写 `./<Name>`：Windows 大小写不敏感会把 `./Reader` 解析成入口 `reader.tsx` 自身导致循环/类型错误。
-- 页面私有类型放各自 `<Page>/types.ts`；单组件类型放组件内；不要把页面/组件专用类型塞进 `global.d.ts`。`global.d.ts` 中类型用 `declare type` 全局可见，无需 import；运行时常量（如 `AI_PRESETS`）放 `web/utils/aiPresets.ts`，不能只放 `.d.ts`。
-- 样式：Reader 用 `web/reader.css` + CSS token；Setup/Base/Ai/Workspace 使用 Tailwind + `web/app.css` 语义 token（`--kbo-app-*`）；共享组件自带的 `shell.css`、`assistant.css` 位于 `components/`。
+- hook 文件放 `web/hooks/useXxx.ts`，文件名与导出名一致；不依赖 React 的纯函数和客户端放 `web/utils/`。
+- 跨页面/API 共享的领域类型放 `global.d.ts`，用 `declare type` 全局可见、无需 import；页面私有类型放各自 `<Page>/types.ts`，单组件 Props 和局部类型放组件内，方法专用类型放方法文件内，不要把组件/方法专用类型塞进 `global.d.ts`。运行时常量（如 `AI_PRESETS`）放 `web/utils/aiPresets.ts`，不能只放 `.d.ts`。
+- 样式：Reader 用 `web/reader.css` + CSS token；Setup/Base/Ai/Workspace 使用 Tailwind + HeroUI/ehi + `web/app.css` 语义 token（`--kbo-app-*`）；共享组件自带的 `shell.css`、`assistant.css` 位于 `components/`。
+- 交互组件优先用 `ehi`（Modal / Select / Switch 等），不要重新引入 Headless UI；`web/app.css` 负责 `@heroui/styles` 与 `ehi/styles/ehi.css`，主题通过 `data-theme="light|dark"` 同步。
 - TypeScript strict 且开启 `noUnusedLocals`/`noUnusedParameters`；删除无用 import。代码与注释用英语，UI 文案用中文。
 - 浏览器调试只用 `127.0.0.1:5181`；`vite.config.ts` 将 `/api` 代理到 `5191` 并自动附带 dev token。
 
@@ -76,7 +80,7 @@ web/
 - L0 环境目录：`KBO_HOME` 默认 `~/.kbo`；Base 默认 `<KBO_HOME>/base`，可用 `KBO_BASE_ROOT` 覆盖已有克隆。路径统一在 `crates/base/src/paths.rs` 解析，业务代码不要自行拼 `homedir()`。
 - 文档正文/附件只在 Vault；配置只在 Base；密钥、偏好、会话、缓存只在 `KBO_HOME` 或 OS 凭据库（service `com.xdnote.kbo`，accounts `ai-keys` / `secrets-unlock`）。禁止把密钥、token、密码写入 `base.json`、Vault、快照或日志；快照不放 Vault 内。
 - 配置保持 JSON 并带 `version`；原子写用同目录临时文件 + rename；敏感文件 `0600`。SQLite 只存可重建派生数据。
-- 测试必须用 `tempfile`/临时目录并覆盖环境变量，禁止读写真实 `~/.kbo` 或真实 Base。常用覆盖：`KBO_HOME`、`KBO_BASE_ROOT`、`KBO_UI_FILE`、`KBO_AI_FILE`、`KBO_AI_SESSIONS_DIR`、`KBO_AI_MODELS_FILE`、`KBO_SECRETS_FILE`、`KBO_SECRETS_PASSPHRASE`、`KBO_MATERIALS_FILE`、`KBO_ADDONS_FILE`、`KBO_AI_KEY`（`kbo web` 会话注入）。完整列表见 `docs/storage-layout.md`。
+- 测试必须用 `tempfile`/临时目录并覆盖环境变量，禁止读写真实 `~/.kbo` 或真实 Base。常用覆盖：`KBO_HOME`、`KBO_BASE_ROOT`、`KBO_CORE_VAULT`、`KBO_UI_FILE`、`KBO_AI_FILE`、`KBO_AI_SESSIONS_DIR`、`KBO_AI_MODELS_FILE`、`KBO_SECRETS_FILE`、`KBO_SECRETS_PASSPHRASE`、`KBO_MATERIALS_FILE`、`KBO_ADDONS_FILE`、`KBO_AI_KEY`（`kbo web` 会话注入）。完整列表见 `docs/storage-layout.md`。
 - 不提交 `node_modules/`、`dist/`、`target/`、`apps/gui/gen/`、`_doc/`、真实 `base.json`、任何密钥或凭据。
 
 ## 提交与文档

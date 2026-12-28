@@ -1,5 +1,3 @@
-import type { AiPreset } from '../Ai/types';
-
 export const AI_PRESETS: AiPreset[] = [
   {
     id: 'deepseek',

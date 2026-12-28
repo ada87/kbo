@@ -1,4 +1,10 @@
+@layer theme, base, components, utilities;
+
 @import "tailwindcss";
+@import "@heroui/styles";
+@import "ehi/styles/ehi.css";
+
+@source "../../ehi/**/*.tsx";
 
 @theme {
   --color-app: var(--kbo-app-bg);

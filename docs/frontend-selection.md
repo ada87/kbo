@@ -127,7 +127,7 @@ type ReaderMessage =
 | 库 | 版本 | 职责边界 |
 |---|---|---|
 | Tailwind CSS | 4.x（`@tailwindcss/vite`） | Base 管理页与 Assistant 页的布局、表单、弹窗；不接管 Reader 正文 |
-| Headless UI | 2.x（`@headlessui/react`） | Listbox / Dialog / Switch 等无样式交互组件 |
+| HeroUI + EHI | HeroUI 3.x / `ehi`（workspace 开发期） | Select / Modal / Switch 等交互组件；通过 `@heroui/styles` 与 `ehi/styles/ehi.css` 提供样式 |
 | Zustand | 5.x | 主题与 UI 偏好；不存 secrets、密码或文档正文 |
 
 约定：

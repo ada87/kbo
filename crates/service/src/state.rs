@@ -8,17 +8,20 @@ use std::time::Duration;
 use base::git::{BaseGitInfo, BaseLinkMode, read_base_git};
 use base::paths::{
     absolute_path, default_addons_file, default_ai_file, default_ai_models_file,
-    default_ai_sessions_dir, default_base_root, default_materials_file, default_secrets_file,
-    default_ui_file,
+    default_ai_sessions_dir, default_base_root, default_core_vault_root, default_materials_file,
+    default_secrets_file, default_ui_file,
 };
 use base::util::{now_millis, random_hex};
 use base::{
-    BaseError, BaseService, BaseSnapshot, CreateSnapshotInput, FileBaseStore, ListSnapshotsInput,
-    RestoreSnapshotInput, SyncVaultInput, link_base,
+    AddVaultInput, BaseError, BaseService, BaseSnapshot, CreateSnapshotInput, FileBaseStore,
+    ListSnapshotsInput, RestoreSnapshotInput, SyncVaultInput, link_base,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use vault::{BaseDocumentStore, VaultError, detect_directory};
+use vault::{
+    BaseDocumentStore, CoreVaultManifest, VaultError, detect_directory, initialize_core_vault,
+    inspect_core_vault,
+};
 
 use crate::addons::AddonsStore;
 use crate::ai::service::AiService;
@@ -114,11 +117,22 @@ struct StartupState {
     device_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     base_remote: Option<String>,
+    default_core_vault_path: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CoreVaultSetupResult {
+    vault_id: String,
+    name: String,
+    path: String,
+    restored: bool,
 }
 
 #[derive(Debug, Clone)]
 pub struct AppPaths {
     pub base_root: PathBuf,
+    pub core_vault_root: PathBuf,
     pub ui_file: PathBuf,
     pub addons_file: PathBuf,
     pub secrets_file: PathBuf,
@@ -132,6 +146,7 @@ impl AppPaths {
     pub fn from_env() -> Self {
         Self {
             base_root: default_base_root(),
+            core_vault_root: default_core_vault_root(),
             ui_file: default_ui_file(),
             addons_file: default_addons_file(),
             secrets_file: default_secrets_file(),
@@ -151,6 +166,7 @@ impl AppPaths {
 
 pub struct AppState {
     base_root: PathBuf,
+    core_vault_root: PathBuf,
     base: BaseService,
     docs: BaseDocumentStore,
     prefs: UiPrefsStore,
@@ -161,9 +177,52 @@ pub struct AppState {
     lock: Mutex<()>,
 }
 
+fn slugify_vault_id(value: &str) -> String {
+    let mut result = String::new();
+    let mut pending_dash = false;
+    for ch in value.trim().to_lowercase().chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            if pending_dash && !result.is_empty() {
+                result.push('-');
+            }
+            pending_dash = false;
+            result.push(ch);
+        } else {
+            pending_dash = true;
+        }
+    }
+    let trimmed: String = result.trim_matches('-').chars().take(48).collect();
+    if trimmed.is_empty() {
+        "core".to_string()
+    } else {
+        trimmed
+    }
+}
+
+fn unique_vault_id(base: &str, used: &[String]) -> String {
+    if !used.iter().any(|id| id == base) {
+        return base.to_string();
+    }
+    for index in 2.. {
+        let candidate = format!("{base}-{index}");
+        if !used.iter().any(|id| id == &candidate) {
+            return candidate;
+        }
+    }
+    unreachable!("infinite suffix search always returns a unique id")
+}
+
+fn folder_name(path: &Path) -> String {
+    path.file_name()
+        .map(|value| value.to_string_lossy().to_string())
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "core".to_string())
+}
+
 impl AppState {
     pub fn open(paths: AppPaths, use_os_credentials: bool) -> Result<Self, ServiceError> {
         let base_root = absolute_path(&paths.base_root);
+        let core_vault_root = absolute_path(&paths.core_vault_root);
         let store = FileBaseStore::new(&base_root);
         let base = BaseService::new(store, None);
         base.ensure_initialized()?;
@@ -186,6 +245,7 @@ impl AppState {
         );
         Ok(Self {
             base_root,
+            core_vault_root,
             base,
             docs,
             prefs: UiPrefsStore::new(paths.ui_file),
@@ -212,6 +272,76 @@ impl AppState {
         &self.base_root
     }
 
+    pub fn core_vault_root(&self) -> &Path {
+        &self.core_vault_root
+    }
+
+    fn register_core_vault(
+        &self,
+        manifest: &CoreVaultManifest,
+        path: &Path,
+        restored: bool,
+    ) -> Result<CoreVaultSetupResult, ServiceError> {
+        let snapshot = self.base.snapshot()?;
+        if let Some(vault) = snapshot.base.vaults.iter().find(|vault| {
+            vault
+                .replicas
+                .iter()
+                .any(|replica| absolute_path(&replica.path) == path)
+        }) {
+            self.prefs
+                .mark_opened(&vault.id, None)
+                .map_err(|message| ServiceError::new("IO", message))?;
+            return Ok(CoreVaultSetupResult {
+                vault_id: vault.id.clone(),
+                name: vault.name.clone(),
+                path: path.display().to_string(),
+                restored: true,
+            });
+        }
+        if snapshot
+            .base
+            .vaults
+            .iter()
+            .any(|vault| vault.id == manifest.id)
+        {
+            return Err(ServiceError::new(
+                "CONFLICT",
+                format!("Base 中已存在同名知识库：{}", manifest.id),
+            ));
+        }
+        let device_id = snapshot
+            .base
+            .devices
+            .first()
+            .map(|device| device.id.clone())
+            .ok_or_else(|| ServiceError::new("INVALID", "Base has no registered device"))?;
+
+        self.base.add_vault(AddVaultInput {
+            id: manifest.id.clone(),
+            name: manifest.name.clone(),
+            description: if manifest.description.trim().is_empty() {
+                None
+            } else {
+                Some(manifest.description.clone())
+            },
+            path: path.display().to_string(),
+            device_id,
+            template: None,
+            sync: None,
+            snapshot: None,
+        })?;
+        self.prefs
+            .mark_opened(&manifest.id, None)
+            .map_err(|message| ServiceError::new("IO", message))?;
+        Ok(CoreVaultSetupResult {
+            vault_id: manifest.id.clone(),
+            name: manifest.name.clone(),
+            path: path.display().to_string(),
+            restored,
+        })
+    }
+
     pub fn call(&self, action: &str, payload: &Value) -> Result<Value, ServiceError> {
         let _guard = self.lock.lock().unwrap_or_else(|error| error.into_inner());
         match action {
@@ -236,6 +366,7 @@ impl AppState {
                     vault_count: enabled_ids.len(),
                     device_id: current.base.devices.first().map(|device| device.id.clone()),
                     base_remote: git.remote,
+                    default_core_vault_path: self.core_vault_root.display().to_string(),
                 };
                 to_value(&state)
             }
@@ -473,6 +604,70 @@ impl AppState {
             "vaultDetect" => {
                 let path = payload_string(payload, "path").unwrap_or_default();
                 to_value(&detect_directory(&path))
+            }
+            "coreVaultInspect" => {
+                let requested = payload_string(payload, "path")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| self.core_vault_root.clone());
+                let path = absolute_path(requested);
+                to_value(&inspect_core_vault(&path))
+            }
+            "coreVaultSetup" => {
+                let requested = payload_string(payload, "path")
+                    .map(|value| value.trim().to_string())
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| self.core_vault_root.clone());
+                let path = absolute_path(requested);
+                let using_default = path == self.core_vault_root;
+                let info = inspect_core_vault(&path);
+                if info.exists && !info.is_directory {
+                    return Err(ServiceError::new("INVALID", "该路径不是文件夹"));
+                }
+                if !info.exists && !using_default {
+                    return Err(ServiceError::new("NOT_FOUND", "文件夹不存在，请检查路径"));
+                }
+
+                let (manifest, restored) = if info.is_core_vault {
+                    let manifest = info
+                        .manifest
+                        .ok_or_else(|| ServiceError::new("INVALID", "核心库标签无效，无法还原"))?;
+                    (manifest, true)
+                } else if !info.exists || info.empty {
+                    let snapshot = self.base.snapshot()?;
+                    let used_ids: Vec<String> = snapshot
+                        .base
+                        .vaults
+                        .iter()
+                        .map(|vault| vault.id.clone())
+                        .collect();
+                    let name = if using_default {
+                        "核心库".to_string()
+                    } else {
+                        folder_name(&path)
+                    };
+                    let id_seed = if using_default {
+                        "main".to_string()
+                    } else {
+                        slugify_vault_id(&name)
+                    };
+                    let manifest = CoreVaultManifest::new(
+                        unique_vault_id(&id_seed, &used_ids),
+                        name,
+                        if using_default { "知识库入口" } else { "" },
+                    );
+                    initialize_core_vault(&path, &manifest).map_err(|error| {
+                        ServiceError::new("IO", format!("初始化核心库失败：{error}"))
+                    })?;
+                    (manifest, false)
+                } else {
+                    return Err(ServiceError::new(
+                        "CORE_VAULT_NOT_EMPTY",
+                        "不能选择已存在内容的文件夹（仅支持空文件夹或包含 corevault 标签的核心库）",
+                    ));
+                };
+
+                let result = self.register_core_vault(&manifest, &path, restored)?;
+                to_value(&result)
             }
             "baseGit" => {
                 let info: BaseGitInfo = read_base_git(&self.base_root);

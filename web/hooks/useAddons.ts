@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { API } from './api';
+import { API } from '../utils/api';
 
 const INITIAL: Addons = {
   version: 1,

@@ -11,6 +11,7 @@ fn test_paths(temp: &tempfile::TempDir, base_root: PathBuf, ui_file: Option<Path
     let home = temp.path().join("home");
     AppPaths {
         base_root,
+        core_vault_root: home.join("main"),
         ui_file: ui_file.unwrap_or_else(|| home.join("ui.json")),
         addons_file: home.join("addons.json"),
         secrets_file: home.join("secrets.enc"),
@@ -130,6 +131,96 @@ fn dispatch_covers_base_vault_reader_actions() {
 
     let unknown = state.call("doesNotExist", &json!(null)).unwrap_err();
     assert_eq!(unknown.code, "UNKNOWN_ACTION");
+}
+
+#[test]
+fn core_vault_setup_initializes_and_restores() {
+    let temp = tempdir().unwrap();
+    let base_root = temp.path().join("base");
+    let state = AppState::open(test_paths(&temp, base_root.clone(), None), false).unwrap();
+    let default_path = state.core_vault_root().display().to_string();
+
+    let startup = state.call("startup", &json!(null)).unwrap();
+    assert_eq!(startup["defaultCoreVaultPath"], default_path);
+
+    let missing = state
+        .call(
+            "coreVaultInspect",
+            &json!({ "path": temp.path().join("missing").display().to_string() }),
+        )
+        .unwrap();
+    assert_eq!(missing["exists"], false);
+    assert_eq!(missing["isCoreVault"], false);
+
+    let created = state.call("coreVaultSetup", &json!(null)).unwrap();
+    assert_eq!(created["vaultId"], "main");
+    assert_eq!(created["restored"], false);
+    assert!(state.core_vault_root().join("corevault.json").is_file());
+    let prefs = state.call("uiPrefs", &json!(null)).unwrap();
+    assert_eq!(prefs["lastVaultId"], "main");
+
+    let inspected = state
+        .call("coreVaultInspect", &json!({ "path": default_path }))
+        .unwrap();
+    assert_eq!(inspected["isCoreVault"], true);
+    assert_eq!(inspected["manifest"]["tag"], "corevault");
+
+    let custom = temp.path().join("custom-vault");
+    fs::create_dir_all(&custom).unwrap();
+    let created_custom = state
+        .call(
+            "coreVaultSetup",
+            &json!({ "path": custom.display().to_string() }),
+        )
+        .unwrap();
+    assert_eq!(created_custom["vaultId"], "custom-vault");
+    assert_eq!(created_custom["restored"], false);
+
+    let not_empty = temp.path().join("not-empty");
+    fs::create_dir_all(&not_empty).unwrap();
+    fs::write(not_empty.join("note.md"), "# Existing").unwrap();
+    let rejected = state
+        .call(
+            "coreVaultSetup",
+            &json!({ "path": not_empty.display().to_string() }),
+        )
+        .unwrap_err();
+    assert_eq!(rejected.code, "CORE_VAULT_NOT_EMPTY");
+    assert!(rejected.message.contains("不能选择已存在内容的文件夹"));
+
+    let restored = state
+        .call(
+            "coreVaultSetup",
+            &json!({ "path": custom.display().to_string() }),
+        )
+        .unwrap();
+    assert_eq!(restored["vaultId"], "custom-vault");
+    assert_eq!(restored["restored"], true);
+
+    // A fresh Base pointing at an existing core vault restores its manifest identity.
+    let restore_home = temp.path().join("restore-home");
+    let restore_paths = AppPaths {
+        base_root: temp.path().join("restore-base"),
+        core_vault_root: custom.clone(),
+        ui_file: restore_home.join("ui.json"),
+        addons_file: restore_home.join("addons.json"),
+        secrets_file: restore_home.join("secrets.enc"),
+        materials_file: restore_home.join("materials.json"),
+        ai_file: restore_home.join("ai.json"),
+        ai_sessions_dir: restore_home.join("ai").join("sessions"),
+        ai_models_file: restore_home.join("ai").join("models.json"),
+    };
+    let restore_state = AppState::open(restore_paths, false).unwrap();
+    let restored_fresh = restore_state
+        .call(
+            "coreVaultSetup",
+            &json!({ "path": custom.display().to_string() }),
+        )
+        .unwrap();
+    assert_eq!(restored_fresh["vaultId"], "custom-vault");
+    assert_eq!(restored_fresh["restored"], true);
+    let snapshot = restore_state.call("snapshot", &json!(null)).unwrap();
+    assert_eq!(snapshot["base"]["vaults"].as_array().unwrap().len(), 1);
 }
 
 #[test]

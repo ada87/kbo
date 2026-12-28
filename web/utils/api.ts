@@ -1,33 +1,4 @@
 import { isTauri, tauriInvoke } from './platform';
-import type {
-  AddDeviceInput,
-  AddReplicaInput,
-  AddVaultInput,
-  BaseSnapshot,
-  BaseSnapshotOutcome,
-  BaseSyncOutcome,
-  BaseVaultListing,
-  CreateSnapshotInput,
-  ListSnapshotsInput,
-  RevealedSecret,
-  RestoreSnapshotInput,
-  SecretMetadata,
-  SecretStatus,
-  SyncVaultInput,
-  VaultSnapshotList,
-} from '../Base/types';
-import type {
-  AiDraftInput,
-  AiModelsResult,
-  AiProfileInput,
-  AiProfileSummary,
-  AiSession,
-  AiSessionSummary,
-  AiStatus,
-  AiTestResult,
-} from '../Ai/types';
-import type { StartupState } from '../Setup/types';
-import type { MaterialInput, MaterialPatch, MaterialSummary } from '../components/MaterialsPanel';
 
 export type DirectoryInfo = {
   path: string;
@@ -40,6 +11,22 @@ export type DirectoryInfo = {
   fileCount: number;
   markdownCount: number;
   empty: boolean;
+};
+
+export type CoreVaultInspect = {
+  path: string;
+  exists: boolean;
+  isDirectory: boolean;
+  empty: boolean;
+  isCoreVault: boolean;
+  manifest?: CoreVaultManifest;
+};
+
+export type CoreVaultSetupResult = {
+  vaultId: string;
+  name: string;
+  path: string;
+  restored: boolean;
 };
 
 type SyncVaultResponse = {
@@ -112,6 +99,8 @@ interface BaseApi {
   secureDisable(): Promise<void>;
   secureChangePassphrase(current: string, next: string): Promise<SecretStatus>;
   startup(): Promise<StartupState>;
+  coreVaultInspect(path?: string): Promise<CoreVaultInspect>;
+  coreVaultSetup(path?: string): Promise<CoreVaultSetupResult>;
   detectVault(path: string): Promise<DirectoryInfo>;
   baseGit(): Promise<{ isGitRepo: boolean; remote?: string; branch?: string }>;
   linkBase(
@@ -229,6 +218,8 @@ function createApi(send: Send): BaseApi {
     secureDisable: () => send('secureDisable'),
     secureChangePassphrase: (current, next) => send('secureChangePassphrase', { current, next }),
     startup: () => send('startup'),
+    coreVaultInspect: (path) => send('coreVaultInspect', path ? { path } : {}),
+    coreVaultSetup: (path) => send('coreVaultSetup', path ? { path } : {}),
     detectVault: (path) => send('vaultDetect', { path }),
     baseGit: () => send('baseGit'),
     linkBase: (url, branch, mode) => send('baseLink', { url, branch, mode }),

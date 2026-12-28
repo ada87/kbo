@@ -12,11 +12,13 @@ const METHODS: Array<{ id: Method; name: string; ready: boolean }> = [
 ];
 
 type SyncModeProps = {
+  mode?: 'sync' | 'restore';
   onBack: () => void;
   onDone: (remote: string) => void;
 };
 
-export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
+export const SyncMode: FC<SyncModeProps> = ({ mode = 'sync', onBack, onDone }) => {
+  const restoring = mode === 'restore';
   const [method, setMethod] = useState<Method>('git');
   const [url, setUrl] = useState('');
   const [branch, setBranch] = useState('main');
@@ -35,8 +37,12 @@ export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
     }
     setBusy(true);
     try {
-      const mode = choice === 'remote' ? 'restore' : (choice ?? 'auto');
-      const result = await API.linkBase(url.trim(), branch.trim() || 'main', mode);
+      const requestedMode = restoring
+        ? 'restore'
+        : choice === 'remote'
+          ? 'restore'
+          : (choice ?? 'auto');
+      const result = await API.linkBase(url.trim(), branch.trim() || 'main', requestedMode);
       if (result.needsChoice) {
         setConflict({ local: result.localVaults ?? 0, remote: result.remoteVaults ?? 0 });
         return;
@@ -46,8 +52,13 @@ export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
         return;
       }
       onDone(result.remote ?? url.trim());
-      setNotice(result.pushed ? '已连接' : '上传失败，检查登录或网络');
-      if (!result.pushed && result.error) setError(result.error);
+      if (restoring) {
+        setNotice(result.pushed ? '已连接' : '还原失败，检查登录或网络');
+        if (result.error) setError(result.error);
+      } else {
+        setNotice(result.pushed ? '已连接' : '上传失败，检查登录或网络');
+        if (!result.pushed && result.error) setError(result.error);
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -57,8 +68,17 @@ export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
 
   return (
     <section className="w-full max-w-2xl overflow-hidden rounded-xl bg-card">
-      <div className="flex items-center justify-between px-6 py-4">
-        <span className="text-[15px] font-medium">使用个人仓库同步</span>
+      <div className="flex items-center justify-between gap-4 px-6 py-4">
+        <div>
+          <div className="text-[15px] font-medium">
+            {restoring ? '从之前的主仓库还原' : '使用个人仓库同步'}
+          </div>
+          <div className="mt-1 text-[13px] text-muted">
+            {restoring
+              ? '使用之前核心库的 Git 仓库地址还原配置'
+              : '将核心库同步到你的个人仓库'}
+          </div>
+        </div>
         <Button className="text-xs" type="button" onClick={onBack}>
           返回
         </Button>
@@ -71,10 +91,10 @@ export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
             <button
               key={item.id}
               type="button"
-              disabled={!item.ready}
+              disabled={!item.ready || restoring}
               onClick={() => setMethod(item.id)}
               className={`cursor-pointer rounded-lg px-3 py-1.5 text-[13px] ${method === item.id ? 'bg-brand text-on-brand' : 'bg-well text-muted'
-                } ${item.ready ? '' : 'cursor-not-allowed opacity-40'}`}
+                } ${item.ready && !restoring ? '' : 'cursor-not-allowed opacity-40'}`}
             >
               {item.name}
             </button>
@@ -83,7 +103,14 @@ export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
       </div>
       <div className="border-t border-line/60" />
       <form className="flex flex-col gap-4 px-6 py-5" onSubmit={(event) => void connect(event)}>
-        <Field label="地址" hint="没有用过的话，填一个新仓库地址即可。">
+        <Field
+          label={restoring ? '仓库地址' : '地址'}
+          hint={
+            restoring
+              ? '填写之前核心库使用的 Git 仓库地址。'
+              : '没有用过的话，填一个新仓库地址即可。'
+          }
+        >
           <TextInput
             value={url}
             onChange={(event) => setUrl(event.target.value)}
@@ -118,7 +145,13 @@ export const SyncMode: FC<SyncModeProps> = ({ onBack, onDone }) => {
           </div>
         ) : (
           <Button type="submit" variant="primary" className="w-full py-3" disabled={busy}>
-            {busy ? '连接中…' : '连接'}
+            {busy
+              ? restoring
+                ? '还原中…'
+                : '连接中…'
+              : restoring
+                ? '还原'
+                : '连接'}
           </Button>
         )}
 

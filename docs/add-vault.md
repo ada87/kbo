@@ -5,7 +5,7 @@
 
 ## 1. 交互
 
-先选数据来源，再填这个来源需要的字段。Setup 与 Base 页使用同一个组件 `web/vault/AddVaultFlow.tsx`。
+先选数据来源，再填这个来源需要的字段。Base 页使用 `web/components/AddVaultFlow.tsx`；Setup 的「仅本机使用」改为直接初始化或还原核心库，不再显示来源卡片。
 
 ```text
 第 1 步：数据来源
