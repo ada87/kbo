@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import './utils/icons';
 import { Workspace } from './Workspace/index';
 import './app.css';
 import './components/assistant.css';

@@ -27,9 +27,9 @@ const Main: FC = () => {
   </Fragment>
 
 
-  return <main className="flex flex-1 flex-col items-center justify-center px-6">
-    <div className="w-full max-w-2xl pl-2" >
-      <Button className="mb-6 self-start justify-self-start" icon={'ArrowLeft'} onPress={back} text="返回" />
+  return <main className="flex flex-1 flex-col items-center justify-center px-3">
+    <div className="w-full max-w-2xl pl-1" >
+      <Button className="mb-6 self-start justify-self-start" icon="ArrowLeft" onPress={back} text="返回" />
     </div>
     {page == 'local' ? <Local /> : (page == 'restore' ? <Sync /> : <Sync />)}
   </main>

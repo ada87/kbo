@@ -111,8 +111,8 @@ const SettingsPopover: FC = () => {
 
 /** Viewport-anchored window controls shared by every page. */
 export const WindowTool: FC = () => {
-  // const desktop = isTauri();
-  const desktop = true;
+  const desktop = isTauri();
+  // const desktop = true;
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {

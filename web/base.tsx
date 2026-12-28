@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import './utils/icons';
 import { Base } from './Base/index';
 import './app.css';
 

@@ -1,7 +1,10 @@
 import { useEffect, useState, type FC } from 'react';
 import {
   Card,
+  Radio,
+  RadioGroup,
   Separator,
+  Spinner,
   Surface,
   Typography,
 } from '@heroui/react';
@@ -12,18 +15,24 @@ import { FolderPicker } from '../components/FolderPicker';
 import { Notice } from './Notice';
 import { useSetupStore } from './useSetup';
 
+type LocationMode = 'default' | 'custom';
+
+const OPTION_CLASS =
+  'flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-left transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[hovered=true]:bg-surface-hover data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-focus';
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 export const Local: FC = () => {
   const defaultPath = useSetupStore((state) => state.startup?.defaultCoreVaultPath ?? '');
+  const [mode, setMode] = useState<LocationMode>('default');
   const [defaultInfo, setDefaultInfo] = useState<CoreVaultInspect | null>(null);
   const [path, setPath] = useState('');
   const [customInfo, setCustomInfo] = useState<CoreVaultInspect | null>(null);
   const [customError, setCustomError] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
-  const [busy, setBusy] = useState<'default' | 'custom' | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,170 +48,161 @@ export const Local: FC = () => {
     };
   }, [defaultPath]);
 
-  const inspectCustom = async (rawPath = path): Promise<void> => {
-    const trimmed = rawPath.trim();
-    if (!trimmed) {
-      setCustomInfo(null);
-      setCustomError('请填写文件夹路径');
+  useEffect(() => {
+    if (mode !== 'custom') {
+      setDetecting(false);
       return;
     }
-    setDetecting(true);
-    setCustomError(null);
-    try {
-      const info = await API.coreVaultInspect(trimmed);
-      setCustomInfo(info);
-      if (!info.exists) {
-        setCustomError('文件夹不存在，请检查路径');
-      } else if (!info.isDirectory) {
-        setCustomError('该路径不是文件夹');
-      } else if (!info.isCoreVault && !info.empty) {
-        setCustomError('不能选择已存在内容的文件夹（仅支持空文件夹或包含 corevault 标签的核心库）');
-      }
-    } catch (caught) {
+    const trimmed = path.trim();
+    if (!trimmed) {
       setCustomInfo(null);
-      setCustomError(messageOf(caught));
-    } finally {
+      setCustomError(null);
       setDetecting(false);
+      return;
     }
-  };
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setDetecting(true);
+      setCustomError(null);
+      void API.coreVaultInspect(trimmed)
+        .then((info) => {
+          if (cancelled) return;
+          setCustomInfo(info);
+          if (!info.exists) {
+            setCustomError('文件夹不存在，请检查路径');
+          } else if (!info.isDirectory) {
+            setCustomError('该路径不是文件夹');
+          } else if (!info.isCoreVault && !info.empty) {
+            setCustomError('不能选择已存在内容的文件夹（仅支持空文件夹或包含 corevault 标签的核心库）');
+          }
+        })
+        .catch((caught: unknown) => {
+          if (cancelled) return;
+          setCustomInfo(null);
+          setCustomError(messageOf(caught));
+        })
+        .finally(() => {
+          if (!cancelled) setDetecting(false);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      setDetecting(false);
+    };
+  }, [mode, path]);
 
-  const setupCoreVault = async (target: 'default' | 'custom'): Promise<void> => {
-    setBusy(target);
+  const setupCoreVault = async (): Promise<void> => {
+    setBusy(true);
     setError(null);
     try {
-      const result = await API.coreVaultSetup(target === 'default' ? undefined : path.trim());
+      const result = await API.coreVaultSetup(mode === 'default' ? undefined : path.trim());
       window.location.assign(routeForVault(result.vaultId, 'reader'));
     } catch (caught) {
       setError(messageOf(caught));
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
   const defaultBlocked = Boolean(
     defaultInfo &&
-    defaultInfo.exists &&
-    (!defaultInfo.isDirectory || (!defaultInfo.empty && !defaultInfo.isCoreVault)),
+      defaultInfo.exists &&
+      (!defaultInfo.isDirectory || (!defaultInfo.empty && !defaultInfo.isCoreVault)),
   );
   const customReady = Boolean(
     customInfo &&
-    customInfo.exists &&
-    customInfo.isDirectory &&
-    (customInfo.empty || customInfo.isCoreVault),
+      customInfo.exists &&
+      customInfo.isDirectory &&
+      (customInfo.empty || customInfo.isCoreVault),
   );
+  const canNext = mode === 'default' ? !defaultBlocked : customReady && !detecting;
 
-  return <Card className="w-full max-w-2xl gap-4 p-6">
-    <Card.Header className="gap-1">
-      <Card.Title>仅本机使用</Card.Title>
-      <Card.Description>配置只保存在这台电脑</Card.Description>
-    </Card.Header>
-    <Separator />
-    <Card.Content className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
+  return (
+    <Card className="w-full max-w-2xl gap-4 p-6">
+      <Card.Header className="gap-1">
+        <Card.Title>仅本机使用</Card.Title>
+        <Card.Description>配置只保存在这台电脑</Card.Description>
+      </Card.Header>
+      <Separator />
+      <Card.Content className="flex flex-col gap-5">
         <Typography weight="medium">选择核心库的位置</Typography>
-        <Typography type="body-sm" color="muted">
-          核心库会保存在本机文件夹中；空文件夹会被初始化，包含 corevault 标签的文件夹会自动按还原流程打开。
-        </Typography>
-      </div>
 
-      <Surface variant="secondary" className="flex flex-col gap-3 rounded-2xl p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <Typography type="body-sm" weight="medium">
-              默认目录
-            </Typography>
-            <Typography type="body-sm" color="muted">
-              使用 KBO 管理的默认位置
-            </Typography>
-          </div>
+        <RadioGroup
+          aria-label="选择核心库的位置"
+          className="w-full gap-3 **:data-[slot=radio]:mt-0"
+          name="core-vault-location"
+          value={mode}
+          variant="secondary"
+          onChange={(value) => {
+            if (value === 'default' || value === 'custom') {
+              setMode(value);
+              setError(null);
+            }
+          }}
+        >
+          <Radio value="default">
+            <Radio.Content className={OPTION_CLASS}>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <span className="font-medium">默认目录</span>
+            </Radio.Content>
+          </Radio>
+          <Radio value="custom">
+            <Radio.Content className={OPTION_CLASS}>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <span className="font-medium">自定义目录</span>
+            </Radio.Content>
+          </Radio>
+        </RadioGroup>
+
+        {mode === 'custom' ? (
+          <Surface variant="secondary" className="flex flex-col gap-3 rounded-2xl p-4">
+            <FolderPicker
+              value={path}
+              onChange={(next) => {
+                setPath(next);
+                setCustomInfo(null);
+                setCustomError(null);
+              }}
+              onError={(message) => setCustomError(message)}
+              ariaLabel="核心库文件夹路径"
+              placeholder="例如 D:\KBO\main"
+              disabled={busy}
+            />
+            {detecting ? (
+              <div className="flex items-center gap-2">
+                <Spinner size="sm" />
+                <Typography type="body-sm" color="muted">
+                  正在检测文件夹…
+                </Typography>
+              </div>
+            ) : customError ? (
+              <Notice tone="danger">{customError}</Notice>
+            ) : null}
+          </Surface>
+        ) : defaultBlocked ? (
+          <Notice tone="danger">默认目录已有其它内容，不能使用。请改用自定义目录。</Notice>
+        ) : null}
+
+        {error ? <Notice tone="danger">{error}</Notice> : null}
+
+        <div className="flex justify-end">
           <Button
             variant="primary"
             type="button"
-            isDisabled={busy !== null || defaultBlocked}
-            loading={busy === 'default'}
+            isDisabled={busy || !canNext}
+            loading={busy}
             loadingText="处理中…"
-            onPress={() => void setupCoreVault('default')}
+            onPress={() => void setupCoreVault()}
           >
-            {defaultInfo?.isCoreVault ? '还原并打开' : '初始化并使用'}
+            下一步
           </Button>
         </div>
-        <Typography type="code" color="muted" className="block w-full break-all px-3 py-2 text-xs">
-          {defaultPath || '正在读取默认目录…'}
-        </Typography>
-        {defaultInfo?.isCoreVault ? (
-          <Notice>检测到已有核心库，将按还原流程打开。</Notice>
-        ) : defaultBlocked ? (
-          <Notice tone="danger">默认目录已有其它内容，不能使用。请改用指定文件夹。</Notice>
-        ) : defaultInfo ? (
-          <Notice>将在此初始化新的核心库。</Notice>
-        ) : null}
-      </Surface>
-
-      <Surface variant="secondary" className="flex flex-col gap-3 rounded-2xl p-4">
-        <div className="flex flex-col gap-1">
-          <Typography type="body-sm" weight="medium">
-            指定文件夹
-          </Typography>
-          <Typography type="body-sm" color="muted">
-            选择一个空文件夹；已有 corevault 标签的文件夹会按还原流程打开
-          </Typography>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <FolderPicker
-            value={path}
-            onChange={(next) => {
-              setPath(next);
-              setCustomInfo(null);
-              setCustomError(null);
-            }}
-            onPicked={(selected) => void inspectCustom(selected)}
-            onError={(message) => setCustomError(message)}
-            onBlur={() => {
-              if (path.trim() && !customInfo && !detecting) void inspectCustom();
-            }}
-            ariaLabel="核心库文件夹路径"
-            placeholder="例如 D:\KBO\main"
-            disabled={busy !== null}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            isDisabled={detecting || busy !== null || !path.trim()}
-            loading={detecting}
-            loadingText="检测中…"
-            onPress={() => void inspectCustom()}
-          >
-            检测文件夹
-          </Button>
-        </div>
-
-        {customError ? (
-          <Notice tone="danger">{customError}</Notice>
-        ) : customInfo?.isCoreVault ? (
-          <Notice title="检测到 corevault 标签">
-            检测到核心库「{customInfo.manifest?.name ?? customInfo.manifest?.id ?? '未命名'}」，将按还原流程打开。
-          </Notice>
-        ) : customInfo?.empty ? (
-          <Notice>文件夹为空，可以初始化核心库。</Notice>
-        ) : null}
-
-        {customReady ? (
-          <div className="flex justify-end">
-            <Button
-              variant="primary"
-              type="button"
-              isDisabled={busy !== null}
-              loading={busy === 'custom'}
-              loadingText="处理中…"
-              onPress={() => void setupCoreVault('custom')}
-            >
-              {customInfo?.isCoreVault ? '还原并打开' : '初始化并使用'}
-            </Button>
-          </div>
-        ) : null}
-      </Surface>
-
-      {error ? <Notice tone="danger">{error}</Notice> : null}
-    </Card.Content>
-  </Card>
+      </Card.Content>
+    </Card>
+  );
 };

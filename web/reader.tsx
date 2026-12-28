@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import './utils/icons';
 import { Reader } from './Reader/index';
 import './reader.css';
 
