@@ -31,3 +31,31 @@ export async function tauriListen<T>(
   const { listen } = await import('@tauri-apps/api/event');
   return listen<T>(event, (envelope) => handler(envelope.payload));
 }
+
+/** Window controls. No-ops outside the Tauri desktop shell. */
+export async function minimizeWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().minimize();
+}
+
+export async function toggleMaximizeWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().toggleMaximize();
+}
+
+export async function closeWindow(): Promise<void> {
+  if (!isTauri()) {
+    window.close();
+    return;
+  }
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().close();
+}
+
+export async function isWindowMaximized(): Promise<boolean> {
+  if (!isTauri()) return false;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  return getCurrentWindow().isMaximized();
+}

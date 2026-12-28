@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react';
+import { Input } from '@heroui/react';
+import { Button } from 'ehi';
 import { isTauri, pickDirectory } from '../utils/platform';
-import { Button, TextInput } from './kit';
 
 type FolderPickerProps = {
   value: string;
@@ -55,8 +56,9 @@ export function FolderPicker({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
-      <TextInput
+      <Input
         className="min-w-0 flex-1"
+        variant="secondary"
         aria-label={ariaLabel}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -65,8 +67,15 @@ export function FolderPicker({
         disabled={disabled}
       />
       {desktop ? (
-        <Button type="button" onClick={() => void browse()} disabled={disabled || picking}>
-          {picking ? '打开中…' : '选择文件夹'}
+        <Button
+          type="button"
+          variant="secondary"
+          isDisabled={disabled}
+          loading={picking}
+          loadingText="打开中…"
+          onPress={() => void browse()}
+        >
+          选择文件夹
         </Button>
       ) : null}
     </div>

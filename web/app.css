@@ -77,6 +77,31 @@
   }
 }
 
+/* HeroUI semantic tokens follow the KBO palette so HeroUI components and
+   custom Tailwind utilities share one theme source. */
+:root {
+  --background: var(--kbo-app-bg);
+  --foreground: var(--kbo-app-fg);
+  --surface: var(--kbo-app-card);
+  --surface-secondary: color-mix(in oklab, var(--kbo-app-card) 72%, var(--kbo-app-well));
+  --surface-tertiary: color-mix(in oklab, var(--kbo-app-card) 45%, var(--kbo-app-well));
+  --overlay: var(--kbo-app-card);
+  --muted: var(--kbo-app-muted);
+  --default: var(--kbo-app-well);
+  --default-foreground: var(--kbo-app-fg);
+  --field-background: var(--kbo-app-well);
+  --field-foreground: var(--kbo-app-fg);
+  --field-placeholder: var(--kbo-app-muted);
+  --border: var(--kbo-app-border);
+  --separator: var(--kbo-app-border);
+  --accent: var(--kbo-app-brand);
+  --accent-foreground: var(--kbo-app-on-brand);
+  --focus: var(--kbo-app-brand);
+  --link: var(--kbo-app-brand);
+  --segment: var(--kbo-app-card);
+  --segment-foreground: var(--kbo-app-fg);
+}
+
 input[type="checkbox"] {
   accent-color: var(--kbo-app-brand);
 }

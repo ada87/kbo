@@ -44,7 +44,7 @@
 
 ## 2. Setup（首次运行）
 
-页面：`/setup.html`（`web/setup/index.tsx`）
+页面：`/setup.html`（`web/Setup/index.tsx`）；页面由 Cover / Local / Sync 组成，状态通过 `web/Setup/useSetup.tsx` 的 zustand store 共享。
 
 内容：
 
@@ -53,7 +53,7 @@
   - 默认目录：`{data_dir}/com.xdnote.kbo/main`（`KBO_CORE_VAULT` 可覆盖），缺失或为空时初始化。
   - 指定文件夹：空文件夹初始化为核心库并写入 `corevault.json`；非空文件夹若 `corevault.json` 的 `tag` 为 `corevault`，自动按还原流程打开；其它非空文件夹报错「不能选择已存在内容的文件夹」。
   - 初始化/还原成功后把核心库登记到 Base，并把 `lastVaultId` 指向它。
-- **从之前的主仓库还原**：进入 `SyncMode` 的还原模式，按 `restore` 调用 `baseLink` 还原已有 Base。
+- **从之前的主仓库还原**：进入 `Sync` 页的还原模式，按 `restore` 调用 `baseLink` 还原已有 Base。
 - **Base 必须同步**：没有 Git 远程时，先显示 `BaseLinkForm`，必须连接并推送 Base 后才能继续。
 - 如果有 lastVault：显示“继续使用”和打开按钮。
 - 如果已有 Vault：列出可打开的 Vault 和“进入 Base”。
