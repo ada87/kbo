@@ -1,7 +1,8 @@
 import { useEffect, useState, type FC } from 'react';
 import { API, type CoreVaultInspect } from '../utils/api';
 import { routeForVault } from '../utils/routing';
-import { Button, Callout, TextInput } from '../components/kit';
+import { Button, Callout } from '../components/kit';
+import { FolderPicker } from '../components/FolderPicker';
 
 type LocalModeProps = {
   startup: StartupState;
@@ -35,8 +36,8 @@ export const LocalMode: FC<LocalModeProps> = ({ startup, onBack }) => {
     };
   }, [defaultPath]);
 
-  const inspectCustom = async (): Promise<void> => {
-    const trimmed = path.trim();
+  const inspectCustom = async (rawPath = path): Promise<void> => {
+    const trimmed = rawPath.trim();
     if (!trimmed) {
       setCustomInfo(null);
       setCustomError('请填写文件夹路径');
@@ -150,19 +151,21 @@ export const LocalMode: FC<LocalModeProps> = ({ startup, onBack }) => {
             选择一个空文件夹；已有 corevault 标签的文件夹会按还原流程打开
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <TextInput
-              className="min-w-0 flex-1"
-              aria-label="核心库文件夹路径"
+            <FolderPicker
               value={path}
-              onChange={(event) => {
-                setPath(event.target.value);
+              onChange={(next) => {
+                setPath(next);
                 setCustomInfo(null);
                 setCustomError(null);
               }}
+              onPicked={(selected) => void inspectCustom(selected)}
+              onError={(message) => setCustomError(message)}
               onBlur={() => {
                 if (path.trim() && !customInfo && !detecting) void inspectCustom();
               }}
+              ariaLabel="核心库文件夹路径"
               placeholder="例如 D:\KBO\main"
+              disabled={busy !== null}
             />
             <Button
               type="button"

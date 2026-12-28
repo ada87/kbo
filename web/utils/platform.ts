@@ -15,6 +15,14 @@ export async function tauriInvoke<T>(
   return invoke<T>(command, args);
 }
 
+/** Opens the native folder picker in the Tauri shell. Web has no absolute-path picker. */
+export async function pickDirectory(title = '选择文件夹'): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { open } = await import('@tauri-apps/plugin-dialog');
+  const selected = await open({ directory: true, multiple: false, title });
+  return typeof selected === 'string' ? selected : null;
+}
+
 /** Subscribes to a Tauri event; resolves to an unsubscribe function. */
 export async function tauriListen<T>(
   event: string,
