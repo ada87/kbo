@@ -31,13 +31,13 @@ const ICON_BUTTON =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-well hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-40';
 
 const ROW_CLASS =
-  'group flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50';
+  'group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-elevated hover:shadow-[0_1px_2px_rgba(15,23,42,0.05)] focus-visible:bg-elevated focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50';
 
 const SECONDARY_BUTTON =
-  'inline-flex h-9 items-center justify-center rounded-lg border border-edge/70 bg-card px-4 text-sm font-medium text-ink shadow-[0_1px_1px_rgba(15,23,42,0.05)] transition-colors hover:bg-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex h-9 items-center justify-center rounded-lg bg-well/60 px-4 text-sm font-medium text-ink transition-colors hover:bg-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50';
 
 const PRIMARY_BUTTON =
-  'inline-flex h-9 items-center justify-center rounded-lg border border-transparent bg-brand px-4 text-sm font-semibold text-on-brand shadow-[0_1px_2px_rgba(31,111,235,0.28)] transition hover:brightness-105 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:border-line disabled:bg-well disabled:text-muted disabled:shadow-none';
+  'inline-flex h-9 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand shadow-[0_1px_2px_rgba(31,111,235,0.28)] transition hover:brightness-105 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:bg-well disabled:text-muted disabled:shadow-none';
 
 const SPINNER = 'size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-brand';
 
@@ -128,7 +128,7 @@ export function FolderBrowserDialog({
       header={
         <div className="flex w-full flex-col gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-brand/10 text-brand">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <FolderOpenIcon className="size-[18px]" />
             </span>
             <div className="min-w-0 flex-1">
@@ -145,7 +145,7 @@ export function FolderBrowserDialog({
           </div>
           <nav
             aria-label="当前位置"
-            className="kbo-scroll flex items-center gap-0.5 overflow-x-auto rounded-lg border border-line bg-well/55 px-1.5 py-1 text-[13px]"
+            className="kbo-scroll flex items-center gap-0.5 overflow-x-auto rounded-lg bg-well/50 px-1.5 py-1 text-[13px]"
           >
             {directory ? (
               (directory.crumbs ?? []).map((crumb, index) => {
@@ -158,8 +158,8 @@ export function FolderBrowserDialog({
                       type="button"
                       className={`inline-flex h-7 max-w-[180px] items-center gap-1 rounded-md px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-50 ${
                         current
-                          ? 'border border-line bg-elevated font-medium text-ink shadow-[0_1px_1px_rgba(15,23,42,0.05)]'
-                          : 'border border-transparent text-muted hover:bg-elevated hover:text-ink'
+                          ? 'bg-elevated font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                          : 'text-muted hover:bg-elevated hover:text-ink'
                       }`}
                       aria-current={current ? 'location' : undefined}
                       disabled={loading}
@@ -172,7 +172,7 @@ export function FolderBrowserDialog({
                 );
               })
             ) : listing?.kind === 'roots' ? (
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-elevated px-2 font-medium text-ink shadow-[0_1px_1px_rgba(15,23,42,0.05)]">
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-elevated px-2 font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08)]">
                 <ComputerDesktopIcon className="size-3.5 text-muted" />
                 此电脑
               </span>
@@ -184,16 +184,16 @@ export function FolderBrowserDialog({
       }
       headerClassName="w-full p-0"
       footer={
-        <div className="flex w-full items-center gap-2.5 border-t border-line bg-well/35 px-4 py-3">
+        <div className="flex w-full items-center gap-2.5 bg-well/30 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
             {directory ? <span className="tabular-nums">{visible.length} 个文件夹</span> : null}
             {directory && (hasHidden || showHidden) ? (
               <button
                 type="button"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50 ${
+                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50 ${
                   showHidden
-                    ? 'border-edge/70 bg-elevated text-ink'
-                    : 'border-transparent text-muted hover:bg-elevated hover:text-ink'
+                    ? 'bg-elevated text-ink shadow-[0_1px_1px_rgba(15,23,42,0.05)]'
+                    : 'text-muted hover:bg-elevated hover:text-ink'
                 }`}
                 aria-pressed={showHidden}
                 disabled={loading}
@@ -214,7 +214,7 @@ export function FolderBrowserDialog({
         </div>
       }
       footerClassName="w-full p-0"
-      dialogClassName="flex max-h-[min(620px,calc(100dvh-40px))] w-full flex-col overflow-hidden rounded-2xl border border-edge/70 bg-elevated text-ink shadow-[0_28px_70px_-24px_rgba(15,23,42,0.55)]"
+      dialogClassName="flex max-h-[min(620px,calc(100dvh-40px))] w-full flex-col overflow-hidden rounded-2xl bg-elevated text-ink shadow-[0_28px_70px_-24px_rgba(15,23,42,0.55)]"
       bodyClassName="flex min-h-0 flex-1 flex-col p-0"
     >
       <div className="kbo-scroll min-h-0 flex-1 overflow-y-auto p-3">
@@ -225,13 +225,13 @@ export function FolderBrowserDialog({
           </div>
         ) : null}
         {loading && listing !== null ? (
-          <div className="mb-2 flex items-center gap-2 rounded-lg border border-line bg-well/50 px-3 py-2 text-xs text-muted">
+          <div className="mb-2 flex items-center gap-2 rounded-lg bg-well/45 px-3 py-2 text-xs text-muted">
             <span className={SPINNER} />
             正在读取文件夹…
           </div>
         ) : null}
         {listing !== null && rows.length > 0 ? (
-          <div className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-well/35">
+          <div className="flex flex-col gap-0.5 rounded-xl bg-well/35 p-1">
             {rows.map((row) => (
               <button
                 key={row.path}
@@ -240,7 +240,7 @@ export function FolderBrowserDialog({
                 disabled={loading}
                 onClick={() => void load(row.path)}
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line/80 bg-elevated text-muted shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors group-hover:border-brand/25 group-hover:bg-brand/10 group-hover:text-brand">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-elevated text-muted shadow-[0_1px_1px_rgba(15,23,42,0.05)] transition-colors group-hover:bg-brand/10 group-hover:text-brand">
                   {row.isRoot ? (
                     <ComputerDesktopIcon className="size-4" />
                   ) : (
@@ -254,8 +254,8 @@ export function FolderBrowserDialog({
           </div>
         ) : null}
         {listing !== null && rows.length === 0 && !loading ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-well/25 px-6 py-10 text-center">
-            <span className="flex size-10 items-center justify-center rounded-full border border-line bg-elevated text-muted">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-well/30 px-6 py-10 text-center">
+            <span className="flex size-10 items-center justify-center rounded-full bg-elevated text-muted shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
               <FolderIcon className="size-5" />
             </span>
             <span className="text-sm font-medium text-ink">
@@ -269,7 +269,7 @@ export function FolderBrowserDialog({
           </div>
         ) : null}
         {directory?.truncated ? (
-          <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-well/40 px-3 py-2 text-xs text-muted">
+          <div className="mt-2 flex items-center gap-2 rounded-lg bg-well/40 px-3 py-2 text-xs text-muted">
             <InformationCircleIcon className="size-4 shrink-0" />
             文件夹过多，仅显示前 1000 个。
           </div>
@@ -278,13 +278,13 @@ export function FolderBrowserDialog({
       {error ? (
         <div
           role="alert"
-          className="mx-3 mb-3 flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-xs text-danger"
+          className="mx-3 mb-3 flex items-start gap-2.5 rounded-lg bg-danger/10 px-3 py-2.5 text-xs text-danger"
         >
           <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 flex-1 leading-relaxed">{error}</span>
           <button
             type="button"
-            className="shrink-0 rounded-md border border-danger/30 bg-elevated px-2 py-1 text-[11px] font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
+            className="shrink-0 rounded-md bg-elevated px-2 py-1 text-[11px] font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
             onClick={() => void load(lastPathRef.current)}
           >
             重试

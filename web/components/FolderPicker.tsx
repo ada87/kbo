@@ -16,13 +16,13 @@ type FolderPickerProps = {
 };
 
 const FIELD_CLASS =
-  'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-edge/70 bg-well/45 px-3 transition-colors focus-within:border-brand focus-within:bg-elevated focus-within:ring-2 focus-within:ring-brand/15';
+  'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg bg-well/55 px-3 transition-colors focus-within:bg-elevated focus-within:ring-2 focus-within:ring-brand/25';
 
 const INPUT_CLASS =
   'min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/80 disabled:cursor-not-allowed';
 
 const PICK_BUTTON_CLASS =
-  'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-edge/70 bg-card px-3.5 text-sm font-medium text-ink shadow-[0_1px_1px_rgba(15,23,42,0.05)] transition-colors hover:bg-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-elevated px-3.5 text-sm font-medium text-ink shadow-[0_1px_1px_rgba(15,23,42,0.06)] transition-colors hover:bg-well/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50';
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

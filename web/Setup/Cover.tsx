@@ -1,5 +1,4 @@
 import { Card, Typography, Alert } from '@heroui/react';
-import { Notice } from './Notice';
 import { useSetupStore, type SetupPage } from './useSetup';
 import type { FC } from 'react';
 
@@ -24,36 +23,34 @@ const OPTIONS: Array<{ page: SetupPage; title: string; description: string }> = 
 export const Cover: FC = () => {
   const go = useSetupStore((state) => state.go);
 
-  return (
-    <div className="flex w-full max-w-4xl flex-col items-center pb-12">
-      <Typography.Heading level={3}>首次使用，请选择同步方式</Typography.Heading>
+  return <div className="flex w-full max-w-4xl flex-col items-center pb-12">
+    <Typography.Heading level={3}>首次使用，请选择同步方式</Typography.Heading>
 
-      <div className="mt-8 grid w-full grid-cols-1 gap-4 md:grid-cols-3">
-        {OPTIONS.map((option) => (
-          <button
-            key={option.page}
-            type="button"
-            className="group block h-full w-full cursor-pointer rounded-3xl p-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            onClick={() => go(option.page)}
-          >
-            <Card className="h-full gap-2 p-6 transition group-hover:bg-surface-hover">
-              <Card.Header className="gap-1">
-                <Card.Title className="text-base">{option.title}</Card.Title>
-                <Card.Description>{option.description}</Card.Description>
-              </Card.Header>
-            </Card>
-          </button>
-        ))}
-      </div>
-
-
-      <Alert status="default" className='mt-4 opacity-80'>
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Title>提示：核心库（Core Vault）</Alert.Title>
-          <Alert.Description>核心库是知识库的入口，负责保存同步与设备配置，并为知识库提供同步、快照、搜索和 AI 等服务。</Alert.Description>
-        </Alert.Content>
-      </Alert>
+    <div className="mt-8 grid w-full grid-cols-1 gap-4 md:grid-cols-3">
+      {OPTIONS.map((option) => (
+        <button
+          key={option.page}
+          type="button"
+          className="group block h-full w-full cursor-pointer rounded-3xl p-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          onClick={() => go(option.page)}
+        >
+          <Card className="h-full gap-2 p-6 transition group-hover:bg-surface-hover">
+            <Card.Header className="gap-1">
+              <Card.Title className="text-base">{option.title}</Card.Title>
+              <Card.Description>{option.description}</Card.Description>
+            </Card.Header>
+          </Card>
+        </button>
+      ))}
     </div>
-  );
+
+
+    <Alert status="default" className='mt-4 opacity-80'>
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>提示：核心库（Core Vault）</Alert.Title>
+        <Alert.Description>核心库是知识库的入口，负责保存同步与设备配置，并为知识库提供同步、快照、搜索和 AI 等服务。</Alert.Description>
+      </Alert.Content>
+    </Alert>
+  </div>
 };
