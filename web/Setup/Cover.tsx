@@ -1,4 +1,4 @@
-import { Card, Typography } from '@heroui/react';
+import { Card, Typography, Alert } from '@heroui/react';
 import { Notice } from './Notice';
 import { useSetupStore, type SetupPage } from './useSetup';
 import type { FC } from 'react';
@@ -46,11 +46,14 @@ export const Cover: FC = () => {
         ))}
       </div>
 
-      <div className="mt-5 w-full">
-        <Notice title="核心库（Core Vault）">
-          核心库是知识库的入口，负责保存同步与设备配置，并为知识库提供同步、快照、搜索和 AI 等服务。
-        </Notice>
-      </div>
+
+      <Alert status="default" className='mt-4 opacity-80'>
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title>提示：核心库（Core Vault）</Alert.Title>
+          <Alert.Description>核心库是知识库的入口，负责保存同步与设备配置，并为知识库提供同步、快照、搜索和 AI 等服务。</Alert.Description>
+        </Alert.Content>
+      </Alert>
     </div>
   );
 };

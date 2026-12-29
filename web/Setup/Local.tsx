@@ -1,24 +1,34 @@
-import { useEffect, useState, type FC } from 'react';
-import {
-  Card,
-  Radio,
-  RadioGroup,
-  Separator,
-  Spinner,
-  Surface,
-  Typography,
-} from '@heroui/react';
-import { Button } from 'ehi';
+import { useEffect, useState, type FC, type ReactNode } from 'react';
+import { Card, Radio, RadioGroup, Separator,Typography } from '@heroui/react';
+import { ExclamationTriangleIcon, FolderOpenIcon, HomeModernIcon } from '@heroicons/react/24/outline';
 import { API, type CoreVaultInspect } from '../utils/api';
 import { routeForVault } from '../utils/routing';
 import { FolderPicker } from '../components/FolderPicker';
-import { Notice } from './Notice';
 import { useSetupStore } from './useSetup';
+import { Page } from './Page';
 
 type LocationMode = 'default' | 'custom';
 
+function FormError({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-xs leading-relaxed text-danger"
+    >
+      <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0" />
+      <span className="min-w-0 flex-1">{children}</span>
+    </div>
+  );
+}
+
 const OPTION_CLASS =
-  'flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-left transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[hovered=true]:bg-surface-hover data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-focus';
+  'flex w-full items-start gap-3 rounded-xl border border-line bg-well/35 p-4 text-left transition-colors hover:border-edge/80 data-[selected=true]:border-brand data-[selected=true]:bg-elevated data-[selected=true]:shadow-[0_1px_2px_rgba(15,23,42,0.06)] data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-brand/30';
+
+const ICON_TILE =
+  'flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 text-brand';
+
+const PRIMARY_BUTTON =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-transparent bg-brand px-5 text-sm font-semibold text-on-brand shadow-[0_1px_2px_rgba(31,111,235,0.28)] transition hover:brightness-105 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:border-line disabled:bg-well disabled:text-muted disabled:shadow-none';
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -107,102 +117,89 @@ export const Local: FC = () => {
 
   const defaultBlocked = Boolean(
     defaultInfo &&
-      defaultInfo.exists &&
-      (!defaultInfo.isDirectory || (!defaultInfo.empty && !defaultInfo.isCoreVault)),
+    defaultInfo.exists &&
+    (!defaultInfo.isDirectory || (!defaultInfo.empty && !defaultInfo.isCoreVault)),
   );
-  const customReady = Boolean(
-    customInfo &&
-      customInfo.exists &&
-      customInfo.isDirectory &&
-      (customInfo.empty || customInfo.isCoreVault),
-  );
-  const canNext = mode === 'default' ? !defaultBlocked : customReady && !detecting;
+  // const customReady = Boolean(
+  //   customInfo &&
+  //   customInfo.exists &&
+  //   customInfo.isDirectory &&
+  //   (customInfo.empty || customInfo.isCoreVault),
+  // );
+  // const canNext = mode === 'default' ? !defaultBlocked : customReady && !detecting;
 
-  return (
-    <Card className="w-full max-w-2xl gap-4 p-6">
-      <Card.Header className="gap-1">
-        <Card.Title>仅本机使用</Card.Title>
-        <Card.Description>配置只保存在这台电脑</Card.Description>
-      </Card.Header>
-      <Separator />
-      <Card.Content className="flex flex-col gap-5">
-        <Typography weight="medium">选择核心库的位置</Typography>
+  return <Page onNext={() => { }} title='仅本机使用'
+    desc={<span>请选择<b>核心库存储位置</b>, 说明数据将保存在本机，使用期间可以配置仓库进行同步。</span>}
+  >
 
-        <RadioGroup
-          aria-label="选择核心库的位置"
-          className="w-full gap-3 **:data-[slot=radio]:mt-0"
-          name="core-vault-location"
-          value={mode}
-          variant="secondary"
-          onChange={(value) => {
-            if (value === 'default' || value === 'custom') {
-              setMode(value);
-              setError(null);
-            }
-          }}
-        >
-          <Radio value="default">
-            <Radio.Content className={OPTION_CLASS}>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-              <span className="font-medium">默认目录</span>
-            </Radio.Content>
-          </Radio>
-          <Radio value="custom">
-            <Radio.Content className={OPTION_CLASS}>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-              <span className="font-medium">自定义目录</span>
-            </Radio.Content>
-          </Radio>
-        </RadioGroup>
 
-        {mode === 'custom' ? (
-          <Surface variant="secondary" className="flex flex-col gap-3 rounded-2xl p-4">
-            <FolderPicker
-              value={path}
-              onChange={(next) => {
-                setPath(next);
-                setCustomInfo(null);
-                setCustomError(null);
-              }}
-              onError={(message) => setCustomError(message)}
-              ariaLabel="核心库文件夹路径"
-              placeholder="例如 D:\KBO\main"
-              disabled={busy}
-            />
-            {detecting ? (
-              <div className="flex items-center gap-2">
-                <Spinner size="sm" />
-                <Typography type="body-sm" color="muted">
-                  正在检测文件夹…
-                </Typography>
+    <RadioGroup
+      aria-label="选择核心库的位置"
+      className="w-full gap-3"
+      name="core-vault-location"
+      value={mode}
+      variant="secondary"
+      onChange={(value) => {
+        if (value === 'default' || value === 'custom') {
+          setMode(value);
+          setError(null);
+        }
+      }}
+    >
+      <Radio value="default">
+        <Radio.Content className={OPTION_CLASS}>
+          <Radio.Control>
+            <Radio.Indicator />
+          </Radio.Control>
+          <span className="text-sm font-semibold text-ink">默认目录</span>
+        </Radio.Content>
+      </Radio>
+
+      <Radio value="custom">
+        <Radio.Content className={OPTION_CLASS}>
+          <div className="flex h-9 shrink-0 items-center">
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="text-sm font-semibold text-ink">自定义目录</span>
+
+            {mode === 'custom' ? (
+              <div className="mt-2 flex flex-col gap-2">
+                <FolderPicker
+                  value={path}
+                  onChange={(next) => {
+                    setPath(next);
+                    setCustomInfo(null);
+                    setCustomError(null);
+                  }}
+                  onError={(message) => setCustomError(message)}
+                  ariaLabel="核心库文件夹路径"
+                  placeholder="例如 D:\KBO\main"
+                  disabled={busy}
+                />
+                {detecting ? (
+                  <span className="inline-flex items-center gap-2 text-xs text-muted">
+                    <span className="size-3.5 animate-spin rounded-full border-2 border-line border-t-brand" />
+                    正在检测文件夹…
+                  </span>
+                ) : customError ? (
+                  <FormError>{customError}</FormError>
+                ) : null}
               </div>
-            ) : customError ? (
-              <Notice tone="danger">{customError}</Notice>
             ) : null}
-          </Surface>
-        ) : defaultBlocked ? (
-          <Notice tone="danger">默认目录已有其它内容，不能使用。请改用自定义目录。</Notice>
-        ) : null}
+          </div>
+        </Radio.Content>
+      </Radio>
+    </RadioGroup>
 
-        {error ? <Notice tone="danger">{error}</Notice> : null}
+    {mode === 'default' && defaultBlocked ? (
+      <FormError>默认目录已有其它内容，不能使用。请改用自定义目录。</FormError>
+    ) : null}
 
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            type="button"
-            isDisabled={busy || !canNext}
-            loading={busy}
-            loadingText="处理中…"
-            onPress={() => void setupCoreVault()}
-          >
-            下一步
-          </Button>
-        </div>
-      </Card.Content>
-    </Card>
-  );
+    {error ? <FormError>{error}</FormError> : null}
+
+
+  </Page>
 };

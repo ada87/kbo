@@ -1,5 +1,6 @@
 pub mod addons;
 pub mod ai;
+pub mod browse;
 pub mod http;
 pub mod materials;
 pub mod mcp;

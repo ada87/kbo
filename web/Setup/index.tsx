@@ -1,6 +1,7 @@
 import { Fragment, useEffect, type FC } from 'react';
 import { Typography } from '@heroui/react';
 import { Button, Loading } from 'ehi';
+import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import { WindowTool } from '../components/WindowTool';
 import { Header } from './Header';
 import { Cover } from './Cover';
@@ -11,7 +12,7 @@ import { useSetupStore } from './useSetup';
 
 const Main: FC = () => {
   const page = useSetupStore(s => s.page);
-  const back = useSetupStore(s => s.back)
+
 
 
 
@@ -26,13 +27,11 @@ const Main: FC = () => {
     </footer>
   </Fragment>
 
+  if (page == 'local') return <Local />
+  if (page == 'sync') return <Sync />
+  return <div>errro</div>
 
-  return <main className="flex flex-1 flex-col items-center justify-center px-3">
-    <div className="w-full max-w-2xl pl-1" >
-      <Button className="mb-6 self-start justify-self-start" icon="ArrowLeft" onPress={back} text="返回" />
-    </div>
-    {page == 'local' ? <Local /> : (page == 'restore' ? <Sync /> : <Sync />)}
-  </main>
+
 
 };
 

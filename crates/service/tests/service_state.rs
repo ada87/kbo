@@ -224,6 +224,41 @@ fn core_vault_setup_initializes_and_restores() {
 }
 
 #[test]
+fn dir_list_action_lists_child_directories() {
+    let temp = tempdir().unwrap();
+    let state = AppState::open(test_paths(&temp, temp.path().join("base"), None), false).unwrap();
+    let root = temp.path().join("browse-root");
+    fs::create_dir_all(root.join("zeta")).unwrap();
+    fs::create_dir_all(root.join("alpha")).unwrap();
+    fs::write(root.join("file.txt"), "not a directory").unwrap();
+
+    let listing = state
+        .call("dirList", &json!({ "path": root.display().to_string() }))
+        .unwrap();
+    assert_eq!(listing["kind"], "directory");
+    assert_eq!(listing["path"], root.display().to_string());
+    let names: Vec<&str> = listing["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, vec!["alpha", "zeta"]);
+    assert_eq!(listing["truncated"], false);
+
+    let initial = state.call("dirList", &json!({})).unwrap();
+    #[cfg(windows)]
+    assert_eq!(initial["kind"], "roots");
+    #[cfg(not(windows))]
+    assert_eq!(initial["kind"], "directory");
+
+    let invalid = state
+        .call("dirList", &json!({ "path": "relative/path" }))
+        .unwrap_err();
+    assert_eq!(invalid.code, "INVALID_PATH");
+}
+
+#[test]
 fn base_git_and_startup_remote() {
     let temp = tempdir().unwrap();
     let base_root = temp.path().join("base");

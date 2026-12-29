@@ -29,6 +29,32 @@ export type CoreVaultSetupResult = {
   restored: boolean;
 };
 
+export type DirectoryEntry = {
+  name: string;
+  path: string;
+  hidden: boolean;
+};
+
+export type DirectoryCrumb = {
+  name: string;
+  path: string | null;
+};
+
+export type DirectoryRoot = {
+  name: string;
+  path: string;
+};
+
+export type DirectoryListing = {
+  kind: 'roots' | 'directory';
+  home: string;
+  roots?: DirectoryRoot[];
+  path?: string;
+  crumbs?: DirectoryCrumb[];
+  entries: DirectoryEntry[];
+  truncated: boolean;
+};
+
 type SyncVaultResponse = {
   snapshot: BaseSnapshot;
   outcome: BaseSyncOutcome;
@@ -99,6 +125,7 @@ interface BaseApi {
   secureDisable(): Promise<void>;
   secureChangePassphrase(current: string, next: string): Promise<SecretStatus>;
   startup(): Promise<StartupState>;
+  listDirectories(path?: string): Promise<DirectoryListing>;
   coreVaultInspect(path?: string): Promise<CoreVaultInspect>;
   coreVaultSetup(path?: string): Promise<CoreVaultSetupResult>;
   detectVault(path: string): Promise<DirectoryInfo>;
@@ -218,6 +245,7 @@ function createApi(send: Send): BaseApi {
     secureDisable: () => send('secureDisable'),
     secureChangePassphrase: (current, next) => send('secureChangePassphrase', { current, next }),
     startup: () => send('startup'),
+    listDirectories: (path) => send('dirList', path ? { path } : {}),
     coreVaultInspect: (path) => send('coreVaultInspect', path ? { path } : {}),
     coreVaultSetup: (path) => send('coreVaultSetup', path ? { path } : {}),
     detectVault: (path) => send('vaultDetect', { path }),

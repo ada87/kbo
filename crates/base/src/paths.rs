@@ -21,6 +21,11 @@ pub fn kbo_path(relative: &str) -> PathBuf {
     kbo_home().join(relative)
 }
 
+/// The signed-in user's home directory, used as the start of directory browsing.
+pub fn user_home_dir() -> PathBuf {
+    dirs::home_dir().unwrap_or_else(|| absolute_path(PathBuf::from(".")))
+}
+
 /// Base control plane; fixed per device, overridable for existing clones.
 pub fn default_base_root() -> PathBuf {
     override_env("KBO_BASE_ROOT")

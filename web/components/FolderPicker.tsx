@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
-import { Input } from '@heroui/react';
-import { Button } from 'ehi';
+import { FolderOpenIcon } from '@heroicons/react/24/outline';
 import { isTauri, pickDirectory } from '../utils/platform';
+import { FolderBrowserDialog } from './FolderBrowserDialog';
 
 type FolderPickerProps = {
   value: string;
@@ -15,14 +15,23 @@ type FolderPickerProps = {
   title?: string;
 };
 
+const FIELD_CLASS =
+  'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-edge/70 bg-well/45 px-3 transition-colors focus-within:border-brand focus-within:bg-elevated focus-within:ring-2 focus-within:ring-brand/15';
+
+const INPUT_CLASS =
+  'min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/80 disabled:cursor-not-allowed';
+
+const PICK_BUTTON_CLASS =
+  'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-edge/70 bg-card px-3.5 text-sm font-medium text-ink shadow-[0_1px_1px_rgba(15,23,42,0.05)] transition-colors hover:bg-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50';
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 /**
- * Folder path input shared by Setup and Base. The Tauri shell adds a native
- * folder picker; browsers keep manual path entry because they cannot expose
- * absolute filesystem paths to the renderer.
+ * Folder path input shared by Setup and Base. The Tauri shell uses the native
+ * folder picker; browsers browse folders through the local API and never edit
+ * the path by hand.
  */
 export function FolderPicker({
   value,
@@ -37,6 +46,7 @@ export function FolderPicker({
 }: FolderPickerProps): ReactElement {
   const desktop = isTauri();
   const [picking, setPicking] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
 
   const browse = async (): Promise<void> => {
     if (!desktop || picking || disabled) return;
@@ -54,30 +64,55 @@ export function FolderPicker({
     }
   };
 
+  const selectFromBrowser = (selected: string): void => {
+    onChange(selected);
+    onPicked?.(selected);
+    setBrowsing(false);
+  };
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
-      <Input
-        className="min-w-0 flex-1"
-        variant="secondary"
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={onBlur}
-        placeholder={placeholder}
-        disabled={disabled}
-      />
-      {desktop ? (
-        <Button
-          type="button"
-          variant="secondary"
-          isDisabled={disabled}
-          loading={picking}
-          loadingText="打开中…"
-          onPress={() => void browse()}
-        >
-          选择文件夹
-        </Button>
-      ) : null}
+      <div className={FIELD_CLASS}>
+        <FolderOpenIcon className={`size-4 shrink-0 ${value ? 'text-brand' : 'text-muted/70'}`} />
+        <input
+          className={INPUT_CLASS}
+          aria-label={ariaLabel}
+          value={value}
+          readOnly={!desktop}
+          title={value || undefined}
+          placeholder={desktop ? placeholder : '未选择文件夹'}
+          disabled={disabled}
+          onChange={desktop ? (event) => onChange(event.target.value) : undefined}
+          onBlur={desktop ? onBlur : undefined}
+        />
+      </div>
+      <button
+        type="button"
+        className={PICK_BUTTON_CLASS}
+        disabled={disabled || picking}
+        onClick={() => {
+          if (desktop) {
+            void browse();
+          } else {
+            setBrowsing(true);
+          }
+        }}
+      >
+        {picking ? (
+          <span className="size-3.5 animate-spin rounded-full border-2 border-line border-t-brand" />
+        ) : (
+          <FolderOpenIcon className="size-4 text-muted" />
+        )}
+        {picking ? '打开中…' : '选择文件夹'}
+      </button>
+      {desktop ? null : (
+        <FolderBrowserDialog
+          open={browsing}
+          title={title}
+          onClose={() => setBrowsing(false)}
+          onSelect={selectFromBrowser}
+        />
+      )}
     </div>
   );
 }

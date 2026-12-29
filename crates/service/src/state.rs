@@ -605,6 +605,10 @@ impl AppState {
                 let path = payload_string(payload, "path").unwrap_or_default();
                 to_value(&detect_directory(&path))
             }
+            "dirList" => {
+                let requested = payload_string(payload, "path");
+                to_value(&crate::browse::list(requested.as_deref())?)
+            }
             "coreVaultInspect" => {
                 let requested = payload_string(payload, "path")
                     .map(PathBuf::from)

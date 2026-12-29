@@ -43,6 +43,7 @@ tokio-stream = "0.1"
 ureq = { version = "2.12.1", default-features = false, features = ["json", "tls"] }
 url = "2.5.9"
 vault = { path = "crates/vault" }
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }
 
 [profile.release]
 codegen-units = 1
