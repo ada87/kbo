@@ -28,19 +28,16 @@ export const Cover: FC = () => {
 
     <div className="mt-8 grid w-full grid-cols-1 gap-4 md:grid-cols-3">
       {OPTIONS.map((option) => (
-        <button
+        <Card.Root<'button'>
           key={option.page}
-          type="button"
-          className="group block h-full w-full cursor-pointer rounded-3xl p-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          onClick={() => go(option.page)}
+          render={(props) => <button type="button" {...props} onClick={() => go(option.page)} />}
+          className="group h-full w-full cursor-pointer gap-2 p-6 text-left outline-none transition hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
         >
-          <Card className="h-full gap-2 p-6 transition group-hover:bg-surface-hover">
-            <Card.Header className="gap-1">
-              <Card.Title className="text-base">{option.title}</Card.Title>
-              <Card.Description>{option.description}</Card.Description>
-            </Card.Header>
-          </Card>
-        </button>
+          <Card.Header className="gap-1">
+            <Card.Title className="text-base">{option.title}</Card.Title>
+            <Card.Description>{option.description}</Card.Description>
+          </Card.Header>
+        </Card.Root>
       ))}
     </div>
 

@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Modal } from 'ehi';
 import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Spinner,
+} from '@heroui/react';
+import {
   ChevronRightIcon,
   ComputerDesktopIcon,
-  ExclamationTriangleIcon,
   EyeIcon,
   EyeSlashIcon,
   FolderIcon,
@@ -13,6 +19,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { API, type DirectoryCrumb, type DirectoryListing } from '../utils/api';
+import { Notice } from './Notice';
 
 type FolderBrowserDialogProps = {
   open: boolean;
@@ -26,20 +33,6 @@ type BrowserRow = {
   name: string;
   isRoot: boolean;
 };
-
-const ICON_BUTTON =
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-well hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-40';
-
-const ROW_CLASS =
-  'group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-elevated hover:shadow-[0_1px_2px_rgba(15,23,42,0.05)] focus-visible:bg-elevated focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50';
-
-const SECONDARY_BUTTON =
-  'inline-flex h-9 items-center justify-center rounded-lg bg-well/60 px-4 text-sm font-medium text-ink transition-colors hover:bg-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50';
-
-const PRIMARY_BUTTON =
-  'inline-flex h-9 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand shadow-[0_1px_2px_rgba(31,111,235,0.28)] transition hover:brightness-105 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:bg-well disabled:text-muted disabled:shadow-none';
-
-const SPINNER = 'size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-brand';
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -139,9 +132,16 @@ export function FolderBrowserDialog({
                 浏览并选择文件夹，不能手动输入路径
               </p>
             </div>
-            <button type="button" className={ICON_BUTTON} aria-label="关闭" title="关闭" onClick={onClose}>
+            <Button
+              size="sm"
+              variant="ghost"
+              isIconOnly
+              className="rounded-lg"
+              aria-label="关闭"
+              onPress={onClose}
+            >
               <XMarkIcon className="size-4" />
-            </button>
+            </Button>
           </div>
           <nav
             aria-label="当前位置"
@@ -154,28 +154,25 @@ export function FolderBrowserDialog({
                 return (
                   <span key={crumb.path ?? 'drives'} className="inline-flex shrink-0 items-center gap-0.5">
                     {index > 0 ? <ChevronRightIcon className="size-3 text-muted/70" /> : null}
-                    <button
-                      type="button"
-                      className={`inline-flex h-7 max-w-[180px] items-center gap-1 rounded-md px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-50 ${
-                        current
-                          ? 'bg-elevated font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-                          : 'text-muted hover:bg-elevated hover:text-ink'
-                      }`}
+                    <Button
+                      size="sm"
+                      variant={current ? 'secondary' : 'ghost'}
+                      isDisabled={loading}
+                      className="max-w-[180px] justify-start gap-1 rounded-md px-2 text-[13px]"
                       aria-current={current ? 'location' : undefined}
-                      disabled={loading}
-                      onClick={() => void load(crumb.path ?? undefined)}
+                      onPress={() => void load(crumb.path ?? undefined)}
                     >
                       {isHome ? <HomeIcon className="size-3.5 shrink-0" /> : null}
                       <span className="truncate">{crumbLabel(crumb, directory.home)}</span>
-                    </button>
+                    </Button>
                   </span>
                 );
               })
             ) : listing?.kind === 'roots' ? (
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-elevated px-2 font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08)]">
+              <Chip size="sm" variant="soft" color="default" className="my-0.5">
                 <ComputerDesktopIcon className="size-3.5 text-muted" />
                 此电脑
-              </span>
+              </Chip>
             ) : (
               <span className="inline-flex h-7 items-center px-2 text-muted">正在定位…</span>
             )}
@@ -188,29 +185,26 @@ export function FolderBrowserDialog({
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
             {directory ? <span className="tabular-nums">{visible.length} 个文件夹</span> : null}
             {directory && (hasHidden || showHidden) ? (
-              <button
-                type="button"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50 ${
-                  showHidden
-                    ? 'bg-elevated text-ink shadow-[0_1px_1px_rgba(15,23,42,0.05)]'
-                    : 'text-muted hover:bg-elevated hover:text-ink'
-                }`}
+              <Button
+                size="sm"
+                variant={showHidden ? 'secondary' : 'ghost'}
+                className="rounded-md px-2 text-[11px]"
                 aria-pressed={showHidden}
-                disabled={loading}
-                onClick={() => setShowHidden((value) => !value)}
+                isDisabled={loading}
+                onPress={() => setShowHidden((value) => !value)}
               >
                 {showHidden ? <EyeIcon className="size-3.5" /> : <EyeSlashIcon className="size-3.5" />}
                 {showHidden ? '隐藏隐藏文件夹' : '显示隐藏文件夹'}
-              </button>
+              </Button>
             ) : null}
           </div>
           <span className="flex-1" />
-          <button type="button" className={SECONDARY_BUTTON} onClick={onClose}>
+          <Button variant="secondary" onPress={onClose}>
             取消
-          </button>
-          <button type="button" className={PRIMARY_BUTTON} disabled={!canSelect} onClick={choose}>
+          </Button>
+          <Button variant="primary" isDisabled={!canSelect} onPress={choose}>
             选择此文件夹
-          </button>
+          </Button>
         </div>
       }
       footerClassName="w-full p-0"
@@ -220,25 +214,31 @@ export function FolderBrowserDialog({
       <div className="kbo-scroll min-h-0 flex-1 overflow-y-auto p-3">
         {loading && listing === null ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-sm text-muted">
-            <span className="size-5 animate-spin rounded-full border-2 border-line border-t-brand" />
+            <Spinner color="accent" />
             正在读取文件夹…
           </div>
         ) : null}
         {loading && listing !== null ? (
           <div className="mb-2 flex items-center gap-2 rounded-lg bg-well/45 px-3 py-2 text-xs text-muted">
-            <span className={SPINNER} />
+            <Spinner size="sm" color="current" />
             正在读取文件夹…
           </div>
         ) : null}
         {listing !== null && rows.length > 0 ? (
           <div className="flex flex-col gap-0.5 rounded-xl bg-well/35 p-1">
             {rows.map((row) => (
-              <button
+              <Card.Root<'button'>
                 key={row.path}
-                type="button"
-                className={ROW_CLASS}
-                disabled={loading}
-                onClick={() => void load(row.path)}
+                variant="transparent"
+                render={(props) => (
+                  <button
+                    type="button"
+                    {...props}
+                    disabled={loading}
+                    onClick={() => void load(row.path)}
+                  />
+                )}
+                className="group w-full flex-row items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-elevated hover:shadow-[0_1px_2px_rgba(15,23,42,0.05)] focus-visible:bg-elevated focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-elevated text-muted shadow-[0_1px_1px_rgba(15,23,42,0.05)] transition-colors group-hover:bg-brand/10 group-hover:text-brand">
                   {row.isRoot ? (
@@ -249,12 +249,12 @@ export function FolderBrowserDialog({
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{row.name}</span>
                 <ChevronRightIcon className="size-4 shrink-0 text-muted/70 transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
-              </button>
+              </Card.Root>
             ))}
           </div>
         ) : null}
         {listing !== null && rows.length === 0 && !loading ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-well/30 px-6 py-10 text-center">
+          <EmptyState className="flex flex-col items-center justify-center gap-2 rounded-xl bg-well/30 px-6 py-10 text-center">
             <span className="flex size-10 items-center justify-center rounded-full bg-elevated text-muted shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
               <FolderIcon className="size-5" />
             </span>
@@ -266,7 +266,7 @@ export function FolderBrowserDialog({
                 可以直接选择当前文件夹，或点击上方路径返回上一级。
               </p>
             ) : null}
-          </div>
+          </EmptyState>
         ) : null}
         {directory?.truncated ? (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-well/40 px-3 py-2 text-xs text-muted">
@@ -276,19 +276,18 @@ export function FolderBrowserDialog({
         ) : null}
       </div>
       {error ? (
-        <div
-          role="alert"
-          className="mx-3 mb-3 flex items-start gap-2.5 rounded-lg bg-danger/10 px-3 py-2.5 text-xs text-danger"
-        >
-          <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0" />
-          <span className="min-w-0 flex-1 leading-relaxed">{error}</span>
-          <button
-            type="button"
-            className="shrink-0 rounded-md bg-elevated px-2 py-1 text-[11px] font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
-            onClick={() => void load(lastPathRef.current)}
-          >
-            重试
-          </button>
+        <div className="mx-3 mb-3">
+          <Notice tone="danger">
+            <span className="block pr-16">{error}</span>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-2"
+              onPress={() => void load(lastPathRef.current)}
+            >
+              重试
+            </Button>
+          </Notice>
         </div>
       ) : null}
     </Modal>

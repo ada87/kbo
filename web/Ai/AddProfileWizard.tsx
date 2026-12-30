@@ -1,20 +1,16 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { Switch } from 'ehi';
+import { Button, Card, Input, Label, TextField } from '@heroui/react';
+import { Select, Switch } from 'ehi';
+import { Notice } from '../components/Notice';
 import { API } from '../utils/api';
 import { AI_PRESETS } from '../utils/aiPresets';
 
 type Stage = 1 | 2 | 3;
 
-const inputClass =
-  'w-full rounded-md border border-line bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-brand';
-
-const buttonClass =
-  'rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand disabled:opacity-50';
-
-const buttonMutedClass =
-  'rounded-md border border-line bg-card px-3 py-1.5 text-sm text-ink disabled:opacity-50';
-
-const smallButtonClass = 'text-xs text-muted underline underline-offset-2 hover:text-ink';
+const MODE_OPTIONS = [
+  { value: 'openai', label: 'OpenAI-compatible' },
+  { value: 'anthropic', label: 'Anthropic' },
+];
 
 function hostOf(value: string): string {
   try {
@@ -22,6 +18,12 @@ function hostOf(value: string): string {
   } catch {
     return value;
   }
+}
+
+function stageTitle(stage: Stage): string {
+  if (stage === 1) return '第 1 步 / 选择服务商';
+  if (stage === 2) return '第 2 步 / 填写凭证';
+  return '第 3 步 / 选择模型';
 }
 
 type Props = {
@@ -157,45 +159,45 @@ export function AddProfileWizard({ onCancel, onSaved }: Props): ReactElement {
   return (
     <div className="mt-4 space-y-3">
       <div className="flex items-center justify-between">
-        <div className="text-xs text-muted">
-          {stage === 1 ? '第 1 步 / 选择服务商' : stage === 2 ? '第 2 步 / 填写凭证' : '第 3 步 / 选择模型'}
-        </div>
+        <div className="text-xs text-muted">{stageTitle(stage)}</div>
         <div className="flex items-center gap-2">
           {stage > 1 ? (
-            <button
-              type="button"
-              className={smallButtonClass}
-              onClick={() => setStage((current) => (current === 3 ? 2 : 1))}
-              disabled={busy || fetching}
+            <Button
+              size="sm"
+              variant="ghost"
+              isDisabled={busy || fetching}
+              onPress={() => setStage((current) => (current === 3 ? 2 : 1))}
             >
               上一步
-            </button>
+            </Button>
           ) : null}
-          <button type="button" className={smallButtonClass} onClick={onCancel}>
+          <Button size="sm" variant="ghost" onPress={onCancel}>
             取消
-          </button>
+          </Button>
         </div>
       </div>
 
-      {error ? <div className="ai-error rounded-md px-3 py-2 text-sm">{error}</div> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
 
       {stage === 1 ? (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {AI_PRESETS.map((item) => (
-            <button
+            <Card.Root<'button'>
               key={item.id}
-              type="button"
-              className={`rounded-lg border px-3 py-3 text-left transition ${presetId === item.id
-                ? 'border-brand bg-brand/5'
-                : 'border-line bg-card hover:border-brand'
-                }`}
-              onClick={() => pickPreset(item.id)}
+              render={(props) => (
+                <button type="button" {...props} onClick={() => pickPreset(item.id)} />
+              )}
+              className={`gap-0 rounded-lg border px-3 py-3 text-left transition ${
+                presetId === item.id
+                  ? 'border-brand bg-brand/5'
+                  : 'border-line bg-card hover:border-brand'
+              }`}
             >
-              <div className="text-sm font-medium">{item.label}</div>
-              <div className="mt-0.5 truncate text-xs text-muted">
+              <span className="text-sm font-medium">{item.label}</span>
+              <span className="mt-0.5 truncate text-xs text-muted">
                 {item.baseUrl ? hostOf(item.baseUrl) : 'OpenAI / Anthropic 兼容端点'}
-              </div>
-            </button>
+              </span>
+            </Card.Root>
           ))}
         </div>
       ) : null}
@@ -210,70 +212,67 @@ export function AddProfileWizard({ onCancel, onSaved }: Props): ReactElement {
         >
           <div className="flex items-center justify-between rounded-md bg-card px-3 py-2 text-sm">
             <span className="font-medium">{displayLabel}</span>
-            <button
-              type="button"
-              className={smallButtonClass}
-              onClick={() => setStage(1)}
-              disabled={busy || fetching}
+            <Button
+              size="sm"
+              variant="ghost"
+              isDisabled={busy || fetching}
+              onPress={() => setStage(1)}
             >
               重选
-            </button>
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="text-xs text-muted">
-              名称
-              <input
-                className={`${inputClass} mt-1`}
-                value={label}
-                onChange={(event) => setLabel(event.target.value)}
-                placeholder="例如 DeepSeek 主力"
-              />
-            </label>
-            <label className="text-xs text-muted">
-              API Key
-              <input
-                type="password"
-                className={`${inputClass} mt-1`}
-                value={apiKey}
-                onChange={(event) => {
-                  setApiKey(event.target.value);
-                  setTestResult(null);
-                }}
-                placeholder="sk-..."
-                autoComplete="off"
-              />
-            </label>
+            <TextField
+              className="gap-1"
+              value={label}
+              variant="secondary"
+              fullWidth
+              onChange={setLabel}
+            >
+              <Label className="text-xs font-normal text-muted">名称</Label>
+              <Input placeholder="例如 DeepSeek 主力" />
+            </TextField>
+            <TextField
+              className="gap-1"
+              value={apiKey}
+              variant="secondary"
+              fullWidth
+              onChange={(value) => {
+                setApiKey(value);
+                setTestResult(null);
+              }}
+            >
+              <Label className="text-xs font-normal text-muted">API Key</Label>
+              <Input type="password" placeholder="sk-..." autoComplete="off" />
+            </TextField>
           </div>
 
           {isCustom ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="text-xs text-muted">
-                Base URL
-                <input
-                  className={`${inputClass} mt-1`}
-                  value={baseUrl}
-                  onChange={(event) => {
-                    setBaseUrl(event.target.value);
-                    setTestResult(null);
-                  }}
-                  placeholder="https://API.example.com/v1"
-                />
-              </label>
-              <label className="text-xs text-muted">
-                接口模式
-                <select
-                  className={`${inputClass} mt-1`}
-                  value={mode}
-                  onChange={(event) => {
-                    setMode(event.target.value as AiMode);
-                    setTestResult(null);
-                  }}
-                >
-                  <option value="openai">OpenAI-compatible</option>
-                  <option value="anthropic">Anthropic</option>
-                </select>
-              </label>
+              <TextField
+                className="gap-1"
+                value={baseUrl}
+                variant="secondary"
+                fullWidth
+                onChange={(value) => {
+                  setBaseUrl(value);
+                  setTestResult(null);
+                }}
+              >
+                <Label className="text-xs font-normal text-muted">Base URL</Label>
+                <Input placeholder="https://API.example.com/v1" />
+              </TextField>
+              <Select
+                aria-label="接口模式"
+                label={<span className="text-xs font-normal text-muted">接口模式</span>}
+                options={MODE_OPTIONS}
+                value={mode}
+                onChange={(value) => {
+                  setMode(String(value ?? 'openai') as AiMode);
+                  setTestResult(null);
+                }}
+              />
             </div>
           ) : (
             <div className="text-xs text-muted">
@@ -294,9 +293,9 @@ export function AddProfileWizard({ onCancel, onSaved }: Props): ReactElement {
             <span>允许读取文档（工具调用）</span>
           </div>
 
-          <button type="submit" className={buttonClass} disabled={busy || fetching}>
+          <Button type="submit" variant="primary" isDisabled={busy || fetching}>
             {fetching ? '获取模型中…' : '下一步：获取模型'}
-          </button>
+          </Button>
         </form>
       ) : null}
 
@@ -308,45 +307,40 @@ export function AddProfileWizard({ onCancel, onSaved }: Props): ReactElement {
             void save();
           }}
         >
-          <label className="block text-xs text-muted">
-            模型
-            <input
-              className={`${inputClass} mt-1`}
-              value={model}
-              onChange={(event) => {
-                setModel(event.target.value);
-                setTestResult(null);
-              }}
-              list="ai-wizard-models"
-              placeholder="model id"
-            />
-            <datalist id="ai-wizard-models">
-              {models.map((id) => (
-                <option key={id} value={id} />
-              ))}
-            </datalist>
-          </label>
+          <TextField
+            className="gap-1"
+            value={model}
+            variant="secondary"
+            fullWidth
+            onChange={(value) => {
+              setModel(value);
+              setTestResult(null);
+            }}
+          >
+            <Label className="text-xs font-normal text-muted">模型</Label>
+            <Input list="ai-wizard-models" placeholder="model id" />
+          </TextField>
+          <datalist id="ai-wizard-models">
+            {models.map((id) => (
+              <option key={id} value={id} />
+            ))}
+          </datalist>
 
           {models.length > 0 ? (
-            <label className="block text-xs text-muted">
-              从已获取的列表选择
-              <select
-                className={`${inputClass} mt-1`}
-                value={models.includes(model) ? model : ''}
-                onChange={(event) => {
-                  if (!event.target.value) return;
-                  setModel(event.target.value);
-                  setTestResult(null);
-                }}
-              >
-                <option value="">手动输入</option>
-                {models.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              aria-label="从已获取的列表选择"
+              label={
+                <span className="text-xs font-normal text-muted">从已获取的列表选择</span>
+              }
+              placeholder="手动输入"
+              options={models.map((id) => ({ value: id, label: id }))}
+              value={models.includes(model) ? model : undefined}
+              onChange={(value) => {
+                if (!value) return;
+                setModel(String(value));
+                setTestResult(null);
+              }}
+            />
           ) : null}
 
           {models.length > 0 ? (
@@ -360,33 +354,31 @@ export function AddProfileWizard({ onCancel, onSaved }: Props): ReactElement {
           )}
 
           {testResult ? (
-            <div className={`rounded-md px-3 py-2 text-sm ${testResult.ok ? 'ai-success' : 'ai-error'}`}>
+            <Notice tone={testResult.ok ? 'success' : 'danger'}>
               {testResult.ok
                 ? `测试通过 · ${testResult.latencyMs}ms · ${testResult.message || 'OK'}`
                 : `测试失败 · ${testResult.message}`}
-            </div>
+            </Notice>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" className={buttonClass} disabled={busy || fetching}>
+            <Button type="submit" variant="primary" isDisabled={busy || fetching}>
               保存
-            </button>
-            <button
-              type="button"
-              className={buttonMutedClass}
-              onClick={() => void test()}
-              disabled={busy || fetching}
+            </Button>
+            <Button
+              variant="secondary"
+              isDisabled={busy || fetching}
+              onPress={() => void test()}
             >
               测试连接
-            </button>
-            <button
-              type="button"
-              className={buttonMutedClass}
-              onClick={() => setStage(2)}
-              disabled={busy || fetching}
+            </Button>
+            <Button
+              variant="secondary"
+              isDisabled={busy || fetching}
+              onPress={() => setStage(2)}
             >
               修改凭证
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}

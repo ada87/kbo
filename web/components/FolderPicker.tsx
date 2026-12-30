@@ -1,5 +1,6 @@
-import { useState, type ReactElement } from 'react';
+import { Fragment, useState, type ReactElement } from 'react';
 import { FolderOpenIcon } from '@heroicons/react/24/outline';
+import { Button, InputGroup } from '@heroui/react';
 import { isTauri, pickDirectory } from '../utils/platform';
 import { FolderBrowserDialog } from './FolderBrowserDialog';
 
@@ -15,14 +16,8 @@ type FolderPickerProps = {
   title?: string;
 };
 
-const FIELD_CLASS =
-  'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg bg-well/55 px-3 transition-colors focus-within:bg-elevated focus-within:ring-2 focus-within:ring-brand/25';
-
-const INPUT_CLASS =
-  'min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/80 disabled:cursor-not-allowed';
-
-const PICK_BUTTON_CLASS =
-  'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-elevated px-3.5 text-sm font-medium text-ink shadow-[0_1px_1px_rgba(15,23,42,0.06)] transition-colors hover:bg-well/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50';
+const SPINNER_CLASS =
+  'size-3.5 shrink-0 animate-spin rounded-full border-2 border-line border-t-brand';
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -39,7 +34,7 @@ export function FolderPicker({
   onPicked,
   onError,
   onBlur,
-  placeholder = '例如 D:\\KBO\\main',
+  placeholder = '点击选择文件夹',
   ariaLabel = '文件夹路径',
   disabled = false,
   title = '选择文件夹',
@@ -64,55 +59,77 @@ export function FolderPicker({
     }
   };
 
+  const openPicker = (): void => {
+    if (disabled || picking) return;
+    if (desktop) {
+      void browse();
+    } else {
+      setBrowsing(true);
+    }
+  };
+
   const selectFromBrowser = (selected: string): void => {
     onChange(selected);
     onPicked?.(selected);
     setBrowsing(false);
   };
 
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
-      <div className={FIELD_CLASS}>
-        <FolderOpenIcon className={`size-4 shrink-0 ${value ? 'text-brand' : 'text-muted/70'}`} />
-        <input
-          className={INPUT_CLASS}
-          aria-label={ariaLabel}
-          value={value}
-          readOnly={!desktop}
-          title={value || undefined}
-          placeholder={desktop ? placeholder : '未选择文件夹'}
-          disabled={disabled}
-          onChange={desktop ? (event) => onChange(event.target.value) : undefined}
-          onBlur={desktop ? onBlur : undefined}
-        />
-      </div>
-      <button
-        type="button"
-        className={PICK_BUTTON_CLASS}
-        disabled={disabled || picking}
-        onClick={() => {
-          if (desktop) {
-            void browse();
-          } else {
-            setBrowsing(true);
-          }
-        }}
+  return <Fragment>
+    <InputGroup.Root
+      variant="secondary"
+      fullWidth
+      isDisabled={disabled}
+      className={desktop ? undefined : 'cursor-pointer'}
+      onClick={desktop ? undefined : openPicker}
+    >
+      {/* <InputGroup.Prefix>
+          <FolderOpenIcon
+            className={`size-4 shrink-0 ${value ? 'text-brand' : 'text-muted/70'}`}
+          />
+        </InputGroup.Prefix> */}
+      <InputGroup.Input
+        aria-label={ariaLabel}
+        value={value}
+        readOnly={!desktop}
+        title={value || undefined}
+        placeholder={desktop ? placeholder : '未选择文件夹'}
+        disabled={disabled}
+        onChange={desktop ? (event) => onChange(event.target.value) : undefined}
+        onBlur={desktop ? onBlur : undefined}
+      />
+      <InputGroup.Suffix
+        className="pr-0"
+        onClick={(event) => event.stopPropagation()}
       >
-        {picking ? (
-          <span className="size-3.5 animate-spin rounded-full border-2 border-line border-t-brand" />
-        ) : (
-          <FolderOpenIcon className="size-4 text-muted" />
-        )}
-        {picking ? '打开中…' : '选择文件夹'}
-      </button>
-      {desktop ? null : (
-        <FolderBrowserDialog
-          open={browsing}
-          title={title}
-          onClose={() => setBrowsing(false)}
-          onSelect={selectFromBrowser}
-        />
-      )}
-    </div>
-  );
+        <Button
+          size="sm"
+          // variant="ghost"
+          isDisabled={disabled || picking}
+          className="rounded-field"
+          onPress={openPicker}
+          
+        >
+          {picking ? (
+            <Fragment>
+              <span className={SPINNER_CLASS} />
+              打开中…
+            </Fragment>
+          ) : (
+            <Fragment>
+              <FolderOpenIcon className="size-4" />
+              选择文件夹
+            </Fragment>
+          )}
+        </Button>
+      </InputGroup.Suffix>
+    </InputGroup.Root>
+    {desktop ? null : (
+      <FolderBrowserDialog
+        open={browsing}
+        title={title}
+        onClose={() => setBrowsing(false)}
+        onSelect={selectFromBrowser}
+      />
+    )}
+  </Fragment>
 }

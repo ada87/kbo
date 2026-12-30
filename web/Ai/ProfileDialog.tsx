@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
-import { Modal, Switch } from 'ehi';
+import { Button, Chip, Input, Label, TextField } from '@heroui/react';
+import { Modal, Select, Switch } from 'ehi';
+import { Notice } from '../components/Notice';
 import { API } from '../utils/api';
 import { AI_PRESETS, findPreset } from '../utils/aiPresets';
 import { AddProfileWizard } from './AddProfileWizard';
@@ -15,16 +17,15 @@ type ProfileDraft = {
   tools: boolean;
 };
 
-const inputClass =
-  'w-full rounded-md border border-line bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-brand';
+const PRESET_OPTIONS = AI_PRESETS.map((preset) => ({
+  value: preset.id,
+  label: preset.label,
+}));
 
-const buttonClass =
-  'rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand disabled:opacity-50';
-
-const buttonMutedClass =
-  'rounded-md border border-line bg-card px-3 py-1.5 text-sm text-ink disabled:opacity-50';
-
-const smallButtonClass = 'text-xs text-muted underline underline-offset-2 hover:text-ink';
+const MODE_OPTIONS = [
+  { value: 'openai', label: 'OpenAI-compatible' },
+  { value: 'anthropic', label: 'Anthropic' },
+];
 
 type Props = {
   open: boolean;
@@ -233,9 +234,9 @@ export function ProfileDialog({
               BYOK · Key 存在系统凭据存储（kbo web 仅在本次进程内有效）
             </p>
           </div>
-          <button type="button" className={buttonMutedClass} onClick={onClose}>
+          <Button size="sm" variant="secondary" onPress={onClose}>
             关闭
-          </button>
+          </Button>
         </div>
       }
       headerClassName="w-full"
@@ -243,240 +244,226 @@ export function ProfileDialog({
       dialogClassName="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-line bg-app text-ink shadow-2xl"
       bodyClassName="grid min-h-0 flex-1 grid-cols-1 overflow-hidden p-0 md:grid-cols-[260px_minmax(0,1fr)]"
     >
-            <aside className="ai-scroll min-h-0 overflow-y-auto border-b border-line p-4 md:border-b-0 md:border-r">
-              <button
-                type="button"
-                className={`${buttonClass} w-full`}
-                onClick={startCreate}
-                disabled={!keyStoreAvailable}
-                title={keyStoreAvailable ? undefined : 'OS credential storage is not available'}
+      <aside className="ai-scroll min-h-0 overflow-y-auto border-b border-line p-4 md:border-b-0 md:border-r">
+        <Button
+          variant="primary"
+          fullWidth
+          isDisabled={!keyStoreAvailable}
+          onPress={startCreate}
+        >
+          添加模型
+        </Button>
+        <ul className="mt-3 space-y-1">
+          {profiles.map((profile) => (
+            <li key={profile.id}>
+              <Button
+                variant="ghost"
+                className="h-auto! w-full! flex-col! items-start! justify-start! gap-0.5! whitespace-normal! px-2! py-2! text-left! font-normal!"
+                onPress={() => startEdit(profile)}
               >
-                添加模型
-              </button>
-              <ul className="mt-3 space-y-1">
-                {profiles.map((profile) => (
-                  <li key={profile.id}>
-                    <button
-                      type="button"
-                      className="w-full rounded-md px-2 py-2 text-left hover:bg-card"
-                      onClick={() => startEdit(profile)}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">{profile.label}</span>
-                        {profile.id === defaultProfileId ? (
-                          <span className="rounded bg-brand/15 px-1.5 py-0.5 text-[10px] text-brand">
-                            默认
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="truncate text-xs text-muted">{profile.model}</div>
-                      <div className="mt-0.5 text-[11px] text-muted">
-                        {profile.keyState === 'ready' ? 'Key 已保存' : '缺少 Key'}
-                      </div>
-                    </button>
-                  </li>
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium">{profile.label}</span>
+                  {profile.id === defaultProfileId ? (
+                    <Chip size="sm" variant="soft" color="accent">
+                      默认
+                    </Chip>
+                  ) : null}
+                </span>
+                <span className="truncate text-xs text-muted">{profile.model}</span>
+                <span className="text-[11px] text-muted">
+                  {profile.keyState === 'ready' ? 'Key 已保存' : '缺少 Key'}
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {profiles.length === 0 ? (
+          <p className="mt-3 text-xs text-muted">还没有模型配置。</p>
+        ) : null}
+      </aside>
+
+      <section className="ai-scroll min-h-0 overflow-y-auto p-5">
+        {!keyStoreAvailable ? (
+          <Notice tone="warning" title="没有可用的凭据存储">
+            桌面壳需要系统凭据存储；`kbo web` 可用环境变量 `KBO_AI_KEY` 启动时注入 Key。
+          </Notice>
+        ) : null}
+
+        {error ? (
+          <div className="mt-3">
+            <Notice tone="danger">{error}</Notice>
+          </div>
+        ) : null}
+        {notice ? (
+          <div className="mt-3">
+            <Notice tone="success">{notice}</Notice>
+          </div>
+        ) : null}
+        {testResult ? (
+          <div className="mt-3">
+            <Notice tone={testResult.ok ? 'success' : 'danger'}>
+              {testResult.ok
+                ? `连接成功 · ${testResult.latencyMs}ms · ${testResult.message || 'OK'}`
+                : `连接失败 · ${testResult.message}`}
+            </Notice>
+          </div>
+        ) : null}
+
+        {adding ? (
+          <AddProfileWizard onCancel={() => setAdding(false)} onSaved={handleWizardSaved} />
+        ) : draft ? (
+          <form onSubmit={(event) => void save(event)} className="mt-4 space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField
+                className="gap-1"
+                value={draft.label}
+                variant="secondary"
+                fullWidth
+                onChange={(value) => update({ label: value })}
+              >
+                <Label className="text-xs font-normal text-muted">名称</Label>
+                <Input placeholder="例如 DeepSeek 主力" />
+              </TextField>
+              <Select
+                aria-label="预设"
+                label={<span className="text-xs font-normal text-muted">预设</span>}
+                options={PRESET_OPTIONS}
+                value={draft.preset}
+                onChange={(next) => applyPreset(String(next ?? ''))}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Select
+                aria-label="接口模式"
+                label={<span className="text-xs font-normal text-muted">接口模式</span>}
+                options={MODE_OPTIONS}
+                value={draft.mode}
+                onChange={(next) => update({ mode: String(next ?? 'openai') as AiMode })}
+              />
+              <TextField
+                className="gap-1"
+                value={draft.baseUrl}
+                variant="secondary"
+                fullWidth
+                onChange={(value) => update({ baseUrl: value })}
+              >
+                <Label className="text-xs font-normal text-muted">Base URL</Label>
+                <Input placeholder="https://API.example.com/v1" />
+              </TextField>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField
+                className="gap-1"
+                value={draft.model}
+                variant="secondary"
+                fullWidth
+                onChange={(value) => update({ model: value })}
+              >
+                <Label className="text-xs font-normal text-muted">模型</Label>
+                <Input list="ai-model-options" placeholder="model id" />
+              </TextField>
+              <datalist id="ai-model-options">
+                {modelOptions.map((id) => (
+                  <option key={id} value={id} />
                 ))}
-              </ul>
-              {profiles.length === 0 ? (
-                <p className="mt-3 text-xs text-muted">还没有模型配置。</p>
-              ) : null}
-            </aside>
-
-            <section className="ai-scroll min-h-0 overflow-y-auto p-5">
-              {!keyStoreAvailable ? (
-                <div className="rounded-lg border border-line bg-card p-4 text-sm">
-                  <p className="font-medium">没有可用的凭据存储</p>
-                  <p className="mt-1 text-muted">
-                    桌面壳需要系统凭据存储；`kbo web` 可用环境变量 `KBO_AI_KEY` 启动时注入 Key。
-                  </p>
-                </div>
-              ) : null}
-
-              {error ? (
-                <div className="ai-error mt-3 rounded-md px-3 py-2 text-sm">{error}</div>
-              ) : null}
-              {notice ? (
-                <div className="ai-success mt-3 rounded-md px-3 py-2 text-sm">
-                  {notice}
-                </div>
-              ) : null}
-              {testResult ? (
-                <div
-                  className={`mt-3 rounded-md px-3 py-2 text-sm ${testResult.ok ? 'ai-success' : 'ai-error'
-                    }`}
-                >
-                  {testResult.ok
-                    ? `连接成功 · ${testResult.latencyMs}ms · ${testResult.message || 'OK'}`
-                    : `连接失败 · ${testResult.message}`}
-                </div>
-              ) : null}
-
-              {adding ? (
-                <AddProfileWizard
-                  onCancel={() => setAdding(false)}
-                  onSaved={handleWizardSaved}
+              </datalist>
+              <TextField
+                className="gap-1"
+                value={draft.apiKey}
+                variant="secondary"
+                fullWidth
+                onChange={(value) => update({ apiKey: value })}
+              >
+                <Label className="text-xs font-normal text-muted">API Key</Label>
+                <Input
+                  type="password"
+                  placeholder={draft.id ? '留空表示不修改' : 'sk-...'}
+                  autoComplete="off"
                 />
-              ) : draft ? (
-                <form onSubmit={(event) => void save(event)} className="mt-4 space-y-3">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="text-xs text-muted">
-                      名称
-                      <input
-                        className={`${inputClass} mt-1`}
-                        value={draft.label}
-                        onChange={(event) => update({ label: event.target.value })}
-                        placeholder="例如 DeepSeek 主力"
-                      />
-                    </label>
-                    <label className="text-xs text-muted">
-                      预设
-                      <select
-                        className={`${inputClass} mt-1`}
-                        value={draft.preset}
-                        onChange={(event) => applyPreset(event.target.value)}
+              </TextField>
+            </div>
+
+            <div className="flex items-center gap-2 text-sm">
+              <Switch
+                aria-label="允许读取文档"
+                value={draft.tools}
+                options={[
+                  { value: true, label: '开启' },
+                  { value: false, label: '关闭' },
+                ]}
+                onChange={(value) => update({ tools: value === true })}
+              />
+              <span>允许读取文档（工具调用）</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" isDisabled={busy || !keyStoreAvailable}>
+                保存
+              </Button>
+              {draft.id ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    isDisabled={busy}
+                    onPress={() => void test(draft.id!)}
+                  >
+                    测试连接
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    isDisabled={busy}
+                    onPress={() => void loadModels(draft.id!)}
+                  >
+                    拉取模型
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    isDisabled={busy}
+                    onPress={() => void makeDefault(draft.id!)}
+                  >
+                    设为默认
+                  </Button>
+                  {pendingDelete === draft.id ? (
+                    <span className="flex items-center gap-2 text-xs">
+                      确认删除？
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onPress={() => void remove(draft.id!)}
                       >
-                        {AI_PRESETS.map((preset) => (
-                          <option key={preset.id} value={preset.id}>
-                            {preset.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="text-xs text-muted">
-                      接口模式
-                      <select
-                        className={`${inputClass} mt-1`}
-                        value={draft.mode}
-                        onChange={(event) => update({ mode: event.target.value as AiMode })}
+                        删除
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => setPendingDelete(null)}
                       >
-                        <option value="openai">OpenAI-compatible</option>
-                        <option value="anthropic">Anthropic</option>
-                      </select>
-                    </label>
-                    <label className="text-xs text-muted">
-                      Base URL
-                      <input
-                        className={`${inputClass} mt-1`}
-                        value={draft.baseUrl}
-                        onChange={(event) => update({ baseUrl: event.target.value })}
-                        placeholder="https://API.example.com/v1"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="text-xs text-muted">
-                      模型
-                      <input
-                        className={`${inputClass} mt-1`}
-                        value={draft.model}
-                        onChange={(event) => update({ model: event.target.value })}
-                        list="ai-model-options"
-                        placeholder="model id"
-                      />
-                      <datalist id="ai-model-options">
-                        {modelOptions.map((id) => (
-                          <option key={id} value={id} />
-                        ))}
-                      </datalist>
-                    </label>
-                    <label className="text-xs text-muted">
-                      API Key
-                      <input
-                        type="password"
-                        className={`${inputClass} mt-1`}
-                        value={draft.apiKey}
-                        onChange={(event) => update({ apiKey: event.target.value })}
-                        placeholder={draft.id ? '留空表示不修改' : 'sk-...'}
-                        autoComplete="off"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-sm">
-                    <Switch
-                      aria-label="允许读取文档"
-                      value={draft.tools}
-                      options={[
-                        { value: true, label: '开启' },
-                        { value: false, label: '关闭' },
-                      ]}
-                      onChange={(value) => update({ tools: value === true })}
-                    />
-                    <span>允许读取文档（工具调用）</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button type="submit" className={buttonClass} disabled={busy || !keyStoreAvailable}>
-                      保存
-                    </button>
-                    {draft.id ? (
-                      <>
-                        <button
-                          type="button"
-                          className={buttonMutedClass}
-                          onClick={() => void test(draft.id!)}
-                          disabled={busy}
-                        >
-                          测试连接
-                        </button>
-                        <button
-                          type="button"
-                          className={buttonMutedClass}
-                          onClick={() => void loadModels(draft.id!)}
-                          disabled={busy}
-                        >
-                          拉取模型
-                        </button>
-                        <button
-                          type="button"
-                          className={smallButtonClass}
-                          onClick={() => void makeDefault(draft.id!)}
-                          disabled={busy}
-                        >
-                          设为默认
-                        </button>
-                        {pendingDelete === draft.id ? (
-                          <span className="flex items-center gap-2 text-xs">
-                            确认删除？
-                            <button
-                              type="button"
-                              className="text-red-600 underline"
-                              onClick={() => void remove(draft.id!)}
-                            >
-                              删除
-                            </button>
-                            <button
-                              type="button"
-                              className="text-muted underline"
-                              onClick={() => setPendingDelete(null)}
-                            >
-                              取消
-                            </button>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className={smallButtonClass}
-                            onClick={() => setPendingDelete(draft.id!)}
-                            disabled={busy}
-                          >
-                            删除
-                          </button>
-                        )}
-                      </>
-                    ) : null}
-                  </div>
-                </form>
-              ) : (
-                <div className="mt-4 rounded-lg border border-dashed border-line p-6 text-sm text-muted">
-                  选择左侧模型进行编辑，或点击“添加模型”。
-                </div>
-              )}
-            </section>
+                        取消
+                      </Button>
+                    </span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      isDisabled={busy}
+                      onPress={() => setPendingDelete(draft.id!)}
+                    >
+                      删除
+                    </Button>
+                  )}
+                </>
+              ) : null}
+            </div>
+          </form>
+        ) : (
+          <div className="mt-4">
+            <Notice tone="info">选择左侧模型进行编辑，或点击“添加模型”。</Notice>
+          </div>
+        )}
+      </section>
     </Modal>
   );
 }

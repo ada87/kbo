@@ -1,6 +1,16 @@
-import { API, type DirectoryInfo } from '../utils/api';
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { Button, Callout, Steps } from './kit';
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  InputGroup,
+  Label,
+  TextField,
+} from '@heroui/react';
+import { API, type DirectoryInfo } from '../utils/api';
+import { Notice } from './Notice';
 
 type Source = 'local' | 'git' | 'webdav' | 's3';
 
@@ -44,6 +54,8 @@ const SOURCES: SourceCard[] = [
   },
 ];
 
+const STEPS = ['选择来源', '填写信息', '完成'];
+
 function slugOf(value: string): string {
   const slug = value
     .trim()
@@ -70,6 +82,34 @@ function gitPolicy(url: string, branch: string) {
     include: [],
     exclude: ['.git/**'],
   };
+}
+
+function Steps({ current }: { current: number }): ReactElement {
+  return (
+    <ol className="flex flex-wrap items-center gap-2 text-xs">
+      {STEPS.map((item, index) => {
+        const active = index === current;
+        const done = index < current;
+        return (
+          <li key={item} className="flex items-center gap-2">
+            <span
+              className={`flex h-5 w-5 items-center justify-center rounded-full border text-[11px] ${
+                active
+                  ? 'border-brand bg-brand text-on-brand'
+                  : done
+                    ? 'border-brand text-brand'
+                    : 'border-line text-muted'
+              }`}
+            >
+              {index + 1}
+            </span>
+            <span className={active ? 'text-ink' : 'text-muted'}>{item}</span>
+            {index < STEPS.length - 1 ? <span className="text-muted">›</span> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 export function AddVaultFlow({
@@ -239,234 +279,265 @@ export function AddVaultFlow({
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <Steps items={['选择来源', '填写信息', '完成']} current={0} />
+          <Steps current={0} />
           <h2 className="text-lg font-semibold">添加知识库</h2>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {SOURCES.map((item) => (
-            <button
+            <Card.Root<'button'>
               key={item.id}
-              type="button"
-              className="group rounded-xl border border-line bg-card p-4 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-              onClick={() => {
-                setSource(item.id);
-                setError(null);
-              }}
+              render={(props) => (
+                <button
+                  type="button"
+                  {...props}
+                  onClick={() => {
+                    setSource(item.id);
+                    setError(null);
+                  }}
+                />
+              )}
+              className="group gap-0 border border-line bg-card p-4 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
-              <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center justify-between gap-2">
                 <span className="font-medium">{item.name}</span>
                 <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted group-hover:border-brand group-hover:text-brand">
                   {item.sync}
                 </span>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-muted">{item.blurb}</p>
-            </button>
+              </span>
+              <span className="mt-2 block text-xs leading-relaxed text-muted">{item.blurb}</span>
+            </Card.Root>
           ))}
         </div>
       </div>
     );
   }
 
-  const current = SOURCES.find((item) => item.id === source)!;
+  const current = SOURCES.find((item) => item.id === source);
 
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
       <div className="flex flex-col gap-3">
-        <Steps items={['选择来源', '填写信息', '完成']} current={1} />
+        <Steps current={1} />
         <div className="flex items-center gap-3">
-          <Button type="button" variant="ghost" onClick={reset}>
+          <Button type="button" variant="ghost" size="sm" onPress={reset}>
             ← 返回
           </Button>
           <div>
-            <div className="text-base font-semibold">{current.name}</div>
-            <div className="text-xs text-muted">{current.blurb}</div>
+            <div className="text-base font-semibold">{current?.name}</div>
+            <div className="text-xs text-muted">{current?.blurb}</div>
           </div>
         </div>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm">
-        名称
-        <input
-          className="rounded-md border border-line bg-transparent px-3 py-2"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="例如 notes"
-        />
-      </label>
+      <TextField
+        className="gap-1.5"
+        value={name}
+        variant="secondary"
+        fullWidth
+        onChange={setName}
+      >
+        <Label className="text-sm font-medium">名称</Label>
+        <Input placeholder="例如 notes" />
+      </TextField>
 
-      <label className="flex flex-col gap-1 text-sm">
-        本机目录
-        <div className="flex gap-2">
-          <input
-            className="flex-1 rounded-md border border-line bg-transparent px-3 py-2"
-            value={path}
-            onChange={(event) => {
-              setPath(event.target.value);
-              setDetection(null);
-            }}
-            onBlur={() => void detect()}
-            placeholder="D:\notes"
-          />
-          <button
-            type="button"
-            className="rounded-md border border-line px-3 py-2 text-sm"
-            disabled={detecting}
-            onClick={() => void detect()}
-          >
-            {detecting ? '检测中…' : '检测目录'}
-          </button>
-        </div>
-      </label>
+      <TextField
+        className="gap-1.5"
+        value={path}
+        variant="secondary"
+        fullWidth
+        isDisabled={busy}
+        onChange={(value) => {
+          setPath(value);
+          setDetection(null);
+        }}
+      >
+        <Label className="text-sm font-medium">本机目录</Label>
+        <InputGroup.Root variant="secondary" fullWidth isDisabled={busy}>
+          <InputGroup.Input placeholder="D:\notes" onBlur={() => void detect()} />
+          <InputGroup.Suffix className="px-1.5">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="rounded-field"
+              isDisabled={detecting}
+              onPress={() => void detect()}
+            >
+              {detecting ? '检测中…' : '检测目录'}
+            </Button>
+          </InputGroup.Suffix>
+        </InputGroup.Root>
+      </TextField>
 
       {detection ? (
-        <Callout tone={detection.exists ? 'info' : 'danger'}>
-          {detection.isGitRepo ? (
-            <div>
-              检测到 Git 仓库
-              {detection.gitRemote ? ` · ${detection.gitRemote}` : '（没有 origin 远程）'}
-              {' · '}
-              {detection.markdownCount} 篇 Markdown / {detection.fileCount} 个文件
-            </div>
-          ) : (
-            <div>
-              普通目录 · {detection.markdownCount} 篇 Markdown / {detection.fileCount} 个文件
-            </div>
-          )}
-          {source === 'local' && detection.gitRemote ? (
-            <label className="mt-2 flex items-center gap-2 text-ink">
-              <input
-                type="checkbox"
-                checked={useGitDetection}
-                onChange={(event) => setUseGitDetection(event.target.checked)}
-              />
-              使用检测到的 Git 远程配置同步
-            </label>
-          ) : null}
-          {source === 'local' && !detection.gitRemote ? (
-            <p className="mt-2">不会同步。</p>
-          ) : null}
-        </Callout>
+        <Alert
+          status={detection.exists ? 'default' : 'danger'}
+          className={`rounded-lg px-3 py-2.5 text-xs leading-relaxed shadow-none ${
+            detection.exists ? 'bg-well/50 text-ink' : 'bg-danger/10 text-danger'
+          }`}
+        >
+          <Alert.Indicator className="p-0 pt-0.5" />
+          <Alert.Content>
+            <Alert.Description className="text-xs leading-relaxed text-current">
+              {detection.isGitRepo ? (
+                <div>
+                  检测到 Git 仓库
+                  {detection.gitRemote ? ` · ${detection.gitRemote}` : '（没有 origin 远程）'}
+                  {' · '}
+                  {detection.markdownCount} 篇 Markdown / {detection.fileCount} 个文件
+                </div>
+              ) : (
+                <div>
+                  普通目录 · {detection.markdownCount} 篇 Markdown / {detection.fileCount} 个文件
+                </div>
+              )}
+            </Alert.Description>
+            {source === 'local' && detection.gitRemote ? (
+              <Checkbox
+                isSelected={useGitDetection}
+                onChange={setUseGitDetection}
+                className="mt-2 items-start"
+              >
+                <Checkbox.Content className="text-sm font-normal text-ink">
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  使用检测到的 Git 远程配置同步
+                </Checkbox.Content>
+              </Checkbox>
+            ) : null}
+            {source === 'local' && !detection.gitRemote ? (
+              <p className="mt-2">不会同步。</p>
+            ) : null}
+          </Alert.Content>
+        </Alert>
       ) : null}
 
       {source === 'git' ? (
         <>
-          <label className="flex flex-col gap-1 text-sm">
-            Git 远程
-            <input
-              className="rounded-md border border-line bg-transparent px-3 py-2"
-              value={gitUrl}
-              onChange={(event) => setGitUrl(event.target.value)}
-              placeholder="git@github.com:you/notes.git"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            分支
-            <input
-              className="rounded-md border border-line bg-transparent px-3 py-2"
-              value={gitBranch}
-              onChange={(event) => setGitBranch(event.target.value)}
-              placeholder="main"
-            />
-          </label>
-          <p className="text-xs text-muted">
-            先准备好本机目录。
-          </p>
+          <TextField
+            className="gap-1.5"
+            value={gitUrl}
+            variant="secondary"
+            fullWidth
+            onChange={setGitUrl}
+          >
+            <Label className="text-sm font-medium">Git 远程</Label>
+            <Input placeholder="git@github.com:you/notes.git" />
+          </TextField>
+          <TextField
+            className="gap-1.5"
+            value={gitBranch}
+            variant="secondary"
+            fullWidth
+            onChange={setGitBranch}
+          >
+            <Label className="text-sm font-medium">分支</Label>
+            <Input placeholder="main" />
+          </TextField>
+          <p className="text-xs text-muted">先准备好本机目录。</p>
         </>
       ) : null}
 
       {source === 'webdav' ? (
         <>
-          <label className="flex flex-col gap-1 text-sm">
-            WebDAV 地址
-            <input
-              className="rounded-md border border-line bg-transparent px-3 py-2"
-              value={webdavUrl}
-              onChange={(event) => setWebdavUrl(event.target.value)}
-              placeholder="https://nas.example.com/remote.php/dav/files/me"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            根路径
-            <input
-              className="rounded-md border border-line bg-transparent px-3 py-2"
-              value={webdavRoot}
-              onChange={(event) => setWebdavRoot(event.target.value)}
-              placeholder="/notes"
-            />
-          </label>
+          <TextField
+            className="gap-1.5"
+            value={webdavUrl}
+            variant="secondary"
+            fullWidth
+            onChange={setWebdavUrl}
+          >
+            <Label className="text-sm font-medium">WebDAV 地址</Label>
+            <Input placeholder="https://nas.example.com/remote.php/dav/files/me" />
+          </TextField>
+          <TextField
+            className="gap-1.5"
+            value={webdavRoot}
+            variant="secondary"
+            fullWidth
+            onChange={setWebdavRoot}
+          >
+            <Label className="text-sm font-medium">根路径</Label>
+            <Input placeholder="/notes" />
+          </TextField>
           <p className="text-xs text-muted">暂不支持自动同步。</p>
         </>
       ) : null}
 
       {source === 's3' ? (
         <>
-          <label className="flex flex-col gap-1 text-sm">
-            Endpoint
-            <input
-              className="rounded-md border border-line bg-transparent px-3 py-2"
-              value={endpoint}
-              onChange={(event) => setEndpoint(event.target.value)}
-              placeholder="https://s3.example.com"
-            />
-          </label>
+          <TextField
+            className="gap-1.5"
+            value={endpoint}
+            variant="secondary"
+            fullWidth
+            onChange={setEndpoint}
+          >
+            <Label className="text-sm font-medium">Endpoint</Label>
+            <Input placeholder="https://s3.example.com" />
+          </TextField>
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm">
-              Region
-              <input
-                className="rounded-md border border-line bg-transparent px-3 py-2"
-                value={region}
-                onChange={(event) => setRegion(event.target.value)}
-                placeholder="us-east-1"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              Bucket
-              <input
-                className="rounded-md border border-line bg-transparent px-3 py-2"
-                value={bucket}
-                onChange={(event) => setBucket(event.target.value)}
-                placeholder="kbo-notes"
-              />
-            </label>
+            <TextField
+              className="gap-1.5"
+              value={region}
+              variant="secondary"
+              fullWidth
+              onChange={setRegion}
+            >
+              <Label className="text-sm font-medium">Region</Label>
+              <Input placeholder="us-east-1" />
+            </TextField>
+            <TextField
+              className="gap-1.5"
+              value={bucket}
+              variant="secondary"
+              fullWidth
+              onChange={setBucket}
+            >
+              <Label className="text-sm font-medium">Bucket</Label>
+              <Input placeholder="kbo-notes" />
+            </TextField>
           </div>
-          <label className="flex flex-col gap-1 text-sm">
-            Prefix
-            <input
-              className="rounded-md border border-line bg-transparent px-3 py-2"
-              value={prefix}
-              onChange={(event) => setPrefix(event.target.value)}
-              placeholder="notes/"
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={pathStyle}
-              onChange={(event) => setPathStyle(event.target.checked)}
-            />
-            使用 path-style
-          </label>
+          <TextField
+            className="gap-1.5"
+            value={prefix}
+            variant="secondary"
+            fullWidth
+            onChange={setPrefix}
+          >
+            <Label className="text-sm font-medium">Prefix</Label>
+            <Input placeholder="notes/" />
+          </TextField>
+          <Checkbox isSelected={pathStyle} onChange={setPathStyle}>
+            <Checkbox.Content className="text-sm font-normal">
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              使用 path-style
+            </Checkbox.Content>
+          </Checkbox>
           <p className="text-xs text-muted">暂不支持自动同步。</p>
         </>
       ) : null}
 
-      <label className="flex flex-col gap-1 text-sm">
-        说明（可选）
-        <input
-          className="rounded-md border border-line bg-transparent px-3 py-2"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder="一句话说明，供 Agent 参考"
-        />
-      </label>
+      <TextField
+        className="gap-1.5"
+        value={description}
+        variant="secondary"
+        fullWidth
+        onChange={setDescription}
+      >
+        <Label className="text-sm font-medium">说明（可选）</Label>
+        <Input placeholder="一句话说明，供 Agent 参考" />
+      </TextField>
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
-          <Button type="submit" variant="primary" disabled={busy}>
+          <Button type="submit" variant="primary" isDisabled={busy}>
             {busy ? '保存中…' : '保存知识库'}
           </Button>
         </div>
-        {error ? <Callout tone="danger">{error}</Callout> : null}
+        {error ? <Notice tone="danger">{error}</Notice> : null}
       </div>
     </form>
   );

@@ -1,57 +1,59 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Input,
+  Link,
+  Typography,
+} from '@heroui/react';
 import { Modal, Select } from 'ehi';
 import { useSettingStore } from '../hooks/useSettingStore';
 
 import { AddVaultFlow } from '../components/AddVaultFlow';
 import { BaseLinkForm } from '../components/BaseLinkForm';
+import { Notice } from '../components/Notice';
 import { API, canRememberSecrets } from '../utils/api';
 
 export type BaseAppProps = {
   initial: BaseSnapshot;
 };
 
-const styles: Record<string, CSSProperties> = {
-  page: {
-    minHeight: '100vh',
-    padding: 24,
-    background: 'var(--kbo-app-bg)',
-    color: 'var(--kbo-app-fg)',
-    fontFamily: 'Inter, Segoe UI, system-ui, sans-serif',
-    boxSizing: 'border-box',
-  },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, flexWrap: 'wrap' },
-  title: { margin: 0, fontSize: 28 },
-  muted: { color: 'var(--kbo-app-muted)', fontSize: 13 },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 16, alignItems: 'start' },
-  card: { background: 'var(--kbo-app-card)', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,.08)' },
-  cardTitle: { margin: 0, fontSize: 16 },
-  row: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
-  input: {
-    padding: '8px 10px',
-    border: '1px solid var(--kbo-app-border)',
-    borderRadius: 8,
-    minWidth: 0,
-    flex: 1,
-    background: 'var(--kbo-app-card)',
-    color: 'var(--kbo-app-fg)',
-  },
-  select: {
-    padding: '8px 10px',
-    border: '1px solid var(--kbo-app-border)',
-    borderRadius: 8,
-    background: 'var(--kbo-app-card)',
-    color: 'var(--kbo-app-fg)',
-  },
-  button: { padding: '8px 12px', border: 0, borderRadius: 8, background: 'var(--kbo-app-brand)', color: 'var(--kbo-app-on-brand)', cursor: 'pointer' },
-  buttonMuted: { padding: '8px 12px', border: 0, borderRadius: 8, background: 'var(--kbo-app-border)', color: 'var(--kbo-app-fg)', cursor: 'pointer' },
-  error: { marginTop: 12, padding: 10, borderRadius: 8, background: 'var(--kbo-app-danger-bg)', color: 'var(--kbo-app-danger-fg)' },
-  list: { margin: '10px 0 0', padding: 0, listStyle: 'none' },
-  listItem: { padding: '10px 0', borderTop: '1px solid var(--kbo-app-border)' },
-  badge: { display: 'inline-block', padding: '2px 8px', borderRadius: 999, background: 'color-mix(in srgb, var(--kbo-app-brand) 15%, transparent)', color: 'var(--kbo-app-brand)', fontSize: 12 },
-  form: { display: 'grid', gap: 8, marginTop: 12 },
-};
+const DEVICE_PLATFORM_OPTIONS = [
+  { value: 'windows', label: 'windows' },
+  { value: 'macos', label: 'macos' },
+  { value: 'linux', label: 'linux' },
+  { value: 'android', label: 'android' },
+  { value: 'ios', label: 'ios' },
+  { value: 'other', label: 'other' },
+];
 
-const fieldset: CSSProperties = { border: 0, padding: 0, margin: 0, display: 'grid', gap: 8 };
+const REPLICA_ROLE_OPTIONS = [
+  { value: 'primary', label: 'primary' },
+  { value: 'replica', label: 'replica' },
+  { value: 'readonly', label: 'readonly' },
+  { value: 'archive', label: 'archive' },
+];
+
+const SYNC_PROVIDER_OPTIONS = [
+  { value: 'git', label: 'Git' },
+  { value: 'webdav', label: 'WebDAV' },
+  { value: 's3', label: 'S3' },
+];
+
+const SYNC_TRIGGER_OPTIONS = [
+  { value: 'manual', label: 'manual' },
+  { value: 'onOpen', label: 'onOpen' },
+  { value: 'interval', label: 'interval' },
+];
+
+const LIST_CLASS = 'm-0 list-none divide-y divide-line p-0';
+const LIST_ITEM_CLASS = 'py-2.5';
+const ROW_CLASS = 'flex flex-wrap items-center gap-2';
+const FORM_CLASS = 'mt-3 flex flex-col gap-2';
+const FIELD_CLASS = 'min-w-0 flex-1';
+const SECTION_TITLE = 'm-0 text-base font-semibold';
 
 function showError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -191,7 +193,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
   }, [secretStatus?.unlocked]);
 
   const run = async (work: () => Promise<BaseSnapshot>): Promise<void> => {
-    if (!busy) return;
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -204,7 +206,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
   };
 
   const runSync = async (vaultId: string, dryRun: boolean): Promise<void> => {
-    if (!busy) return;
+    if (busy) return;
     setBusy(true);
     setError(null);
     setActionMessage(null);
@@ -224,7 +226,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
   };
 
   const runSnapshot = async (): Promise<void> => {
-    if (!busy) return;
+    if (busy) return;
     setBusy(true);
     setError(null);
     setActionMessage(null);
@@ -245,7 +247,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
   };
 
   const loadSnapshots = async (): Promise<void> => {
-    if (!busy) return;
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -260,7 +262,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
 
   const initSecrets = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (!busy) return;
+    if (busy) return;
     if (secretPassphrase.length < 8) {
       setError('Device password must be at least 8 characters');
       return;
@@ -285,7 +287,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
 
   const unlockSecrets = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (!busy) return;
+    if (busy) return;
 
     setBusy(true);
     setError(null);
@@ -300,7 +302,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
   };
 
   const lockSecrets = async (): Promise<void> => {
-    if (!busy) return;
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -321,7 +323,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
 
   const changePassword = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (!busy) return;
+    if (busy) return;
     setPasswordMessage(null);
     if (nextPassword.length < 8) {
       setPasswordMessage('新密码至少 8 个字符');
@@ -347,7 +349,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
 
   const submitSecret = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (!busy) return;
+    if (busy) return;
     if (!secretId.trim() || !secretName.trim()) {
       setError('Secret id and name are required');
       return;
@@ -405,7 +407,7 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
   };
 
   const revealSecret = async (id: string): Promise<void> => {
-    if (!busy) return;
+    if (busy) return;
     if (revealed?.id === id) {
       setRevealed(null);
       return;
@@ -502,233 +504,251 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
     );
   };
 
+  const vaultOptions = snapshot.base.vaults.map((vault) => ({ value: vault.id, label: vault.id }));
+  const deviceOptions = snapshot.base.devices.map((device) => ({ value: device.id, label: device.id }));
+
   return (
-    <main style={styles.page}>
-      <header style={styles.header}>
+    <main className="min-h-screen bg-app p-6 text-ink">
+      <header className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <h1 style={styles.title}>Base</h1>
-          <div style={styles.muted}>
+          <Typography.Heading level={1} className="text-2xl font-semibold">
+            Base
+          </Typography.Heading>
+          <div className="text-xs text-muted">
             {snapshot.status.path} · devices / vaults / replicas / sync / backup / doctor
           </div>
         </div>
-        <div style={styles.row}>
-          <a
-            href="/reader.html"
-            style={{ ...styles.badge, textDecoration: 'none' }}
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/reader.html" className="text-sm">
             Reader
-          </a>
-          <a
-            href="/ai.html"
-            style={{ ...styles.badge, textDecoration: 'none' }}
-          >
+          </Link>
+          <Link href="/ai.html" className="text-sm">
             Assistant
-          </a>
-          <button
-            type="button"
-            className="rounded-md border border-line bg-card px-3 py-1.5 text-xs text-ink"
-            onClick={cycleTheme}
-          >
+          </Link>
+          <Button size="sm" variant="secondary" onPress={cycleTheme}>
             Theme: {theme}
-          </button>
-          <span style={styles.badge}>{snapshot.status.revision.slice(0, 15)}</span>
-          <span style={styles.badge}>{snapshot.doctor.ok ? 'doctor ok' : 'doctor issues'}</span>
-          <button
-            type="button"
-            style={styles.button}
-            disabled={busy}
-            onClick={() => void run(() => API!.doctor())}
+          </Button>
+          <Chip size="sm" variant="soft" color="default">
+            {snapshot.status.revision.slice(0, 15)}
+          </Chip>
+          <Chip size="sm" variant="soft" color={snapshot.doctor.ok ? 'success' : 'danger'}>
+            {snapshot.doctor.ok ? 'doctor ok' : 'doctor issues'}
+          </Chip>
+          <Button
+            size="sm"
+            variant="primary"
+            isDisabled={busy}
+            onPress={() => void run(() => API!.doctor())}
           >
             Run Doctor
-          </button>
+          </Button>
         </div>
       </header>
 
-      {error ? <div style={styles.error}>{error}</div> : null}
-      {actionMessage ? <div style={styles.muted}>{actionMessage}</div> : null}
+      {error ? (
+        <div className="mt-3">
+          <Notice tone="danger">{error}</Notice>
+        </div>
+      ) : null}
+      {actionMessage ? (
+        <div className="mt-3">
+          <Notice tone="info">{actionMessage}</Notice>
+        </div>
+      ) : null}
 
-      <section style={styles.grid}>
-        <article style={styles.card}>
-          <h2 style={styles.cardTitle}>Doctor</h2>
-          <ul style={styles.list}>
+      <section className="mt-4 grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
+        <Card className="gap-3 rounded-xl p-4">
+          <h2 className={SECTION_TITLE}>Doctor</h2>
+          <ul className={LIST_CLASS}>
             {snapshot.doctor.checks.map((check) => (
-              <li key={check.id} style={styles.listItem}>
+              <li key={check.id} className={LIST_ITEM_CLASS}>
                 <strong>{check.level}</strong> · {check.id}
-                <div style={styles.muted}>{check.message}</div>
+                <div className="text-xs text-muted">{check.message}</div>
               </li>
             ))}
           </ul>
-        </article>
+        </Card>
 
         {secureEnabled ? (
-          <article style={styles.card}>
-            <h2 style={styles.cardTitle}>Secrets</h2>
+          <Card className="gap-3 rounded-xl p-4">
+            <h2 className={SECTION_TITLE}>Secrets</h2>
 
             {!secretStatus ? (
-              <div style={styles.muted}>Loading…</div>
+              <div className="text-xs text-muted">Loading…</div>
             ) : !secretStatus.initialized ? (
-              <form style={styles.form} onSubmit={(event) => void initSecrets(event)}>
-                <p style={styles.muted}>
+              <form className={FORM_CLASS} onSubmit={(event) => void initSecrets(event)}>
+                <p className="text-xs text-muted">
                   Set a device password. Secrets are stored locally in {secretStatus.path} and are
                   never written to base.json.
                 </p>
-                <input
-                  style={styles.input}
+                <Input
                   type="password"
+                  fullWidth
                   value={secretPassphrase}
                   onChange={(event) => setSecretPassphrase(event.target.value)}
                   placeholder="device password (min 8 chars)"
                 />
-                <input
-                  style={styles.input}
+                <Input
                   type="password"
+                  fullWidth
                   value={secretPassphraseConfirm}
                   onChange={(event) => setSecretPassphraseConfirm(event.target.value)}
                   placeholder="confirm device password"
                 />
                 {canRememberSecrets() ? (
-                  <label style={styles.muted}>
-                    <input
-                      type="checkbox"
-                      checked={rememberPassword}
-                      onChange={(event) => setRememberPassword(event.target.checked)}
-                    />{' '}
-                    Remember on this device (OS credential store; Lock forgets it)
-                  </label>
+                  <Checkbox isSelected={rememberPassword} onChange={setRememberPassword}>
+                    <Checkbox.Content className="text-xs font-normal text-muted">
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      Remember on this device (OS credential store; Lock forgets it)
+                    </Checkbox.Content>
+                  </Checkbox>
                 ) : null}
-                <button type="submit" style={styles.button} disabled={busy}>
+                <Button type="submit" variant="primary" isDisabled={busy}>
                   Set password
-                </button>
+                </Button>
               </form>
             ) : !secretStatus.unlocked ? (
-              <form style={styles.form} onSubmit={(event) => void unlockSecrets(event)}>
-                <p style={styles.muted}>Locked. {secretStatus.path}</p>
-                <input
-                  style={styles.input}
+              <form className={FORM_CLASS} onSubmit={(event) => void unlockSecrets(event)}>
+                <p className="text-xs text-muted">Locked. {secretStatus.path}</p>
+                <Input
                   type="password"
+                  fullWidth
                   value={secretPassphrase}
                   onChange={(event) => setSecretPassphrase(event.target.value)}
                   placeholder="device password"
                 />
                 {canRememberSecrets() ? (
-                  <label style={styles.muted}>
-                    <input
-                      type="checkbox"
-                      checked={rememberPassword}
-                      onChange={(event) => setRememberPassword(event.target.checked)}
-                    />{' '}
-                    Remember on this device (OS credential store; Lock forgets it)
-                  </label>
+                  <Checkbox isSelected={rememberPassword} onChange={setRememberPassword}>
+                    <Checkbox.Content className="text-xs font-normal text-muted">
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      Remember on this device (OS credential store; Lock forgets it)
+                    </Checkbox.Content>
+                  </Checkbox>
                 ) : null}
-                <button type="submit" style={styles.button} disabled={busy}>
+                <Button type="submit" variant="primary" isDisabled={busy}>
                   Unlock
-                </button>
+                </Button>
               </form>
             ) : (
               <>
-                <div style={styles.row}>
-                  <span style={styles.badge}>unlocked</span>
-                  <button
-                    type="button"
-                    style={styles.buttonMuted}
-                    disabled={busy}
-                    onClick={() => void lockSecrets()}
+                <div className={ROW_CLASS}>
+                  <Chip size="sm" variant="soft" color="success">
+                    unlocked
+                  </Chip>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    isDisabled={busy}
+                    onPress={() => void lockSecrets()}
                   >
                     Lock
-                  </button>
+                  </Button>
                 </div>
 
-                <form style={styles.form} onSubmit={(event) => void changePassword(event)}>
-                  <p style={styles.muted}>Change device password</p>
-                  <input
-                    style={styles.input}
+                <form className={FORM_CLASS} onSubmit={(event) => void changePassword(event)}>
+                  <p className="text-xs text-muted">Change device password</p>
+                  <Input
                     type="password"
+                    fullWidth
                     value={currentPassword}
                     onChange={(event) => setCurrentPassword(event.target.value)}
                     placeholder="current password"
                   />
-                  <div style={styles.row}>
-                    <input
-                      style={styles.input}
+                  <div className={ROW_CLASS}>
+                    <Input
+                      className={FIELD_CLASS}
                       type="password"
                       value={nextPassword}
                       onChange={(event) => setNextPassword(event.target.value)}
                       placeholder="new password (min 8 chars)"
                     />
-                    <input
-                      style={styles.input}
+                    <Input
+                      className={FIELD_CLASS}
                       type="password"
                       value={nextConfirm}
                       onChange={(event) => setNextConfirm(event.target.value)}
                       placeholder="confirm new password"
                     />
                   </div>
-                  {passwordMessage ? <div style={styles.muted}>{passwordMessage}</div> : null}
-                  <button type="submit" style={styles.buttonMuted} disabled={busy}>
+                  {passwordMessage ? (
+                    <div className="text-xs text-muted">{passwordMessage}</div>
+                  ) : null}
+                  <Button type="submit" variant="secondary" isDisabled={busy}>
                     Change password
-                  </button>
+                  </Button>
                 </form>
 
-                <ul style={styles.list}>
+                <ul className={LIST_CLASS}>
                   {secrets.map((item) => (
-                    <li key={item.id} style={styles.listItem}>
-                      <strong>{item.name}</strong> <span style={styles.badge}>{item.id}</span>
-                      <div style={styles.muted}>
+                    <li key={item.id} className={LIST_ITEM_CLASS}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong>{item.name}</strong>
+                        <Chip size="sm" variant="soft" color="default">
+                          {item.id}
+                        </Chip>
+                      </div>
+                      <div className="text-xs text-muted">
                         {item.scope} · {item.fieldNames.join(', ')}
                       </div>
-                      <div style={styles.row}>
-                        <button
-                          type="button"
-                          style={styles.buttonMuted}
-                          disabled={busy}
-                          onClick={() => void revealSecret(item.id)}
+                      <div className={ROW_CLASS}>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          isDisabled={busy}
+                          onPress={() => void revealSecret(item.id)}
                         >
                           {revealed?.id === item.id ? 'Hide' : 'Reveal'}
-                        </button>
-                        <button
-                          type="button"
-                          style={styles.buttonMuted}
-                          disabled={busy}
-                          onClick={() => requestRemoveSecret(item.id)}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          isDisabled={busy}
+                          onPress={() => requestRemoveSecret(item.id)}
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                       {revealed?.id === item.id ? (
-                        <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
+                        <pre className="mt-2 whitespace-pre-wrap text-xs">
                           {JSON.stringify(revealed.fields, null, 2)}
                         </pre>
                       ) : null}
                     </li>
                   ))}
-                  {secrets.length === 0 ? <li style={styles.muted}>(no secrets)</li> : null}
+                  {secrets.length === 0 ? (
+                    <li className="py-2.5 text-xs text-muted">(no secrets)</li>
+                  ) : null}
                 </ul>
 
-                <form style={styles.form} onSubmit={(event) => void submitSecret(event)}>
-                  <div style={styles.row}>
-                    <input
-                      style={styles.input}
+                <form className={FORM_CLASS} onSubmit={(event) => void submitSecret(event)}>
+                  <div className={ROW_CLASS}>
+                    <Input
+                      className={FIELD_CLASS}
                       value={secretId}
                       onChange={(event) => setSecretId(event.target.value)}
                       placeholder="secret id (e.g. apple-asc)"
                     />
-                    <input
-                      style={styles.input}
+                    <Input
+                      className={FIELD_CLASS}
                       value={secretName}
                       onChange={(event) => setSecretName(event.target.value)}
                       placeholder="display name"
                     />
                   </div>
-                  <input
-                    style={styles.input}
+                  <Input
+                    fullWidth
                     value={secretScope}
                     onChange={(event) => setSecretScope(event.target.value)}
                     placeholder="scope (global / vault:id / service:name)"
                   />
                   {secretFields.map((field, index) => (
-                    <div key={index} style={styles.row}>
-                      <input
-                        style={styles.input}
+                    <div key={index} className={ROW_CLASS}>
+                      <Input
+                        className={FIELD_CLASS}
                         value={field.name}
                         onChange={(event) =>
                           setSecretFields((current) =>
@@ -739,8 +759,8 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
                         }
                         placeholder="field name"
                       />
-                      <input
-                        style={styles.input}
+                      <Input
+                        className={FIELD_CLASS}
                         type="password"
                         value={field.value}
                         onChange={(event) =>
@@ -752,30 +772,30 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
                         }
                         placeholder="value"
                       />
-                      <button
-                        type="button"
-                        style={styles.buttonMuted}
-                        onClick={() =>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() =>
                           setSecretFields((current) => current.filter((_, i) => i !== index))
                         }
                       >
                         −
-                      </button>
+                      </Button>
                     </div>
                   ))}
-                  <div style={styles.row}>
-                    <button
-                      type="button"
-                      style={styles.buttonMuted}
-                      onClick={() =>
+                  <div className={ROW_CLASS}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onPress={() =>
                         setSecretFields((current) => [...current, { name: '', value: '' }])
                       }
                     >
                       Add field
-                    </button>
-                    <button type="submit" style={styles.button} disabled={busy}>
+                    </Button>
+                    <Button type="submit" variant="primary" isDisabled={busy}>
                       Save secret
-                    </button>
+                    </Button>
                   </div>
                 </form>
 
@@ -793,258 +813,366 @@ export function BaseApp({ initial }: BaseAppProps): ReactElement {
                     Delete {pendingDelete}? This cannot be undone.
                   </p>
                   <div className="mt-5 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      className="rounded-md border border-line bg-app px-3 py-1.5 text-sm text-ink"
-                      onClick={() => setPendingDelete(null)}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setPendingDelete(null)}
                     >
                       Cancel
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white"
-                      onClick={() => void confirmRemoveSecret()}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onPress={() => void confirmRemoveSecret()}
                     >
                       Delete
-                    </button>
+                    </Button>
                   </div>
                 </Modal>
               </>
             )}
-          </article>
+          </Card>
         ) : null}
 
-        <article style={styles.card}>
-          <h2 style={styles.cardTitle}>Devices</h2>
-          <ul style={styles.list}>
+        <Card className="gap-3 rounded-xl p-4">
+          <h2 className={SECTION_TITLE}>Devices</h2>
+          <ul className={LIST_CLASS}>
             {snapshot.base.devices.map((device) => (
-              <li key={device.id} style={styles.listItem}>
-                <strong>{device.name}</strong> <span style={styles.badge}>{device.id}</span>
-                <div style={styles.muted}>{device.platform}</div>
+              <li key={device.id} className={LIST_ITEM_CLASS}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong>{device.name}</strong>
+                  <Chip size="sm" variant="soft" color="default">
+                    {device.id}
+                  </Chip>
+                </div>
+                <div className="text-xs text-muted">{device.platform}</div>
               </li>
             ))}
           </ul>
-          <form style={styles.form} onSubmit={submitDevice}>
-            <fieldset style={fieldset}>
-              <div style={styles.row}>
-                <input style={styles.input} value={deviceId} onChange={(event) => setDeviceId(event.target.value)} placeholder="device id" />
-                <input style={styles.input} value={deviceName} onChange={(event) => setDeviceName(event.target.value)} placeholder="device name" />
-              </div>
-              <div style={styles.row}>
-                <select
-                  style={styles.select}
-                  value={devicePlatform}
-                  onChange={(event) => setDevicePlatform(event.target.value as AddDeviceInput['platform'])}
-                >
-                  <option value="windows">windows</option>
-                  <option value="macos">macos</option>
-                  <option value="linux">linux</option>
-                  <option value="android">android</option>
-                  <option value="ios">ios</option>
-                  <option value="other">other</option>
-                </select>
-                <button type="submit" style={styles.button} disabled={busy}>Add device</button>
-              </div>
-            </fieldset>
+          <form className={FORM_CLASS} onSubmit={submitDevice}>
+            <div className={ROW_CLASS}>
+              <Input
+                className={FIELD_CLASS}
+                value={deviceId}
+                onChange={(event) => setDeviceId(event.target.value)}
+                placeholder="device id"
+              />
+              <Input
+                className={FIELD_CLASS}
+                value={deviceName}
+                onChange={(event) => setDeviceName(event.target.value)}
+                placeholder="device name"
+              />
+            </div>
+            <div className={ROW_CLASS}>
+              <Select
+                aria-label="Device platform"
+                className={FIELD_CLASS}
+                options={DEVICE_PLATFORM_OPTIONS}
+                value={devicePlatform}
+                onChange={(next) =>
+                  setDevicePlatform(String(next ?? 'windows') as AddDeviceInput['platform'])
+                }
+              />
+              <Button type="submit" variant="primary" isDisabled={busy}>
+                Add device
+              </Button>
+            </div>
           </form>
-        </article>
+        </Card>
 
-        <article style={styles.card}>
-          <h2 style={styles.cardTitle}>Vaults</h2>
-          <ul style={styles.list}>
+        <Card className="gap-3 rounded-xl p-4">
+          <h2 className={SECTION_TITLE}>Vaults</h2>
+          <ul className={LIST_CLASS}>
             {snapshot.base.vaults.map((vault) => (
-              <li key={vault.id} style={styles.listItem}>
-                <strong>{vault.name}</strong> <span style={styles.badge}>{vault.id}</span>
-                <div style={styles.muted}>{vault.description || '(no description)'}</div>
-                <div style={styles.muted}>replicas: {vault.replicas.map((replica) => `${replica.deviceId}:${replica.role}`).join(', ') || 'none'}</div>
-                <div style={styles.muted}>sync: {vault.sync?.remote.provider ?? 'local'} · {vault.sync?.trigger ?? 'manual'} · snapshot: {vault.backup?.snapshot.enabled ? 'on' : 'off'}</div>
+              <li key={vault.id} className={LIST_ITEM_CLASS}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong>{vault.name}</strong>
+                  <Chip size="sm" variant="soft" color="default">
+                    {vault.id}
+                  </Chip>
+                </div>
+                <div className="text-xs text-muted">{vault.description || '(no description)'}</div>
+                <div className="text-xs text-muted">
+                  replicas: {vault.replicas.map((replica) => `${replica.deviceId}:${replica.role}`).join(', ') || 'none'}
+                </div>
+                <div className="text-xs text-muted">
+                  sync: {vault.sync?.remote.provider ?? 'local'} · {vault.sync?.trigger ?? 'manual'} · snapshot: {vault.backup?.snapshot.enabled ? 'on' : 'off'}
+                </div>
                 {vault.replicas.map((replica) => (
-                  <div key={replica.deviceId} style={styles.muted}>
+                  <div key={replica.deviceId} className="text-xs text-muted">
                     {replica.deviceId}: {replica.status}
                     {replica.lastSyncAt ? ` · ${new Date(replica.lastSyncAt).toLocaleString()}` : ''}
                     {replica.lastSyncError ? ` · ${replica.lastSyncError}` : ''}
                   </div>
                 ))}
-                <div style={styles.row}>
-                  <button
-                    type="button"
-                    style={styles.buttonMuted}
-                    disabled={busy || !vault.sync?.enabled}
-                    onClick={() => void runSync(vault.id, true)}
+                <div className={ROW_CLASS}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    isDisabled={busy || !vault.sync?.enabled}
+                    onPress={() => void runSync(vault.id, true)}
                   >
                     Plan
-                  </button>
-                  <button
-                    type="button"
-                    style={styles.button}
-                    disabled={busy || !vault.sync?.enabled}
-                    onClick={() => void runSync(vault.id, false)}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    isDisabled={busy || !vault.sync?.enabled}
+                    onPress={() => void runSync(vault.id, false)}
                   >
                     Sync now
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
           </ul>
-          <BaseLinkForm
-            remote={baseRemote}
-            onLinked={setBaseRemote}
-          />
+          <BaseLinkForm remote={baseRemote} onLinked={setBaseRemote} />
 
           <AddVaultFlow
             deviceId={firstDevice}
             existingIds={snapshot.base.vaults.map((vault) => vault.id)}
             onCreated={() => void run(() => API.load())}
           />
+        </Card>
 
-        </article>
-
-        <article style={styles.card}>
-          <h2 style={styles.cardTitle}>Replicas</h2>
-          <form style={styles.form} onSubmit={submitReplica}>
-            <fieldset style={fieldset}>
-              <div style={styles.row}>
-                <select style={styles.select} value={replicaVault} onChange={(event) => setReplicaVault(event.target.value)}>
-                  {snapshot.base.vaults.map((vault) => (
-                    <option key={vault.id} value={vault.id}>{vault.id}</option>
-                  ))}
-                </select>
-                <select style={styles.select} value={replicaDevice} onChange={(event) => setReplicaDevice(event.target.value)}>
-                  {snapshot.base.devices.map((device) => (
-                    <option key={device.id} value={device.id}>{device.id}</option>
-                  ))}
-                </select>
-              </div>
-              <input style={styles.input} value={replicaPath} onChange={(event) => setReplicaPath(event.target.value)} placeholder="replica path" />
-              <div style={styles.row}>
-                <select style={styles.select} value={replicaRole} onChange={(event) => setReplicaRole(event.target.value as AddReplicaInput['role'])}>
-                  <option value="primary">primary</option>
-                  <option value="replica">replica</option>
-                  <option value="readonly">readonly</option>
-                  <option value="archive">archive</option>
-                </select>
-                <button type="submit" style={styles.button} disabled={busy}>Add replica</button>
-              </div>
-            </fieldset>
-          </form>
-        </article>
-
-        <article style={styles.card}>
-          <h2 style={styles.cardTitle}>Sync</h2>
-          <form style={styles.form} onSubmit={submitSync}>
-            <fieldset style={fieldset}>
-              <div style={styles.row}>
-                <select style={styles.select} value={syncVault} onChange={(event) => setSyncVault(event.target.value)}>
-                  {snapshot.base.vaults.map((vault) => (
-                    <option key={vault.id} value={vault.id}>{vault.id}</option>
-                  ))}
-                </select>
-                <select style={styles.select} value={syncProvider} onChange={(event) => setSyncProvider(event.target.value as 'git' | 'webdav' | 's3')}>
-                  <option value="git">Git</option>
-                  <option value="webdav">WebDAV</option>
-                  <option value="s3">S3</option>
-                </select>
-              </div>
-              {syncProvider === 'git' ? (
-                <div style={styles.row}>
-                  <input style={styles.input} value={syncUrl} onChange={(event) => setSyncUrl(event.target.value)} placeholder="git url" />
-                  <input style={styles.input} value={syncBranch} onChange={(event) => setSyncBranch(event.target.value)} placeholder="main" />
-                </div>
-              ) : syncProvider === 'webdav' ? (
-                <div style={styles.row}>
-                  <input style={styles.input} value={syncUrl} onChange={(event) => setSyncUrl(event.target.value)} placeholder="https://dav.example.com" />
-                  <input style={styles.input} value={syncRoot} onChange={(event) => setSyncRoot(event.target.value)} placeholder="/personal" />
-                </div>
-              ) : (
-                <>
-                  <div style={styles.row}>
-                    <input style={styles.input} value={syncEndpoint} onChange={(event) => setSyncEndpoint(event.target.value)} placeholder="endpoint" />
-                    <input style={styles.input} value={syncRegion} onChange={(event) => setSyncRegion(event.target.value)} placeholder="region" />
-                  </div>
-                  <div style={styles.row}>
-                    <input style={styles.input} value={syncBucket} onChange={(event) => setSyncBucket(event.target.value)} placeholder="bucket" />
-                    <input style={styles.input} value={syncPrefix} onChange={(event) => setSyncPrefix(event.target.value)} placeholder="prefix" />
-                  </div>
-                  <label style={styles.muted}>
-                    <input type="checkbox" checked={syncPathStyle} onChange={(event) => setSyncPathStyle(event.target.checked)} /> path-style
-                  </label>
-                </>
-              )}
-              {syncProvider !== 'git' ? (
-                <input style={styles.input} value={syncMaxDelete} onChange={(event) => setSyncMaxDelete(event.target.value)} placeholder="maxDelete" />
-              ) : null}
-              <div style={styles.row}>
-                <select
-                  style={styles.select}
-                  value={syncTrigger}
-                  onChange={(event) =>
-                    setSyncTrigger(event.target.value as 'manual' | 'onOpen' | 'interval')
-                  }
-                >
-                  <option value="manual">manual</option>
-                  <option value="onOpen">onOpen</option>
-                  <option value="interval">interval</option>
-                </select>
-                {syncTrigger === 'interval' ? (
-                  <input
-                    style={styles.input}
-                    value={syncInterval}
-                    onChange={(event) => setSyncInterval(event.target.value)}
-                    placeholder="interval minutes (min 5)"
-                  />
-                ) : null}
-              </div>
-              <button type="submit" style={styles.button} disabled={busy}>Save sync</button>
-            </fieldset>
-          </form>
-        </article>
-
-        <article style={styles.card}>
-          <h2 style={styles.cardTitle}>Backup</h2>
-          <form style={styles.form} onSubmit={submitBackup}>
-            <fieldset style={fieldset}>
-              <VaultPicker
-                value={backupVault}
-                options={snapshot.base.vaults.map((vault) => ({ id: vault.id, name: vault.name }))}
-                onChange={setBackupVault}
-                disabled={busy}
+        <Card className="gap-3 rounded-xl p-4">
+          <h2 className={SECTION_TITLE}>Replicas</h2>
+          <form className={FORM_CLASS} onSubmit={submitReplica}>
+            <div className={ROW_CLASS}>
+              <Select
+                aria-label="Replica vault"
+                className={FIELD_CLASS}
+                options={vaultOptions}
+                value={replicaVault}
+                onChange={(next) => setReplicaVault(String(next ?? ''))}
               />
-              <label style={styles.muted}>
-                <input type="checkbox" checked={backupEnabled} onChange={(event) => setBackupEnabled(event.target.checked)} /> enabled
-              </label>
-              <label style={styles.muted}>
-                <input type="checkbox" checked={backupBeforeSync} onChange={(event) => setBackupBeforeSync(event.target.checked)} /> before sync
-              </label>
-              <input style={styles.input} value={backupTarget} onChange={(event) => setBackupTarget(event.target.value)} placeholder="D:\\Backups" />
-              <button type="submit" style={styles.button} disabled={busy}>Save backup</button>
-            </fieldset>
+              <Select
+                aria-label="Replica device"
+                className={FIELD_CLASS}
+                options={deviceOptions}
+                value={replicaDevice}
+                onChange={(next) => setReplicaDevice(String(next ?? ''))}
+              />
+            </div>
+            <Input
+              fullWidth
+              value={replicaPath}
+              onChange={(event) => setReplicaPath(event.target.value)}
+              placeholder="replica path"
+            />
+            <div className={ROW_CLASS}>
+              <Select
+                aria-label="Replica role"
+                className={FIELD_CLASS}
+                options={REPLICA_ROLE_OPTIONS}
+                value={replicaRole}
+                onChange={(next) =>
+                  setReplicaRole(String(next ?? 'replica') as AddReplicaInput['role'])
+                }
+              />
+              <Button type="submit" variant="primary" isDisabled={busy}>
+                Add replica
+              </Button>
+            </div>
           </form>
-          <div style={styles.row}>
-            <input
-              style={styles.input}
+        </Card>
+
+        <Card className="gap-3 rounded-xl p-4">
+          <h2 className={SECTION_TITLE}>Sync</h2>
+          <form className={FORM_CLASS} onSubmit={submitSync}>
+            <div className={ROW_CLASS}>
+              <Select
+                aria-label="Sync vault"
+                className={FIELD_CLASS}
+                options={vaultOptions}
+                value={syncVault}
+                onChange={(next) => setSyncVault(String(next ?? ''))}
+              />
+              <Select
+                aria-label="Sync provider"
+                className={FIELD_CLASS}
+                options={SYNC_PROVIDER_OPTIONS}
+                value={syncProvider}
+                onChange={(next) =>
+                  setSyncProvider(String(next ?? 'git') as 'git' | 'webdav' | 's3')
+                }
+              />
+            </div>
+            {syncProvider === 'git' ? (
+              <div className={ROW_CLASS}>
+                <Input
+                  className={FIELD_CLASS}
+                  value={syncUrl}
+                  onChange={(event) => setSyncUrl(event.target.value)}
+                  placeholder="git url"
+                />
+                <Input
+                  className={FIELD_CLASS}
+                  value={syncBranch}
+                  onChange={(event) => setSyncBranch(event.target.value)}
+                  placeholder="main"
+                />
+              </div>
+            ) : syncProvider === 'webdav' ? (
+              <div className={ROW_CLASS}>
+                <Input
+                  className={FIELD_CLASS}
+                  value={syncUrl}
+                  onChange={(event) => setSyncUrl(event.target.value)}
+                  placeholder="https://dav.example.com"
+                />
+                <Input
+                  className={FIELD_CLASS}
+                  value={syncRoot}
+                  onChange={(event) => setSyncRoot(event.target.value)}
+                  placeholder="/personal"
+                />
+              </div>
+            ) : (
+              <>
+                <div className={ROW_CLASS}>
+                  <Input
+                    className={FIELD_CLASS}
+                    value={syncEndpoint}
+                    onChange={(event) => setSyncEndpoint(event.target.value)}
+                    placeholder="endpoint"
+                  />
+                  <Input
+                    className={FIELD_CLASS}
+                    value={syncRegion}
+                    onChange={(event) => setSyncRegion(event.target.value)}
+                    placeholder="region"
+                  />
+                </div>
+                <div className={ROW_CLASS}>
+                  <Input
+                    className={FIELD_CLASS}
+                    value={syncBucket}
+                    onChange={(event) => setSyncBucket(event.target.value)}
+                    placeholder="bucket"
+                  />
+                  <Input
+                    className={FIELD_CLASS}
+                    value={syncPrefix}
+                    onChange={(event) => setSyncPrefix(event.target.value)}
+                    placeholder="prefix"
+                  />
+                </div>
+                <Checkbox isSelected={syncPathStyle} onChange={setSyncPathStyle}>
+                  <Checkbox.Content className="text-xs font-normal text-muted">
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    path-style
+                  </Checkbox.Content>
+                </Checkbox>
+              </>
+            )}
+            {syncProvider !== 'git' ? (
+              <Input
+                fullWidth
+                value={syncMaxDelete}
+                onChange={(event) => setSyncMaxDelete(event.target.value)}
+                placeholder="maxDelete"
+              />
+            ) : null}
+            <div className={ROW_CLASS}>
+              <Select
+                aria-label="Sync trigger"
+                className={FIELD_CLASS}
+                options={SYNC_TRIGGER_OPTIONS}
+                value={syncTrigger}
+                onChange={(next) =>
+                  setSyncTrigger(String(next ?? 'manual') as 'manual' | 'onOpen' | 'interval')
+                }
+              />
+              {syncTrigger === 'interval' ? (
+                <Input
+                  className={FIELD_CLASS}
+                  value={syncInterval}
+                  onChange={(event) => setSyncInterval(event.target.value)}
+                  placeholder="interval minutes (min 5)"
+                />
+              ) : null}
+            </div>
+            <Button type="submit" variant="primary" isDisabled={busy}>
+              Save sync
+            </Button>
+          </form>
+        </Card>
+
+        <Card className="gap-3 rounded-xl p-4">
+          <h2 className={SECTION_TITLE}>Backup</h2>
+          <form className={FORM_CLASS} onSubmit={submitBackup}>
+            <VaultPicker
+              value={backupVault}
+              options={snapshot.base.vaults.map((vault) => ({ id: vault.id, name: vault.name }))}
+              onChange={setBackupVault}
+              disabled={busy}
+            />
+            <Checkbox isSelected={backupEnabled} onChange={setBackupEnabled}>
+              <Checkbox.Content className="text-xs font-normal text-muted">
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                enabled
+              </Checkbox.Content>
+            </Checkbox>
+            <Checkbox isSelected={backupBeforeSync} onChange={setBackupBeforeSync}>
+              <Checkbox.Content className="text-xs font-normal text-muted">
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                before sync
+              </Checkbox.Content>
+            </Checkbox>
+            <Input
+              fullWidth
+              value={backupTarget}
+              onChange={(event) => setBackupTarget(event.target.value)}
+              placeholder="D:\Backups"
+            />
+            <Button type="submit" variant="primary" isDisabled={busy}>
+              Save backup
+            </Button>
+          </form>
+          <div className={ROW_CLASS}>
+            <Input
+              className={FIELD_CLASS}
               type="password"
               value={passphrase}
               onChange={(event) => setPassphrase(event.target.value)}
               placeholder="快照口令（留空则使用已解锁的设备密码）"
             />
-            <button type="button" style={styles.button} disabled={busy} onClick={() => void runSnapshot()}>
+            <Button
+              size="sm"
+              variant="primary"
+              isDisabled={busy}
+              onPress={() => void runSnapshot()}
+            >
               Snapshot now
-            </button>
-            <button type="button" style={styles.buttonMuted} disabled={busy} onClick={() => void loadSnapshots()}>
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={busy}
+              onPress={() => void loadSnapshots()}
+            >
               List
-            </button>
+            </Button>
           </div>
-          <ul style={styles.list}>
+          <ul className={LIST_CLASS}>
             {snapshots.map((artifact) => (
-              <li key={artifact.name} style={styles.listItem}>
+              <li key={artifact.name} className={LIST_ITEM_CLASS}>
                 <strong>{artifact.name}</strong>
-                <div style={styles.muted}>
+                <div className="text-xs text-muted">
                   {new Date(artifact.createdAt).toLocaleString()} · {artifact.size} bytes
                 </div>
               </li>
             ))}
           </ul>
-        </article>
+        </Card>
       </section>
     </main>
   );

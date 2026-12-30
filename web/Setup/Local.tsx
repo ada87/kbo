@@ -1,24 +1,16 @@
 import { useEffect, useState, type FC, type ReactNode } from 'react';
 import { Radio, RadioGroup } from '@heroui/react';
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { API, type CoreVaultInspect } from '../utils/api';
 import { routeForVault } from '../utils/routing';
 import { FolderPicker } from '../components/FolderPicker';
+import { Notice } from '../components/Notice';
 import { useSetupStore } from './useSetup';
 import { Page } from './Page';
 
 type LocationMode = 'default' | 'custom';
 
 function FormError({ children }: { children: ReactNode }) {
-  return (
-    <div
-      role="alert"
-      className="flex items-start gap-2 rounded-lg bg-danger/10 px-3 py-2.5 text-xs leading-relaxed text-danger"
-    >
-      <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0 flex-1">{children}</span>
-    </div>
-  );
+  return <Notice tone="danger">{children}</Notice>;
 }
 
 const OPTION_CLASS =

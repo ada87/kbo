@@ -7,11 +7,14 @@ import {
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
+import { Button, Card, Chip, Link, TextArea } from '@heroui/react';
+import { Select } from 'ehi';
 import { API } from '../utils/api';
 import { createAiChatClient } from '../utils/chatClient';
 import { describeToolInput, describeToolResult } from '../utils/toolPreview';
 import { useSettingStore } from '../hooks/useSettingStore';
 import { AssistantMarkdown } from '../components/Markdown';
+import { Notice } from '../components/Notice';
 import { ProfileDialog } from './ProfileDialog';
 
 type ToolRun = {
@@ -122,8 +125,8 @@ function MessageView({ message }: { message: AiChatMessage }): ReactElement {
         return null;
       })}
       {message.error ? (
-        <div className="ai-error mt-2 rounded-md px-3 py-2 text-sm">
-          {message.error}
+        <div className="mt-2">
+          <Notice tone="danger">{message.error}</Notice>
         </div>
       ) : null}
     </div>
@@ -497,6 +500,14 @@ export function AssistantApp(): ReactElement {
   const keyStoreReady = Boolean(status?.keyStoreAvailable);
   const hasProfile = profiles.length > 0;
   const totalUsage = active?.usage ?? { inputTokens: 0, outputTokens: 0 };
+  const profileOptions = profiles.map((profile) => ({
+    value: profile.id,
+    label: `${profile.label} · ${profile.model}`,
+  }));
+  const scopeOptions = [
+    { value: 'all', label: '全部 Vault' },
+    ...vaults.map((vault) => ({ value: vault.id, label: vault.name })),
+  ];
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-app text-ink">
@@ -507,21 +518,13 @@ export function AssistantApp(): ReactElement {
               <div className="text-lg font-semibold">KBO</div>
               <div className="text-xs text-muted">Assistant</div>
             </div>
-            <button
-              type="button"
-              className="rounded-md border border-line bg-card px-2.5 py-1.5 text-xs"
-              onClick={cycleTheme}
-            >
+            <Button size="sm" variant="secondary" onPress={cycleTheme}>
               {theme === 'system' ? '系统' : theme === 'light' ? '浅色' : '深色'}
-            </button>
+            </Button>
           </div>
-          <button
-            type="button"
-            className="mt-3 w-full rounded-md bg-brand px-3 py-2 text-sm font-medium text-on-brand"
-            onClick={startNewChat}
-          >
+          <Button variant="primary" fullWidth className="mt-3" onPress={startNewChat}>
             新对话
-          </button>
+          </Button>
         </div>
 
         <div className="ai-scroll min-h-0 flex-1 overflow-y-auto p-2">
@@ -535,24 +538,25 @@ export function AssistantApp(): ReactElement {
                     className={`group flex items-start gap-1 rounded-md px-2 py-2 ${session.id === active?.id ? 'bg-card' : 'hover:bg-card'
                       }`}
                   >
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 text-left"
-                      onClick={() => void openSession(session.id)}
+                    <Button
+                      variant="ghost"
+                      className="h-auto! min-w-0! flex-1! flex-col! items-start! justify-start! gap-0! whitespace-normal! px-0! py-0! text-left! font-normal! hover:bg-transparent!"
+                      onPress={() => void openSession(session.id)}
                     >
-                      <div className="truncate text-sm">{session.title}</div>
-                      <div className="mt-0.5 text-[11px] text-muted">
+                      <span className="truncate text-sm">{session.title}</span>
+                      <span className="mt-0.5 text-[11px] text-muted">
                         {formatTime(session.updatedAt)} · {session.messageCount} 条
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      className="invisible text-xs text-muted group-hover:visible"
-                      title="删除会话"
-                      onClick={() => void deleteSession(session.id)}
+                      </span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      isIconOnly
+                      className="invisible text-muted group-hover:visible"
+                      onPress={() => void deleteSession(session.id)}
                     >
                       ×
-                    </button>
+                    </Button>
                   </div>
                 </li>
               ))}
@@ -562,12 +566,12 @@ export function AssistantApp(): ReactElement {
 
         <div className="border-t border-line p-3 text-[11px] text-muted">
           <div className="flex gap-3">
-            <a href="/reader.html" className="underline underline-offset-2">
+            <Link href="/reader.html" className="text-[11px]">
               Reader
-            </a>
-            <a href="/base.html" className="underline underline-offset-2">
+            </Link>
+            <Link href="/base.html" className="text-[11px]">
               Base
-            </a>
+            </Link>
           </div>
           <div className="mt-2">
             {profiles.length} 个模型 ·{' '}
@@ -585,57 +589,44 @@ export function AssistantApp(): ReactElement {
           <div className="mr-auto flex items-center gap-2 md:hidden">
             <span className="text-sm font-semibold">KBO Assistant</span>
           </div>
-          <select
-            className="max-w-56 rounded-md border border-line bg-card px-2 py-1.5 text-xs text-ink"
-            value={profileId}
-            onChange={(event) => setProfileId(event.target.value)}
-            disabled={busy}
-            title="模型"
-          >
-            {profiles.length === 0 ? <option value="">未配置模型</option> : null}
-            {profiles.map((profile) => (
-              <option key={profile.id} value={profile.id}>
-                {profile.label} · {profile.model}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label="模型"
+            className="max-w-56"
+            placeholder="未配置模型"
+            options={profileOptions}
+            value={profileId || undefined}
+            onChange={(next) => setProfileId(String(next ?? ''))}
+            isDisabled={busy}
+          />
           {scope.type === 'doc' ? (
-            <span className="flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-1 text-xs text-brand">
-              {scopeText(scope, vaults)}
-              <button type="button" onClick={() => setScope({ type: 'all' })}>
+            <>
+              <Chip size="sm" variant="soft" color="accent">
+                {scopeText(scope, vaults)}
+              </Chip>
+              <Button size="sm" variant="ghost" onPress={() => setScope({ type: 'all' })}>
                 ×
-              </button>
-            </span>
+              </Button>
+            </>
           ) : (
-            <select
-              className="rounded-md border border-line bg-card px-2 py-1.5 text-xs text-ink"
+            <Select
+              aria-label="范围"
+              className="max-w-56"
+              options={scopeOptions}
               value={scope.type === 'vault' ? scope.vaultId : 'all'}
-              onChange={(event) => changeScope(event.target.value)}
-              disabled={busy}
-              title="范围"
-            >
-              <option value="all">全部 Vault</option>
-              {vaults.map((vault) => (
-                <option key={vault.id} value={vault.id}>
-                  {vault.name}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => changeScope(String(next ?? 'all'))}
+              isDisabled={busy}
+            />
           )}
-          <button
-            type="button"
-            className="rounded-md border border-line bg-card px-2.5 py-1.5 text-xs"
-            onClick={() => setSettingsOpen(true)}
-          >
+          <Button size="sm" variant="secondary" onPress={() => setSettingsOpen(true)}>
             模型设置
-          </button>
+          </Button>
           <div className="hidden items-center gap-3 text-xs text-muted sm:flex">
-            <a href="/reader.html" className="underline underline-offset-2">
+            <Link href="/reader.html" className="text-xs">
               Reader
-            </a>
-            <a href="/base.html" className="underline underline-offset-2">
+            </Link>
+            <Link href="/base.html" className="text-xs">
               Base
-            </a>
+            </Link>
           </div>
         </header>
 
@@ -648,13 +639,13 @@ export function AssistantApp(): ReactElement {
                   搜索、总结、整理你的文档库。所有请求直连你选择的服务商，Key 只保存在本机。
                 </p>
                 {!hasProfile ? (
-                  <button
-                    type="button"
-                    className="mt-4 rounded-md bg-brand px-4 py-2 text-sm font-medium text-on-brand"
-                    onClick={() => setSettingsOpen(true)}
+                  <Button
+                    variant="primary"
+                    className="mt-4"
+                    onPress={() => setSettingsOpen(true)}
                   >
                     先配置模型
-                  </button>
+                  </Button>
                 ) : (
                   <div className="mx-auto mt-6 grid max-w-lg gap-2 text-left">
                     {[
@@ -663,14 +654,15 @@ export function AssistantApp(): ReactElement {
                       '把这个月的草稿整理成一篇周报，并给出引用。',
                       '有哪些文档缺少标签？给出建议标签。',
                     ].map((prompt) => (
-                      <button
+                      <Card.Root<'button'>
                         key={prompt}
-                        type="button"
-                        className="rounded-md border border-line bg-card px-3 py-2 text-sm hover:border-brand"
-                        onClick={() => setDraft(prompt)}
+                        render={(props) => (
+                          <button type="button" {...props} onClick={() => setDraft(prompt)} />
+                        )}
+                        className="rounded-lg border border-line bg-card px-3 py-2 text-left text-sm hover:border-brand"
                       >
                         {prompt}
-                      </button>
+                      </Card.Root>
                     ))}
                   </div>
                 )}
@@ -701,12 +693,14 @@ export function AssistantApp(): ReactElement {
         <div className="border-t border-line bg-app px-4 py-3">
           <form onSubmit={submit} className="mx-auto max-w-3xl">
             {error ? (
-              <div className="ai-error mb-2 rounded-md px-3 py-2 text-sm">{error}</div>
+              <div className="mb-2">
+                <Notice tone="danger">{error}</Notice>
+              </div>
             ) : null}
             <div className="rounded-xl border border-line bg-card p-2 shadow-sm">
-              <textarea
+              <TextArea
                 ref={composerRef}
-                className="max-h-40 min-h-[52px] w-full resize-none bg-transparent px-2 py-1.5 text-[15px] leading-6 text-ink outline-none placeholder:text-muted"
+                className="max-h-40 min-h-[52px] w-full resize-none rounded-none border-0 bg-transparent px-2 py-1.5 text-[15px] leading-6 text-ink shadow-none focus:bg-transparent"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={onComposerKeyDown}
@@ -729,21 +723,18 @@ export function AssistantApp(): ReactElement {
                       : ''}
                 </div>
                 {busy ? (
-                  <button
-                    type="button"
-                    className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white"
-                    onClick={abortCurrent}
-                  >
+                  <Button size="sm" variant="danger" onPress={abortCurrent}>
                     停止
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="submit"
-                    className="rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand disabled:opacity-50"
-                    disabled={!draft.trim() || !hasProfile}
+                    size="sm"
+                    variant="primary"
+                    isDisabled={!draft.trim() || !hasProfile}
                   >
                     发送
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
