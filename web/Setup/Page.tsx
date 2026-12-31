@@ -1,9 +1,9 @@
 import { Button } from 'ehi';
 import { Typography, Card, Separator } from '@heroui/react';
 import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
+import { useSetupStore } from './useSetup';
 
 import type { PropsWithChildren, ReactNode, FC } from 'react';
-import { useSetupStore } from './useSetup';
 
 type PageProps = {
   title: string;
@@ -44,7 +44,7 @@ export const Page: FC<PropsWithChildren<PageProps>> = ({
         <Card.Header className="gap-1.5 px-6 pb-5 pt-6">
           <Card.Description className="text-[13px] leading-5 text-muted">{desc}</Card.Description>
         </Card.Header>
-        <Separator className="bg-line" />
+        <Separator className='bg-transparent border-t border-dashed' variant="tertiary" />
         <Card.Content className="flex flex-col gap-5 px-6 pb-6 pt-5">{children}</Card.Content>
       </Card.Root>
 

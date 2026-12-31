@@ -8,11 +8,9 @@ import {
   Disclosure,
   InputGroup,
   Label,
-  Radio,
-  RadioGroup,
   TextField,
 } from '@heroui/react';
-import { Button } from 'ehi';
+import { Button, Tabs } from 'ehi';
 import { Notice } from '../components/Notice';
 import { API } from '../utils/api';
 import { Page } from './Page';
@@ -27,8 +25,6 @@ const METHOD_OPTIONS: Array<{ value: Method; label: string; isDisabled?: boolean
   { value: 's3', label: 'S3', isDisabled: true },
 ];
 
-const METHOD_OPTION =
-  'flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors border-line bg-well/35 text-muted hover:border-edge/80 data-[selected=true]:border-brand data-[selected=true]:bg-elevated data-[selected=true]:text-ink data-[selected=true]:shadow-[0_1px_2px_rgba(15,23,42,0.06)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
 
 export const Sync: FC = () => {
   const page = useSetupStore((state) => state.page);
@@ -91,7 +87,7 @@ export const Sync: FC = () => {
           <span>使用之前核心库的 Git 仓库地址还原配置。</span>
         ) : (
           <span>
-            将<b>核心库</b>同步到你的个人仓库，方便多设备使用与备份。
+            将<b className='px-2 text-accent'>核心库</b>同步到你的个人仓库，方便多设备使用与备份。
           </span>
         )
       }
@@ -111,7 +107,16 @@ export const Sync: FC = () => {
       >
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold text-ink">连接方式</span>
-          <RadioGroup
+          <Tabs
+            selectedKey={method}
+            items={METHOD_OPTIONS}
+            onChange={(value) => {
+              if (value === 'git' || value === 'webdav' || value === 's3') {
+                setMethod(value);
+              }
+            }}
+          />
+          {/* <RadioGroup
             aria-label="连接方式"
             className="grid grid-cols-3 gap-2 **:data-[slot=radio]:mt-0"
             name="method"
@@ -139,7 +144,7 @@ export const Sync: FC = () => {
                 </Radio.Content>
               </Radio>
             ))}
-          </RadioGroup>
+          </RadioGroup> */}
         </div>
 
         <TextField
@@ -169,7 +174,7 @@ export const Sync: FC = () => {
           <Description className="text-xs leading-5">
             {restoring
               ? '填写之前核心库使用的 Git 仓库地址。'
-              : '没有用过的话，填一个新仓库地址即可。'}
+              : '填一个空的git仓库地址，填写之前核心库使用的 Git 仓库地址。'}
           </Description>
         </TextField>
 

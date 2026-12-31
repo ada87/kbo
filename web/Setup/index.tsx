@@ -7,9 +7,24 @@ import { Cover } from './Cover';
 import { Local } from './Local';
 import { Sync } from './Sync';
 import { useSetupStore } from './useSetup';
+import { i, text, getCurrentLang } from 'ehi/utils/i18n';
 
 const Main: FC = () => {
   const page = useSetupStore(s => s.page);
+  // useEffect(() => {
+  //   switch (page) {
+  //     case 'cover':
+  //       document.title = i('dd', [], '设置向导')
+  //       break;
+  //     case 'local':
+  //       document.title = i('dd', [], '仅本机使用')
+  //       break;
+  //     case 'restore':
+  //       document.title = i('dd', [], '同步')
+  //       break;
+  //   }
+  // }, [page])
+
   if (page === 'cover') return <Fragment>
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
       <Cover />
